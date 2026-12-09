@@ -152,14 +152,23 @@ final class T3Controller {
                 let selection = T3Models.selection(fromConfigure: text)
             else { return }
             model.t3Selection = .init(
-                provider: selection.provider, model: selection.model, effort: selection.effort)
+                provider: selection.provider, model: selection.model, effort: selection.effort,
+                ultracode: selection.ultracode, access: selection.access)
         }
     }
 
-    func choose(provider: String, model modelID: String, effort: String?, threadID: String) {
+    func choose(
+        provider: String, model modelID: String, effort: String?, ultracode: Bool,
+        threadID: String
+    ) {
         var selection: [String: Any] = ["instanceId": provider, "model": modelID]
-        if let effort { selection["options"] = ["effort": effort] }
-        model.t3Selection = .init(provider: provider, model: modelID, effort: effort)
+        var options: [String: Any] = [:]
+        if let effort { options["effort"] = effort }
+        if ultracode { options["ultracode"] = true }
+        if !options.isEmpty { selection["options"] = options }
+        model.t3Selection = .init(
+            provider: provider, model: modelID, effort: effort, ultracode: ultracode,
+            access: model.t3Selection?.access)
         run {
             try await self.api.call(
                 "t3_thread_configure", ["threadId": threadID, "modelSelection": selection])

@@ -362,12 +362,13 @@ import Testing
              "constraints":["Provider instance is disabled."]},
             {"providerInstanceId":"claudeAgent","driverKind":"claudeAgent","displayName":"Claude",
              "models":[{"id":"claude-sonnet-5-5","label":"Claude Sonnet 5.5","options":[
-             {"id":"effort","values":["low","high"],"default":"high"}]}],"constraints":[]}]}
+             {"id":"effort","values":["low","high"],"default":"high"},{"id":"ultracode","values":[false,true]}]}],"constraints":[]}]}
             """
         let providers = T3Models.providers(fromCapabilities: text)
         #expect(providers.count == 1)
         #expect(providers[0].models[0].efforts == ["low", "high"])
         #expect(providers[0].models[0].defaultEffort == "high")
+        #expect(providers[0].models[0].hasUltracode)
     }
 
     @Test func readsAThreadsSelectionAndAnUploadSlot() throws {
@@ -375,6 +376,11 @@ import Testing
             #"{"modelSelection":{"instanceId":"claudeAgent","model":"m","options":{"effort":"max"}}}"#
         let selection = try #require(T3Models.selection(fromConfigure: configure))
         #expect(selection.provider == "claudeAgent" && selection.effort == "max")
+        #expect(!selection.ultracode && selection.access == nil)
+        let full =
+            #"{"modelSelection":{"instanceId":"c","model":"m","options":{"ultracode":true}},"runtimeMode":"full-access"}"#
+        let parsed = try #require(T3Models.selection(fromConfigure: full))
+        #expect(parsed.ultracode && parsed.access == "full-access")
         let prepare = #"{"attachmentId":"a1","uploadUrl":"http://127.0.0.1:3773/u/x"}"#
         #expect(T3Models.upload(fromPrepare: prepare)?.id == "a1")
     }

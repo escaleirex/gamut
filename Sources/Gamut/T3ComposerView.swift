@@ -167,10 +167,14 @@ struct T3ComposerView: View {
         return selection.effort.map { "\(name) · \(T3Providers.effortLabel($0))" } ?? name
     }
 
-    private func pick(_ provider: T3ProviderChoice, _ choice: T3ModelChoice, _ effort: String?) {
+    private func pick(
+        _ provider: T3ProviderChoice, _ choice: T3ModelChoice, _ effort: String?,
+        _ ultracode: Bool
+    ) {
         guard let id = threadID else { return }
         model.t3Control?.choose(
-            provider: provider.id, model: choice.id, effort: effort, threadID: id)
+            provider: provider.id, model: choice.id, effort: effort,
+            ultracode: ultracode && choice.hasUltracode, threadID: id)
     }
 
     // MARK: Actions

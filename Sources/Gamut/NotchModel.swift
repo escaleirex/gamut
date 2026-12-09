@@ -8,6 +8,9 @@ struct T3Selection: Equatable {
     var provider: String
     var model: String
     var effort: String?
+    var ultracode = false
+    /// The thread's runtime mode (`full-access`, …); T3 Code only lets its own app change it.
+    var access: String?
 }
 
 /// Quoting part of an answer: first selected, then commented on, then attached to the reply.

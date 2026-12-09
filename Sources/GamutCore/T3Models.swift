@@ -6,12 +6,18 @@ public struct T3ModelChoice: Identifiable, Equatable, Sendable {
     public let label: String
     public let efforts: [String]
     public let defaultEffort: String?
+    /// Whether the model has the on/off "Ultracode" option.
+    public let hasUltracode: Bool
 
-    public init(id: String, label: String, efforts: [String], defaultEffort: String?) {
+    public init(
+        id: String, label: String, efforts: [String], defaultEffort: String?,
+        hasUltracode: Bool = false
+    ) {
         self.id = id
         self.label = label
         self.efforts = efforts
         self.defaultEffort = defaultEffort
+        self.hasUltracode = hasUltracode
     }
 }
 
@@ -44,14 +50,15 @@ public enum T3Models {
             else { return nil }
             let choices = models.compactMap { model -> T3ModelChoice? in
                 guard let modelID = model["id"] as? String else { return nil }
-                let effort = (model["options"] as? [[String: Any]])?.first {
-                    ($0["id"] as? String) == "effort"
-                }
+                let options = model["options"] as? [[String: Any]]
+                let effort = options?.first { ($0["id"] as? String) == "effort" }
                 return T3ModelChoice(
                     id: modelID,
                     label: (model["label"] as? String) ?? T3Providers.modelName(modelID),
                     efforts: (effort?["values"] as? [String]) ?? [],
-                    defaultEffort: effort?["default"] as? String)
+                    defaultEffort: effort?["default"] as? String,
+                    hasUltracode: options?.contains { ($0["id"] as? String) == "ultracode" }
+                        ?? false)
             }
             let driver = (provider["driverKind"] as? String) ?? id
             return T3ProviderChoice(
@@ -62,22 +69,24 @@ public enum T3Models {
 
     /// The provider, model and effort a thread runs, from `t3_thread_configure`.
     public static func selection(fromConfigure text: String) -> (
-        provider: String, model: String, effort: String?
+        provider: String, model: String, effort: String?, ultracode: Bool, access: String?
     )? {
         guard let root = object(text), let selection = root["modelSelection"] as? [String: Any],
             let provider = selection["instanceId"] as? String,
             let model = selection["model"] as? String
         else { return nil }
         var effort: String?
+        var ultracode = false
         if let options = selection["options"] as? [String: Any] {
             effort = options["effort"] as? String
+            ultracode = (options["ultracode"] as? Bool) ?? false
         } else if let options = selection["options"],
             let data = try? JSONSerialization.data(withJSONObject: options),
             let json = String(data: data, encoding: .utf8)
         {
             effort = T3Providers.effort(fromOptions: json)
         }
-        return (provider, model, effort)
+        return (provider, model, effort, ultracode, root["runtimeMode"] as? String)
     }
 
     /// Where to upload an attachment's bytes, and the id to send it by, from

@@ -6,7 +6,7 @@ import SwiftUI
 struct ModelPickerView: View {
     let providers: [T3ProviderChoice]
     let selection: T3Selection?
-    let onPick: (T3ProviderChoice, T3ModelChoice, String?) -> Void
+    let onPick: (T3ProviderChoice, T3ModelChoice, String?, Bool) -> Void
     let onClose: () -> Void
 
     @State private var query = ""
@@ -36,17 +36,21 @@ struct ModelPickerView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            if providers.count > 1 { rail }
-            VStack(alignment: .leading, spacing: 0) {
-                search
-                list
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                rail
+                VStack(alignment: .leading, spacing: 0) {
+                    search
+                    list
+                }
+                .frame(maxWidth: .infinity)
+                Divider().overlay(.white.opacity(0.1))
+                reasoning.frame(width: 150)
             }
-            .frame(maxWidth: .infinity)
             Divider().overlay(.white.opacity(0.1))
-            reasoning.frame(width: 150)
+            footer
         }
-        .frame(width: providers.count > 1 ? 470 : 430, height: 232)
+        .frame(width: 470, height: 276)
         .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x1C1B24)))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.14)))
         .shadow(color: .black.opacity(0.5), radius: 14, y: 6)
@@ -158,7 +162,7 @@ struct ModelPickerView: View {
         let effort =
             choice.efforts.contains(selection?.effort ?? "")
             ? selection?.effort : choice.defaultEffort
-        onPick(provider, choice, effort)
+        onPick(provider, choice, effort, selection?.ultracode ?? false)
         if choice.efforts.isEmpty { onClose() } else { focus = choice.id }
     }
 
@@ -179,7 +183,9 @@ struct ModelPickerView: View {
             VStack(spacing: 1) {
                 ForEach(focused?.efforts ?? [], id: \.self) { effort in
                     Button {
-                        if let provider, let focused { onPick(provider, focused, effort) }
+                        if let provider, let focused {
+                            onPick(provider, focused, effort, selection?.ultracode ?? false)
+                        }
                         onClose()
                     } label: {
                         HStack {
@@ -198,6 +204,54 @@ struct ModelPickerView: View {
                 Spacer(minLength: 0)
             }
             .padding(8)
+        }
+    }
+
+    /// Ultracode switches on the model being used; the access mode is T3 Code's own to change.
+    private var footer: some View {
+        HStack {
+            let target = focused ?? visible.first
+            if target?.hasUltracode == true {
+                let on = selection?.ultracode ?? false
+                Button {
+                    if let provider, let target {
+                        onPick(provider, target, selection?.effort ?? target.defaultEffort, !on)
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "point.3.connected.trianglepath.dotted")
+                        Text("Ultracode")
+                    }
+                    .font(.system(size: 11))
+                    .padding(.horizontal, 10)
+                    .frame(height: 24)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7).fill(.white.opacity(on ? 0.2 : 0.08)))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white.opacity(on ? 1 : 0.6))
+            }
+            Spacer()
+            if let access = selection?.access {
+                HStack(spacing: 5) {
+                    Image(systemName: access == "full-access" ? "lock.open" : "lock")
+                    Text(Self.accessLabel(access))
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.5))
+                .help("Change the access mode in T3 Code")
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 40)
+    }
+
+    static func accessLabel(_ mode: String) -> String {
+        switch mode {
+        case "full-access": "Full access"
+        case "approval-required": "Approval required"
+        case "auto-accept-edits": "Auto-accept edits"
+        default: mode.capitalized
         }
     }
 

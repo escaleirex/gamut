@@ -186,16 +186,17 @@ enum PreviewRenderer {
                         T3ModelChoice(
                             id: $0.key, label: $0.value,
                             efforts: ["low", "medium", "high", "xhigh", "max"],
-                            defaultEffort: "high")
+                            defaultEffort: "high", hasUltracode: true)
                     })
             ],
             selection: T3Selection(
-                provider: "claudeAgent", model: "claude-sonnet-5-5", effort: "high"),
-            onPick: { _, _, _ in }, onClose: {}
+                provider: "claudeAgent", model: "claude-sonnet-5-5", effort: "high",
+                access: "full-access"),
+            onPick: { _, _, _, _ in }, onClose: {}
         )
         .padding(20).background(Color(hex: 0x14131A))
         try writeLive(
-            picker, size: CGSize(width: 520, height: 280),
+            picker, size: CGSize(width: 520, height: 330),
             to: directory.appending(path: "model-picker.png"))
     }
 
