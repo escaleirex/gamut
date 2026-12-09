@@ -170,15 +170,15 @@ final class T3Controller {
         provider: String, model modelID: String, effort: String?, ultracode: Bool,
         threadID: String
     ) {
-        var selection: [String: Any] = ["instanceId": provider, "model": modelID]
-        var options: [String: Any] = [:]
-        if let effort { options["effort"] = effort }
-        if ultracode { options["ultracode"] = true }
-        if !options.isEmpty { selection["options"] = options }
         model.t3Selection = .init(
             provider: provider, model: modelID, effort: effort, ultracode: ultracode,
             access: model.t3Selection?.access)
         let configure: () async throws -> Void = {
+            var selection: [String: Any] = ["instanceId": provider, "model": modelID]
+            var options: [String: Any] = [:]
+            if let effort { options["effort"] = effort }
+            if ultracode { options["ultracode"] = true }
+            if !options.isEmpty { selection["options"] = options }
             _ = try await self.api.call(
                 "t3_thread_configure", ["threadId": threadID, "modelSelection": selection])
         }

@@ -72,14 +72,18 @@ final class HomeMonitor: NSObject, CLLocationManagerDelegate {
         case .fullAccess:
             loadEvents()
         case .notDetermined:
-            Task {
-                _ = try? await events.requestFullAccessToEvents()
-                if EKEventStore.authorizationStatus(for: .event) == .fullAccess {
-                    loadEvents()
-                } else {
-                    model.calendarNote = "Allow Calendars in System Settings."
+            // Answered on EventKit's own queue, so the closure must not inherit the main actor.
+            let answered: @Sendable (Bool, Error?) -> Void = { [weak self] granted, _ in
+                Task { @MainActor in
+                    guard let self else { return }
+                    if granted {
+                        self.loadEvents()
+                    } else {
+                        self.model.calendarNote = "Allow Calendars in System Settings."
+                    }
                 }
             }
+            events.requestFullAccessToEvents(completion: answered)
         default:
             model.calendarNote = "Allow Calendars in System Settings."
         }
