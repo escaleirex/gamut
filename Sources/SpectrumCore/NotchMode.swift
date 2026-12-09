@@ -2,6 +2,8 @@
 public enum NotchMode: Hashable, Sendable {
     /// Nothing outside the hardware notch: Spectrum looks like it isn't running.
     case hidden
+    /// Nothing is playing and nothing needs the user: the notch ears keep the agent counts.
+    case status
     /// Music is playing: artwork and waveform on the notch ears, with any agent signal as a badge.
     case compact
     /// Pointer over the live activity: full player controls.
@@ -24,7 +26,7 @@ public enum NotchMode: Hashable, Sendable {
 
     public static func resolve(
         current: NotchMode, isPlaying: Bool, hasTrack: Bool, isHovering: Bool,
-        agentsOpen: Bool, signal: AttentionTracker.Signal? = nil
+        agentsOpen: Bool, signal: AttentionTracker.Signal? = nil, showStatus: Bool = false
     ) -> NotchMode {
         if agentsOpen { return .agents }
         if isHovering, case .needsYou(let session) = signal, session.permission != nil,
@@ -42,7 +44,7 @@ public enum NotchMode: Hashable, Sendable {
         switch signal {
         case .needsYou: return .attention
         case .done: return .done
-        case nil: return .hidden
+        case nil: return showStatus ? .status : .hidden
         }
     }
 }

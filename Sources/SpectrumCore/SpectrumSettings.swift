@@ -44,6 +44,10 @@ public struct SpectrumSettings: Codable, Equatable, Sendable {
     public var showLyrics = true
     /// List T3 Code threads next to the other agents.
     public var showT3 = true
+    /// Keep the agent counts on the notch ears when nothing else is going on.
+    public var alwaysShowStatus = true
+    /// Open the agents panel after hovering the island for a moment, not only with ⌘⌘.
+    public var openAgentsOnHover = true
     /// Cider's external-app token (Cider → Settings → Connectivity). Empty turns Cider off.
     public var ciderToken = ""
 
@@ -104,6 +108,12 @@ public struct SpectrumSettings: Codable, Equatable, Sendable {
         showLyrics =
             try container.decodeIfPresent(Bool.self, forKey: .showLyrics) ?? defaults.showLyrics
         showT3 = try container.decodeIfPresent(Bool.self, forKey: .showT3) ?? defaults.showT3
+        alwaysShowStatus =
+            try container.decodeIfPresent(Bool.self, forKey: .alwaysShowStatus)
+            ?? defaults.alwaysShowStatus
+        openAgentsOnHover =
+            try container.decodeIfPresent(Bool.self, forKey: .openAgentsOnHover)
+            ?? defaults.openAgentsOnHover
         ciderToken =
             try container.decodeIfPresent(String.self, forKey: .ciderToken) ?? defaults.ciderToken
     }

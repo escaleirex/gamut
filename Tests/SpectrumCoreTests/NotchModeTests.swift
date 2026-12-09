@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import SpectrumCore
@@ -46,5 +47,64 @@ import Testing
         for mode in [NotchMode.hidden, .compact, .done] {
             #expect(!mode.capturesClicks(pointerOverIsland: true))
         }
+    }
+}
+
+@Suite struct StatusModeTests {
+    private func resolve(
+        playing: Bool = false, signal: AttentionTracker.Signal? = nil, showStatus: Bool = true,
+        agentsOpen: Bool = false
+    ) -> NotchMode {
+        NotchMode.resolve(
+            current: .hidden, isPlaying: playing, hasTrack: playing, isHovering: false,
+            agentsOpen: agentsOpen, signal: signal, showStatus: showStatus)
+    }
+
+    @Test func idleIslandKeepsItsCountsOnlyWhenAsked() {
+        #expect(resolve() == .status)
+        #expect(resolve(showStatus: false) == .hidden)
+    }
+
+    @Test func musicAndPanelStillWin() {
+        #expect(resolve(playing: true) == .compact)
+        #expect(resolve(agentsOpen: true) == .agents)
+    }
+
+    @Test func statusNeverCapturesClicks() {
+        // It sits over the menu bar, so clicks there must reach the apps underneath.
+        #expect(!NotchMode.status.capturesClicks(pointerOverIsland: true))
+    }
+}
+
+@Suite struct HoverDwellTests {
+    private let start = Date(timeIntervalSince1970: 1000)
+
+    /// Feeds the pointer state at `seconds` after the start and returns what fired.
+    private func fires(
+        _ dwell: inout HoverDwell, inside: Bool, at seconds: TimeInterval
+    ) -> Bool {
+        dwell.update(isInside: inside, now: start.addingTimeInterval(seconds))
+    }
+
+    @Test func firesOncePerVisitAfterTheDelay() {
+        var dwell = HoverDwell()
+        let results = [
+            fires(&dwell, inside: true, at: 0), fires(&dwell, inside: true, at: 0.2),
+            fires(&dwell, inside: true, at: 0.4), fires(&dwell, inside: true, at: 1),
+            fires(&dwell, inside: false, at: 2), fires(&dwell, inside: true, at: 3),
+            fires(&dwell, inside: true, at: 3.5),
+        ]
+
+        #expect(results == [false, false, true, false, false, false, true])
+    }
+
+    @Test func aPassingPointerNeverFires() {
+        var dwell = HoverDwell()
+        let results = [
+            fires(&dwell, inside: true, at: 0), fires(&dwell, inside: false, at: 0.2),
+            fires(&dwell, inside: true, at: 0.5),
+        ]
+
+        #expect(results == [false, false, false])
     }
 }

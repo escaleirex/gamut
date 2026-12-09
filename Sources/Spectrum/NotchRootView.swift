@@ -28,7 +28,7 @@ struct NotchRootView: View {
         .clipShape(shape)
         .shadow(
             color: .black.opacity(
-                [.hidden, .compact, .attention, .done].contains(mode) ? 0 : 0.35),
+                [.hidden, .compact, .status, .attention, .done].contains(mode) ? 0 : 0.35),
             radius: 18, y: 8
         )
         // Without a hardware notch the hidden island would be a visible black pill.
@@ -44,6 +44,8 @@ struct NotchRootView: View {
         switch mode {
         case .hidden:
             Color.clear
+        case .status:
+            StatusView(model: model)
         case .compact:
             CompactMusicView(model: model)
         case .expanded:

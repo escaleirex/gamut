@@ -55,6 +55,10 @@ struct SettingsView: View {
                     Text("Show synced lyrics in the expanded player")
                     Text("Looks up the playing track's title and artist on lrclib.net.")
                 }
+                Toggle("Keep agent counts on the island", isOn: $model.settings.alwaysShowStatus)
+                Toggle(
+                    "Open the agents panel when hovering the island",
+                    isOn: $model.settings.openAgentsOnHover)
                 Toggle(
                     "Trackpad haptics when the island opens and closes",
                     isOn: $model.settings.haptics)

@@ -42,6 +42,12 @@ enum PreviewRenderer {
                     agent("d", "docs-site", .waitingForUser),
                 ],
                 music: true, hovering: true),
+            Scene(
+                name: "status",
+                sessions: [
+                    agent("w", "weather-app", .thinking), agent("m", "ml-pipeline", .thinking),
+                    agent("d", "docs-site", .idle),
+                ]),
             Scene(name: "attention", sessions: [agent("b", "billing-api", .waitingForUser)]),
             Scene(
                 name: "compact-attention", sessions: [agent("b", "billing-api", .waitingForUser)],

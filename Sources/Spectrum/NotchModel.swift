@@ -365,7 +365,8 @@ final class NotchModel {
             hasTrack: track != nil,
             isHovering: isHovering,
             agentsOpen: agentsOpen,
-            signal: current
+            signal: current,
+            showStatus: settings.alwaysShowStatus
         )
         onWaveformActivity(next == .compact && settings.liveWaveform)
         guard next != mode else { return }
@@ -410,7 +411,7 @@ enum NotchLayout {
         let notch = geometry.notch.size
         switch mode {
         case .hidden: return notch
-        case .compact: return geometry.panel.size
+        case .compact, .status: return geometry.panel.size
         case .expanded:
             return CGSize(
                 width: expandedSize.width,
@@ -427,7 +428,7 @@ enum NotchLayout {
 
     static func bottomRadius(for mode: NotchMode) -> CGFloat {
         switch mode {
-        case .hidden, .compact, .attention, .done: 10
+        case .hidden, .compact, .status, .attention, .done: 10
         case .expanded, .permission: 28
         case .agents: 32
         }

@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var replies: ReplySender?
     private var settingsWindow: NSWindow?
     private var dismissal = HoverDismissal()
+    private var dwell = HoverDwell()
     private var shortcuts: ShortcutMonitor?
     private var hoverTimer: Timer?
     private var hoverRate: PointerPollRate?
@@ -75,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let model = NotchModel(geometry: geometry, settings: .load(from: .standard))
         configureHooks(for: model)
+        enableLaunchAtLoginOnce(for: model)
         model.onOpenSettings = { [weak self] in self?.showSettings() }
         model.onOpenChat = { _ in
             NSRunningApplication.runningApplications(
@@ -273,8 +275,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if dismissal.update(isOpen: open, isInside: hovering) {
             model.agentsOpen = false
         }
+        // Only the resting island opens by hover; with music playing, hover belongs to the player.
+        let dwelled = dwell.update(isInside: hovering && model.mode == .status, now: Date())
+        if dwelled, model.settings.openAgentsOnHover, !model.settings.privacyMode {
+            model.agentsOpen = true
+        }
         let interactive = model.mode.capturesClicks(pointerOverIsland: hovering)
         if panel.ignoresMouseEvents == interactive { panel.ignoresMouseEvents = !interactive }
+    }
+
+    /// An always-present island should survive a reboot, so the first launch turns it on. After
+    /// that the Settings toggle decides: switching it off is never undone.
+    private func enableLaunchAtLoginOnce(for model: NotchModel) {
+        let key = "launchAtLoginOffered"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        model.refreshLaunchAtLogin()
+        guard model.launchAtLogin != .unavailable else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        model.setLaunchAtLogin(true)
     }
 
     private func showSettings() {
