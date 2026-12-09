@@ -18,7 +18,7 @@ struct SettingsView: View {
             switch self {
             case .general: "gearshape"
             case .dictation: "mic"
-            case .island: "capsule.tophalf.filled"
+            case .island: "menubar.rectangle"
             case .music: "music.note"
             case .agents: "sparkles"
             case .integrations: "link"
@@ -55,7 +55,7 @@ struct SettingsView: View {
                     page = item
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: item.symbol).frame(width: 18)
+                        Image(systemName: item.symbol).font(.system(size: 13)).frame(width: 20)
                         Text(item.rawValue)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
