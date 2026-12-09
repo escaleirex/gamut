@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- T3 chat reads like T3 Code: answers as plain text, tool calls folded into one line once the
+  agent moves on, and a robot button listing the thread's subagents (read-only). Rows and the chat
+  header show the model with its reasoning effort. Status colours follow T3 Code's. The resting
+  island fits its content and opens faster on hover.
+- Typing in the reply field makes Gamut frontmost, so dictation and paste tools reach it.
 - Renamed from Spectrum to Gamut. Settings carry over; the bundle id changed, so macOS asks for
   Accessibility and Automation again once.
 - The resting island shows how many agents run (left ear) and how many wait for you (right ear).

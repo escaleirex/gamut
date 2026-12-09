@@ -46,9 +46,6 @@ struct AgentsPanelView: View {
                     } else {
                         SessionsListView(model: model)
                     }
-                case .office:
-                    OfficeView(model: model)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 case .usage:
                     UsageView(accounts: model.usageAccounts, instances: model.providerInstances)
                 }
@@ -70,7 +67,6 @@ private struct TabSwitcher: View {
             item(
                 .sessions, title: count > 0 ? "Sessions \(count)" : "Sessions",
                 symbol: "list.bullet")
-            item(.office, title: "Office", symbol: "building.2")
             item(.usage, title: "Usage", symbol: "gauge.with.dots.needle.50percent")
         }
         .padding(3)

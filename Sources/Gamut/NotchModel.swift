@@ -6,7 +6,6 @@ import SwiftUI
 
 enum AgentsTab: Hashable {
     case sessions
-    case office
     case usage
 }
 

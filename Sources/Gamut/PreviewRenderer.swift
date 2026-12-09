@@ -64,14 +64,10 @@ enum PreviewRenderer {
             Scene(
                 name: "agents-conversation", sessions: listSessions, agentsOpen: true,
                 conversation: true),
-            Scene(name: "agents-office", tab: .office, sessions: officeSessions, agentsOpen: true),
             Scene(name: "agents-new-session", agentsOpen: true, newSession: true),
             Scene(
                 name: "agents-usage", tab: .usage, sessions: listSessions, agentsOpen: true,
                 usage: true),
-            Scene(
-                name: "agents-office-night", tab: .office, sessions: officeSessions,
-                agentsOpen: true, hour: 23),
         ]
         try write(
             AppIcon().frame(width: 512, height: 512), to: directory.appending(path: "AppIcon.png"))
@@ -265,17 +261,6 @@ enum PreviewRenderer {
         session.subagents = 2
         return session
     }
-
-    private static let officeSessions = [
-        agent("a", "weather-app", .usingTool("Bash")),
-        agent("b", "billing-api", .waitingForUser),
-        agent("e", "landing-page", .usingTool("Read")),
-        delegatingAgent,
-        agent("h", "docs-site", .usingTool("WebSearch")),
-        agent("c", "Trip ideas", .responding, kind: .chat),
-        agent("d", "dotfiles", .idle),
-        agent("g", "Recipes", .idle, kind: .chat),
-    ]
 
     private static var sampleUsage: [AccountUsage] {
         let now = Date()

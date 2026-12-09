@@ -9,6 +9,7 @@ struct ConversationView: View {
 
     private var messages: [TranscriptMessage] { model.transcript }
     @FocusState private var replyFocused: Bool
+    @State private var showSubagents = false
     private var replying: Bool { model.replyingSessionIDs.contains(session.id) }
 
     var body: some View {
@@ -47,6 +48,28 @@ struct ConversationView: View {
                     }
                 }
                 Spacer()
+                if session.provider == .t3, !model.t3Subagents.isEmpty {
+                    Button {
+                        showSubagents.toggle()
+                    } label: {
+                        RobotGlyph()
+                            .frame(width: 26, height: 26)
+                            .background(
+                                Circle().fill(.white.opacity(showSubagents ? 0.22 : 0.1))
+                            )
+                            .overlay(alignment: .topTrailing) {
+                                Text("\(model.t3Subagents.count)")
+                                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                                    .foregroundStyle(.black)
+                                    .padding(.horizontal, 4)
+                                    .background(Capsule().fill(T3Status.working))
+                                    .offset(x: 4, y: -3)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .help("Subagents")
+                    .accessibilityLabel("Subagents")
+                }
                 if let link = session.link {
                     Button {
                         model.onOpenLink(link)
@@ -86,7 +109,10 @@ struct ConversationView: View {
                     .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             }
 
-            if messages.isEmpty {
+            if showSubagents, session.provider == .t3 {
+                ScrollView { SubagentList(subagents: model.t3Subagents) }
+                    .scrollIndicators(.never)
+            } else if messages.isEmpty {
                 Text(emptyConversation)
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.5))
@@ -105,12 +131,6 @@ struct ConversationView: View {
                         withAnimation { proxy.scrollTo(last, anchor: .bottom) }
                     }
                 }
-            }
-
-            if session.provider == .t3, !model.t3Subagents.isEmpty {
-                ScrollView { SubagentList(subagents: model.t3Subagents) }
-                    .scrollIndicators(.never)
-                    .frame(maxHeight: 110)
             }
 
             if model.settings.replyFromPanel, session.provider == .claude || session.provider == .t3
@@ -394,6 +414,26 @@ private struct SubagentList: View {
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)))
             }
+        }
+    }
+}
+
+/// A small robot head: the button that opens a thread's subagents.
+private struct RobotGlyph: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .stroke(.white.opacity(0.85), lineWidth: 1.4)
+                .frame(width: 13, height: 10)
+                .offset(y: 1.5)
+            HStack(spacing: 3.5) {
+                Circle().frame(width: 2.4, height: 2.4)
+                Circle().frame(width: 2.4, height: 2.4)
+            }
+            .foregroundStyle(.white.opacity(0.85))
+            .offset(y: 1.5)
+            Rectangle().fill(.white.opacity(0.85)).frame(width: 1.4, height: 3).offset(y: -5)
+            Circle().fill(.white.opacity(0.85)).frame(width: 2.6, height: 2.6).offset(y: -7)
         }
     }
 }

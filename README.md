@@ -4,7 +4,7 @@
 
 # Gamut
 
-**Dynamic Island for the Mac notch: now-playing music and a live pixel office of your Claude and Codex agents.**
+**Dynamic Island for the Mac notch: now-playing music and your Claude, Codex and T3 Code agents.**
 
 [![Release](https://img.shields.io/github/v/release/escaleirex/gamut?style=flat-square)](https://github.com/escaleirex/gamut/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/escaleirex/gamut/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/escaleirex/gamut/actions/workflows/ci.yml)
@@ -12,7 +12,7 @@
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square&logo=apple)](#installation)
 [![Swift 6](https://img.shields.io/badge/Swift-6-orange?style=flat-square&logo=swift&logoColor=white)](Package.swift)
 
-<img src="docs/screenshots/agents-office.png" width="720" alt="The agents panel showing the pixel office">
+<img src="docs/screenshots/agents-sessions.png" width="720" alt="The agents panel">
 
 </div>
 
@@ -22,8 +22,7 @@ threads, Cider's local API, markdown in chats, an always-visible status and hove
 Gamut is a native macOS app, written in Swift and SwiftUI, that turns the MacBook notch into
 an iPhone-style Dynamic Island. When nothing is happening it keeps the number of running agents
 on the notch ears. When music plays, the notch grows a live activity. Hover the island or double-tap <kbd>⌘</kbd> and it opens your agents: local Claude Code and Codex
-sessions and Claude app chats, as a list or as a pixel-art office where Clawd mascots work at their
-desks, talk in the meeting room and doze on the sofa.
+sessions and Claude app chats.
 
 ## Features
 
@@ -58,10 +57,6 @@ desks, talk in the meeting room and doze on the sofa.
   calls. You can reply to an idle Claude Code session from the panel.
 - **Claude app reply**: hover a Claude chat row and choose **Reply from Gamut**. Claude must
   have that chat open, and its composer must be empty before Gamut can send.
-- **Office**: desks for working agents with screens showing their activity (a page while reading,
-  a terminal, a browser, code) and subagents as small interns on the desk, a meeting room where
-  you and Claude talk through a chat, a lounge for idle agents. Hover to highlight, click to open.
-  The room follows your Mac's clock, from a blue sky to a lamp-lit night.
 - **Boss**: today's agent work at a glance: what it would cost at API prices, tokens, how long
   agents worked, the current five-hour usage window, and per project the time, cost and the last
   thing you asked for. Read from Claude Code's transcripts, subagents included, only while the tab
@@ -71,8 +66,6 @@ desks, talk in the meeting room and doze on the sofa.
 | Sessions | Conversation |
 | --- | --- |
 | <img src="docs/screenshots/agents-sessions.png" alt="Sessions list"> | <img src="docs/screenshots/agents-conversation.png" alt="Conversation view"> |
-
-<img src="docs/screenshots/agents-office-night.png" width="720" alt="The office at night">
 
 <img src="docs/screenshots/agents-boss.png" width="720" alt="The boss tab">
 
