@@ -95,10 +95,17 @@ case "preview-snapshots":
 
 case "diag":
     guard arguments.count == 1 else { fail("usage: Spectrum diag") }
-    for provider in AgentProvider.allCases {
+    for provider in AgentProvider.hooked {
         let installed = HookInstaller.isInstalled(
             settingsURL: provider.hooksURL, provider: provider)
         print("\(provider.name) hooks: \(installed ? "installed" : "not installed")")
+    }
+    print("T3 Code server: \(T3CLI.serverRunning() ? "running" : "not running")")
+    print("T3 Code projects found: \(T3CLI.projectRoots().count)")
+    for session in T3CLI.sessions(staleAfter: 3600) {
+        print(
+            "  T3 thread: \(session.activity.summary) – \(session.projectName)  messages: \(T3Threads.threadID(of: session).map { T3CLI.conversation(threadID: $0).count } ?? -1)"
+        )
     }
     do {
         if let diagnostics = try HookDiagnostics.fetch(socketPath: SpectrumPaths.agentSocket.path) {

@@ -98,6 +98,7 @@ enum PreviewRenderer {
             if scene.boss { model.bossReport = sampleReport }
             if scene.newSession {
                 model.newSessionOpen = true
+                model.availableAgents = NewSession.Agent.allCases
                 model.recentProjects = [
                     "~/code/weather-app", "~/code/billing-api", "~/code/landing-page",
                     "~/code/dotfiles", "~/code/ml-pipeline",

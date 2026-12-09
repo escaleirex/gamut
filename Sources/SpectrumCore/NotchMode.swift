@@ -15,6 +15,13 @@ public enum NotchMode: Hashable, Sendable {
     /// Pointer over a permission request: what the agent asks for, with allow and deny.
     case permission
 
+    /// Whether the panel takes clicks. The window is as large as the biggest mode and mostly
+    /// transparent, so it only does while the pointer is over the visible island; anywhere else
+    /// clicks must reach the apps underneath.
+    public func capturesClicks(pointerOverIsland: Bool) -> Bool {
+        pointerOverIsland && [.expanded, .agents, .attention, .permission].contains(self)
+    }
+
     public static func resolve(
         current: NotchMode, isPlaying: Bool, hasTrack: Bool, isHovering: Bool,
         agentsOpen: Bool, signal: AttentionTracker.Signal? = nil

@@ -45,3 +45,13 @@ import Testing
 
     #expect(NewSession.recentProjects(in: root) == [root.path, existing.path])
 }
+
+@Test func eachAgentStartsItsOwnCommand() {
+    #expect(
+        NewSession.shellCommand(directory: "/a", prompt: "hi", agent: .codex)
+            == "cd '/a' && codex 'hi'")
+    // T3 Code threads start through its own CLI, never in Terminal as Claude Code.
+    #expect(NewSession.shellCommand(directory: "/a", prompt: "hi", agent: .t3) == nil)
+    #expect(NewSession.Agent.t3.needsPrompt)
+    #expect(!NewSession.Agent.claude.needsPrompt)
+}

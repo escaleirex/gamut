@@ -1,10 +1,37 @@
 import Foundation
 
-/// Starting a fresh Claude Code session from the panel: it opens in Terminal so the user can
-/// follow and steer it like any other session.
+/// Starting a fresh session from the panel. Claude Code and Codex open in Terminal so the user
+/// can follow and steer them like any other session; T3 Code starts a thread in its own project.
 public enum NewSession {
-    public static func shellCommand(directory: String, prompt: String?) -> String {
-        let start = "cd \(shellQuoted(directory)) && claude"
+    public enum Agent: String, CaseIterable, Sendable {
+        case claude, codex, t3
+
+        public var name: String {
+            switch self {
+            case .claude: "Claude Code"
+            case .codex: "Codex"
+            case .t3: "T3 Code"
+            }
+        }
+
+        /// The Terminal command; T3 Code threads don't run in a terminal.
+        public var command: String? {
+            switch self {
+            case .claude: "claude"
+            case .codex: "codex"
+            case .t3: nil
+            }
+        }
+
+        /// T3 Code can't start a thread without a first message.
+        public var needsPrompt: Bool { self == .t3 }
+    }
+
+    public static func shellCommand(
+        directory: String, prompt: String?, agent: Agent = .claude
+    ) -> String? {
+        guard let command = agent.command else { return nil }
+        let start = "cd \(shellQuoted(directory)) && \(command)"
         guard let prompt else { return start }
         return "\(start) \(shellQuoted(prompt))"
     }

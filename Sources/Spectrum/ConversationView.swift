@@ -36,6 +36,37 @@ struct ConversationView: View {
                     }
                 }
                 Spacer()
+                if let link = session.link {
+                    Button {
+                        model.onOpenLink(link)
+                    } label: {
+                        Image(systemName: "arrow.up.forward.app")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.8))
+                            .frame(width: 26, height: 26)
+                            .background(Circle().fill(.white.opacity(0.1)))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Open in \(session.provider.name)")
+                    .accessibilityLabel("Open in \(session.provider.name)")
+                }
+            }
+
+            if session.provider == .t3, session.activity == .waitingForUser,
+                let link = session.link
+            {
+                HStack {
+                    Text("Waiting for your answer in T3 Code.")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Color(hex: 0xF5B544))
+                    Spacer()
+                    Button("Open in T3 Code") { model.onOpenLink(link) }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                .padding(10)
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             }
 
             if let prompt = session.permission, prompt.requestID != nil {
@@ -55,6 +86,7 @@ struct ConversationView: View {
                     ViewThatFits(in: .vertical) {
                         bubbles.frame(maxHeight: .infinity, alignment: .top)
                         ScrollView { bubbles }
+                            .defaultScrollAnchor(.bottom)
                     }
                     .scrollIndicators(.never)
                     .onAppear { proxy.scrollTo(messages.last?.id, anchor: .bottom) }
@@ -64,7 +96,8 @@ struct ConversationView: View {
                 }
             }
 
-            if model.settings.replyFromPanel, session.provider == .claude {
+            if model.settings.replyFromPanel, session.provider == .claude || session.provider == .t3
+            {
                 replyBar
             }
         }
@@ -78,6 +111,7 @@ struct ConversationView: View {
     }
 
     private var emptyConversation: String {
+        if session.provider == .t3 { return "Loading conversation…" }
         if !session.provider.supportsTranscript {
             return "Open \(session.provider.name) to read the conversation."
         }
@@ -88,10 +122,12 @@ struct ConversationView: View {
 
     private var replyBar: some View {
         let canReply = AgentReply.canReply(to: session) && !replying
+        let agent = session.provider == .t3 ? "T3 Code" : "Claude"
         let placeholder =
             replying
-            ? "Claude is working on your message…"
-            : canReply ? "Reply to \(session.projectName)…" : "Claude is busy; reply when it stops"
+            ? "\(agent) is working on your message…"
+            : canReply
+                ? "Reply to \(session.projectName)…" : "\(agent) is busy; reply when it stops"
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 if model.renderingStill {
@@ -146,7 +182,7 @@ private struct MessageBubble: View {
         case .user:
             HStack {
                 Spacer(minLength: 80)
-                Text(message.text)
+                MarkdownText(text: message.text)
                     .font(.system(size: 12))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)
@@ -157,7 +193,7 @@ private struct MessageBubble: View {
             }
         case .assistant:
             HStack {
-                Text(message.text)
+                MarkdownText(text: message.text)
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.9))
                     .padding(.horizontal, 10)

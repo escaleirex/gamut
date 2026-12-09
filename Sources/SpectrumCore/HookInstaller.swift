@@ -30,7 +30,7 @@ public enum HookInstaller {
         case .cursor: AgentEvent.cursorEvents.keys.sorted()
         case .copilot:
             ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "SessionEnd"]
-        case .claude, .codex: events(for: provider).map(\.rawValue)
+        case .claude, .codex, .t3: events(for: provider).map(\.rawValue)
         }
     }
 

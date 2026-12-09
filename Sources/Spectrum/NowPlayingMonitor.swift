@@ -120,7 +120,8 @@ private enum QuickTimeMedia {
 /// Feeds the model with the current track from the configured playback sources.
 ///
 /// MediaRemote would cover every player, but since macOS 15.4 it ignores third-party apps, so
-/// Spectrum asks the players directly. That needs Automation permission per player.
+/// Spectrum asks the players directly. That needs Automation permission per player, except
+/// for Cider, which it reads over HTTP with the token from Settings.
 @MainActor
 final class NowPlayingMonitor {
     private let model: NotchModel
@@ -152,7 +153,8 @@ final class NowPlayingMonitor {
                 })
         }
         let workspace = NSWorkspace.shared.notificationCenter
-        let bundleIDs = Set(players.map(\.bundleID) + Self.extraSourceIDs)
+        let bundleIDs = Set(
+            players.map(\.bundleID) + Self.extraSourceIDs + [CiderPlayback.bundleID])
         for name in [
             NSWorkspace.didLaunchApplicationNotification,
             NSWorkspace.didTerminateApplicationNotification,
@@ -187,6 +189,23 @@ final class NowPlayingMonitor {
 
     func send(_ command: MediaCommand) {
         guard let track = model.nowPlaying, Self.isRunning(track.bundleID) else { return }
+        if track.bundleID == CiderPlayback.bundleID {
+            let path: String
+            switch command {
+            case .togglePlayPause: path = "playpause"
+            case .nextTrack: path = "next"
+            case .previousTrack: path = "previous"
+            }
+            guard
+                let request = CiderPlayback.request(
+                    path, token: model.settings.ciderToken, post: true)
+            else { return }
+            Task {
+                _ = try? await URLSession.shared.data(for: request)
+                refresh()
+            }
+            return
+        }
         let script: String
         if let player = players.first(where: { $0.bundleID == track.bundleID }),
             let verb = player.commands[command]
@@ -239,6 +258,7 @@ final class NowPlayingMonitor {
                     tracks.append(track)
                 }
             }
+            if let cider = await ciderTrack() { tracks.append(cider) }
             guard model.settings.showMusic else { return }
             let nativePlaying = tracks.contains(where: \.isPlaying)
             let nativePaused = !tracks.isEmpty && !nativePlaying
@@ -267,6 +287,19 @@ final class NowPlayingMonitor {
                 tracks.first(where: \.isPlaying)
                     ?? tracks.first { $0.isSameTrack(as: previous) } ?? tracks.first)
         }
+    }
+
+    /// Cider is Electron: it has no AppleScript dictionary, but serves a local REST API.
+    private func ciderTrack() async -> NowPlaying? {
+        let token = model.settings.ciderToken
+        guard Self.isRunning(CiderPlayback.bundleID),
+            let playing = CiderPlayback.request("is-playing", token: token),
+            let current = CiderPlayback.request("now-playing", token: token),
+            let (state, _) = try? await URLSession.shared.data(for: playing),
+            let (info, _) = try? await URLSession.shared.data(for: current)
+        else { return nil }
+        return CiderPlayback.parse(
+            nowPlaying: info, isPlaying: CiderPlayback.parse(isPlaying: state), sampledAt: Date())
     }
 
     private func schedulePoll(_ rate: PlaybackPollRate?) {

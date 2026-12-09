@@ -156,7 +156,7 @@ private struct PanelMenu: View {
             Button("Settings…", action: model.onOpenSettings)
             Button("Hide Agent Details") { model.settings.privacyMode = true }
             Divider()
-            ForEach(AgentProvider.allCases, id: \.self) { provider in
+            ForEach(AgentProvider.hooked, id: \.self) { provider in
                 if model.installedHooks.contains(provider) {
                     Button("Remove \(provider.name) Hooks") { model.onRemoveHooks(provider) }
                 } else {
@@ -273,7 +273,7 @@ struct SessionsListView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.55))
             HStack {
-                ForEach(AgentProvider.allCases, id: \.self) { provider in
+                ForEach(AgentProvider.hooked, id: \.self) { provider in
                     if !model.installedHooks.contains(provider) {
                         Button {
                             model.onInstallHooks(provider)

@@ -28,6 +28,7 @@ final class NotchModel {
             updateMode()
             if settings.showMusic != oldValue.showMusic
                 || settings.showExtraPlayers != oldValue.showExtraPlayers
+                || settings.ciderToken != oldValue.ciderToken
             {
                 onPlaybackSettingsChange()
             }
@@ -58,6 +59,7 @@ final class NotchModel {
 
     var codeSessions: [AgentSession] = [] { didSet { refreshSessions() } }
     var chatSessions: [AgentSession] = [] { didSet { refreshSessions() } }
+    var t3Sessions: [AgentSession] = [] { didSet { refreshSessions() } }
     /// What the panel shows: chats first, without the ones the user removed.
     private(set) var sessions: [AgentSession] = []
     var waitingCount: Int {
@@ -111,13 +113,21 @@ final class NotchModel {
     var tab: AgentsTab = .sessions {
         didSet { if tab != oldValue { onPanelChange() } }
     }
-    /// The sessions tab shows the form for starting a new Claude Code session.
+    /// The sessions tab shows the form for starting a new session.
     var newSessionOpen = false
+    var newSessionAgent: NewSession.Agent = .claude
+    /// Agents found on this Mac, filled in when the form opens.
+    var availableAgents: [NewSession.Agent] = []
     var newSessionDirectory: String?
     var newSessionPrompt = ""
     var newSessionError: String?
     /// Folders Claude Code ran in lately, offered when starting a session.
     var recentProjects: [String] = []
+    /// Folders that are projects in T3 Code: a thread can only start in one of those.
+    var t3Projects: [String] = []
+    var newSessionFolders: [String] {
+        newSessionAgent == .t3 ? t3Projects : recentProjects
+    }
     /// Today's work and spend, filled in while the boss tab is open.
     var bossReport: BossReport?
     var installedHooks: Set<AgentProvider> = []
@@ -132,8 +142,11 @@ final class NotchModel {
     @ObservationIgnored var onOpenChat: (AgentSession) -> Void = { _ in }
     @ObservationIgnored var onChatReply: (String, String) -> Void = { _, _ in }
     @ObservationIgnored var onOpenTerminal: (TerminalTab) -> Void = { _ in }
+    @ObservationIgnored var onOpenLink: (URL) -> Void = { _ in }
     @ObservationIgnored var onReply: (String, AgentSession) -> Void = { _, _ in }
-    @ObservationIgnored var onStartSession: (String, String?) -> Void = { _, _ in }
+    @ObservationIgnored var onStartSession: (NewSession.Agent, String, String?) -> Void = {
+        _, _, _ in
+    }
     @ObservationIgnored var onChooseFolder: () -> Void = {}
     @ObservationIgnored var onPermission: (String, UUID, PermissionDecision) -> Void = { _, _, _ in
     }
@@ -213,8 +226,34 @@ final class NotchModel {
                 NewSession.recentProjects(in: SpectrumPaths.claudeProjects)
             }.value
             recentProjects = projects
-            if newSessionDirectory == nil { newSessionDirectory = projects.first }
+            let t3Enabled = settings.showT3
+            let installed = await Task.detached(priority: .utility) {
+                SessionLauncher.installedAgents(t3Enabled: t3Enabled)
+            }.value
+            // Spectrum is built around Claude Code, so it stays when nothing at all is found.
+            availableAgents = installed.isEmpty ? [.claude] : installed
+            if !availableAgents.contains(newSessionAgent), let first = availableAgents.first {
+                newSessionAgent = first
+            }
+            t3Projects =
+                settings.showT3
+                ? await Task.detached(priority: .utility) { T3CLI.projectRoots() }.value : []
+            pickFolderForAgent()
         }
+    }
+
+    func chooseNewSessionAgent(_ agent: NewSession.Agent) {
+        newSessionAgent = agent
+        newSessionError = nil
+        pickFolderForAgent()
+    }
+
+    /// Keeps the chosen folder only when the agent can start there.
+    private func pickFolderForAgent() {
+        if let chosen = newSessionDirectory, newSessionAgent != .t3 || t3Projects.contains(chosen) {
+            return
+        }
+        newSessionDirectory = newSessionFolders.first
     }
 
     func openChatReply(_ session: AgentSession) {
@@ -224,7 +263,9 @@ final class NotchModel {
 
     func startNewSession() {
         guard let directory = newSessionDirectory else { return }
-        onStartSession(directory, AgentReply.normalizedPrompt(newSessionPrompt))
+        let prompt = AgentReply.normalizedPrompt(newSessionPrompt)
+        if newSessionAgent.needsPrompt && prompt == nil { return }
+        onStartSession(newSessionAgent, directory, prompt)
     }
 
     func dismiss(_ session: AgentSession) {
@@ -235,7 +276,8 @@ final class NotchModel {
 
     private func refreshSessions() {
         let chats = settings.showClaudeChats ? chatSessions : []
-        let visible = dismissals.visible(chats + codeSessions)
+        let t3 = settings.showT3 ? t3Sessions : []
+        let visible = dismissals.visible(chats + codeSessions + t3)
         if visible != sessions { sessions = visible }
         let now = Date()
         attention.update(visible, now: now)

@@ -2,7 +2,7 @@ import AppKit
 import SpectrumCore
 import SwiftUI
 
-/// Picks a project and an optional first prompt, then opens Claude Code there in Terminal.
+/// Picks an agent, a project and a first prompt, then starts the session there.
 struct NewSessionView: View {
     @Bindable var model: NotchModel
 
@@ -21,41 +21,84 @@ struct NewSessionView: View {
                         .background(Circle().fill(.white.opacity(0.1)))
                 }
                 .buttonStyle(.plain)
-                Text("New Claude Code session")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
+                Text(
+                    model.availableAgents.count > 1
+                        ? "New session" : "New \(model.newSessionAgent.name) session"
+                )
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
                 Spacer()
+                if model.availableAgents.count > 1 {
+                    HStack(spacing: 4) {
+                        ForEach(model.availableAgents, id: \.self, content: agentButton)
+                    }
+                }
             }
 
             LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
                 ForEach(folders, id: \.self) { path in
                     folderButton(path)
                 }
-                Button(action: model.onChooseFolder) {
-                    Label("Other folder…", systemImage: "folder.badge.plus")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .strokeBorder(.white.opacity(0.15), style: StrokeStyle(dash: [3]))
-                        )
-                        .contentShape(Rectangle())
+                if model.newSessionAgent != .t3 {
+                    otherFolderButton
                 }
-                .buttonStyle(.plain)
+            }
+            if folders.isEmpty {
+                Text(emptyHint)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.5))
             }
             Spacer(minLength: 0)
             promptBar
         }
     }
 
+    private var emptyHint: String {
+        model.newSessionAgent == .t3
+            ? "No projects in T3 Code yet. Add one there first."
+            : "No recent folders yet. Choose one."
+    }
+
+    private func agentButton(_ agent: NewSession.Agent) -> some View {
+        let selected = model.newSessionAgent == agent
+        return Button {
+            model.chooseNewSessionAgent(agent)
+        } label: {
+            Text(agent.name)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(selected ? .black : .white.opacity(0.7))
+                .padding(.horizontal, 9)
+                .frame(height: 22)
+                .background(Capsule().fill(selected ? ClaudeLook.orange : .white.opacity(0.09)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var otherFolderButton: some View {
+        Button(action: model.onChooseFolder) {
+            Label("Other folder…", systemImage: "folder.badge.plus")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.7))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(.white.opacity(0.15), style: StrokeStyle(dash: [3]))
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     /// Recent folders, plus one picked by hand that isn't among them.
     private var folders: [String] {
-        guard let chosen = model.newSessionDirectory, !model.recentProjects.contains(chosen)
-        else { return model.recentProjects }
-        return [chosen] + model.recentProjects
+        let known = model.newSessionFolders
+        guard model.newSessionAgent != .t3, let chosen = model.newSessionDirectory,
+            !known.contains(chosen)
+        else { return known }
+        return [chosen] + known
     }
 
     private func folderButton(_ path: String) -> some View {
@@ -86,7 +129,8 @@ struct NewSessionView: View {
     }
 
     private var promptBar: some View {
-        let placeholder = "What should Claude do? (optional)"
+        let agent = model.newSessionAgent
+        let placeholder = "What should \(agent.name) do?" + (agent.needsPrompt ? "" : " (optional)")
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 if model.renderingStill {
@@ -103,15 +147,22 @@ struct NewSessionView: View {
                         .onSubmit(model.startNewSession)
                 }
                 Button(action: model.startNewSession) {
-                    Label("Open in Terminal", systemImage: "terminal")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 10)
-                        .frame(height: 24)
-                        .background(Capsule().fill(ClaudeLook.orange))
+                    Label(
+                        agent == .t3 ? "Start in T3 Code" : "Open in Terminal",
+                        systemImage: agent == .t3 ? "arrow.up.forward.app" : "terminal"
+                    )
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 10)
+                    .frame(height: 24)
+                    .background(Capsule().fill(ClaudeLook.orange))
                 }
                 .buttonStyle(.plain)
-                .disabled(model.newSessionDirectory == nil)
+                .disabled(
+                    model.newSessionDirectory == nil
+                        || (agent.needsPrompt
+                            && AgentReply.normalizedPrompt(model.newSessionPrompt) == nil)
+                )
             }
             .padding(.leading, 12)
             .padding(.trailing, 5)

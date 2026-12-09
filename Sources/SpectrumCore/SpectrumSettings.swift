@@ -42,6 +42,10 @@ public struct SpectrumSettings: Codable, Equatable, Sendable {
     public var answerPermissions = true
     /// Fetch synced lyrics from lrclib.net for the expanded player.
     public var showLyrics = true
+    /// List T3 Code threads next to the other agents.
+    public var showT3 = true
+    /// Cider's external-app token (Cider → Settings → Connectivity). Empty turns Cider off.
+    public var ciderToken = ""
 
     public init() {}
 
@@ -99,6 +103,9 @@ public struct SpectrumSettings: Codable, Equatable, Sendable {
             ?? defaults.answerPermissions
         showLyrics =
             try container.decodeIfPresent(Bool.self, forKey: .showLyrics) ?? defaults.showLyrics
+        showT3 = try container.decodeIfPresent(Bool.self, forKey: .showT3) ?? defaults.showT3
+        ciderToken =
+            try container.decodeIfPresent(String.self, forKey: .ciderToken) ?? defaults.ciderToken
     }
 
     public static func load(from defaults: UserDefaults, key: String = "settings")

@@ -33,7 +33,7 @@ desks, talk in the meeting room and doze on the sofa.
 - Hover to expand: title, every featured artist, progress, previous / play-pause / next, and the
   line being sung when [lrclib.net](https://lrclib.net) has synced lyrics for the track.
 - Two-finger swipe across the player changes the track.
-- Spotify and Apple Music. Enable browser and QuickTime playback in Settings for Safari, Google
+- Spotify, Apple Music and Cider (through Cider's local API; set its token in Settings). Enable browser and QuickTime playback in Settings for Safari, Google
   Chrome and QuickTime Player. These extra sources support play/pause. Safari and Chrome need
   **Allow JavaScript from Apple Events**, and browser playback requires HTML media in the page.
 

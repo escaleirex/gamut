@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var waveform: AudioWaveformMonitor?
     private var agents: AgentMonitor?
     private var chats: ClaudeChatMonitor?
+    private var t3: T3Monitor?
     private var transcripts: TranscriptMonitor?
     private var boss: BossMonitor?
     private var launcher: SessionLauncher?
@@ -28,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func configureHooks(for model: NotchModel) {
         let path = Bundle.main.executableURL?.resolvingSymlinksInPath().path
-        for provider in AgentProvider.allCases {
+        for provider in AgentProvider.hooked {
             let url = provider.hooksURL
             if HookInstaller.isInstalled(settingsURL: url, provider: provider) {
                 model.installedHooks.insert(provider)
@@ -111,6 +112,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let chats = ClaudeChatMonitor(model: model)
         model.onChatReply = { [weak chats] text, id in chats?.reply(text, to: id) }
         chats.start()
+        let t3 = T3Monitor(model: model)
+        model.onOpenLink = { [weak t3] in t3?.open($0) }
+        t3.start()
         let transcripts = TranscriptMonitor(model: model)
         let boss = BossMonitor(model: model)
         model.onTranscriptHook = { [weak transcripts, weak boss] id in
@@ -118,13 +122,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             boss?.update()
         }
         let launcher = SessionLauncher(model: model)
-        model.onStartSession = { [weak launcher] directory, prompt in
-            launcher?.start(in: directory, prompt: prompt)
+        model.onStartSession = { [weak launcher, weak t3] agent, directory, prompt in
+            if agent == .t3 {
+                t3?.startThread(in: directory, prompt: prompt ?? "")
+            } else {
+                launcher?.start(agent, in: directory, prompt: prompt)
+            }
         }
         model.onChooseFolder = { [weak launcher] in launcher?.chooseFolder() }
         model.onOpenTerminal = { [weak launcher] tab in launcher?.focus(tab) }
         let replies = ReplySender(model: model)
-        model.onReply = { [weak replies] prompt, session in replies?.send(prompt, to: session) }
+        model.onReply = { [weak replies, weak t3] prompt, session in
+            if session.provider == .t3 {
+                t3?.send(prompt, to: session)
+            } else {
+                replies?.send(prompt, to: session)
+            }
+        }
 
         let shortcuts = ShortcutMonitor(
             modifier: { [weak model] in model?.settings.shortcut ?? .doubleCommand },
@@ -152,8 +166,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.updatePointerTracking(for: mode, at: NSEvent.mouseLocation)
         }
         // Panel-only monitors sleep while it is closed instead of ticking to check.
-        model.onPanelChange = { [weak chats, weak transcripts, weak boss] in
+        model.onPanelChange = { [weak chats, weak transcripts, weak boss, weak t3] in
             chats?.tick()
+            t3?.update()
             transcripts?.update()
             boss?.update()
         }
@@ -164,6 +179,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.waveform = waveform
         self.agents = agents
         self.chats = chats
+        self.t3 = t3
         self.transcripts = transcripts
         self.boss = boss
         self.launcher = launcher
@@ -257,7 +273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if dismissal.update(isOpen: open, isInside: hovering) {
             model.agentsOpen = false
         }
-        let interactive = [.expanded, .agents, .attention, .permission].contains(model.mode)
+        let interactive = model.mode.capturesClicks(pointerOverIsland: hovering)
         if panel.ignoresMouseEvents == interactive { panel.ignoresMouseEvents = !interactive }
     }
 

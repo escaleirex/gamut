@@ -8,9 +8,15 @@ public enum AgentReply {
         "~/.local/bin", "~/.claude/local", "/opt/homebrew/bin", "/usr/local/bin",
     ]
 
-    /// Replying while the agent works would run two turns on one session at once.
+    /// Replying while a Claude Code agent works would run two turns on one session at once.
+    /// T3 Code queues a message sent to a busy thread as its next turn.
     public static func canReply(to session: AgentSession) -> Bool {
-        session.kind == .code && session.provider == .claude && !session.activity.isWorking
+        guard session.kind == .code else { return false }
+        switch session.provider {
+        case .claude: return !session.activity.isWorking
+        case .t3: return true
+        case .codex, .cursor, .copilot: return false
+        }
     }
 
     public static func arguments(sessionID: String, prompt: String) -> [String] {

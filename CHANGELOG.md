@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Cider (Apple Music) now-playing through Cider's local REST API, with its API token in Settings.
+  No MediaRemote involved.
+- T3 Code threads in the sessions list, read from the `t3` CLI: working, waiting on you and
+  recent ones. Read and answer a thread in the island, or open it in the T3 Code app.
+- Markdown and a safe HTML subset in conversation bubbles.
+- The new-session form asks where to start: Claude Code, Codex (both in Terminal) or T3 Code.
+
+### Fixed
+
+- The transparent panel no longer swallows clicks meant for other apps while the island is idle.
+
 ## [1.0.9] - 2026-11-12
 
 ### Added

@@ -17,6 +17,8 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
     /// The agent's JSONL transcript, for showing the conversation.
     public var transcriptPath: String?
     public var terminalTab: TerminalTab?
+    /// Where the agent's own app shows this session, when it has a link for it.
+    public var link: URL?
     public var activity: AgentActivity
     /// A permission request the island can answer, while the hook still waits for it.
     public var permission: PermissionPrompt?

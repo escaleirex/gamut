@@ -37,6 +37,13 @@ struct SettingsView: View {
                     Text("Safari and Chrome require Allow JavaScript from Apple Events.")
                 }
                 .disabled(!model.settings.showMusic)
+                SecureField("Cider API token", text: $model.settings.ciderToken)
+                    .disabled(!model.settings.showMusic)
+                Text(
+                    "Cider has no AppleScript. Create a token in Cider → Settings → Connectivity → Manage External Application Access."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 if #available(macOS 14.2, *) {
                     Toggle(isOn: $model.settings.liveWaveform) {
                         Text("Use real audio for the waveform")
@@ -128,7 +135,11 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
             Section("Agent Hooks") {
-                ForEach(AgentProvider.allCases, id: \.self) { provider in
+                Toggle(isOn: $model.settings.showT3) {
+                    Text("Show T3 Code threads")
+                    Text("Read through the t3 command while T3 Code runs; no hooks needed.")
+                }
+                ForEach(AgentProvider.hooked, id: \.self) { provider in
                     LabeledContent(provider.name) {
                         HStack {
                             let installed = model.installedHooks.contains(provider)
