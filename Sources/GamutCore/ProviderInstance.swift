@@ -70,6 +70,26 @@ public enum T3Providers {
         known[id] ?? ProviderInstance(id: id, driver: id)
     }
 
+    /// The effort in a run's model options (`[{"id":"effort","value":"high"}]`), if it set one.
+    /// Providers name it differently (`effort`, `reasoningEffort`), so any option that says so counts.
+    public static func effort(fromOptions json: String) -> String? {
+        struct Option: Decodable {
+            let id: String
+            let value: String?
+            init(from decoder: Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                id = try container.decode(String.self, forKey: .id)
+                // Other options hold booleans or numbers.
+                value = try? container.decode(String.self, forKey: .value)
+            }
+            enum CodingKeys: String, CodingKey { case id, value }
+        }
+        guard let options = try? JSONDecoder().decode([Option].self, from: Data(json.utf8)) else {
+            return nil
+        }
+        return options.first { $0.id.lowercased().contains("effort") }?.value
+    }
+
     /// "claude-sonnet-5-5" reads "Sonnet 5.5"; other slugs are left as the provider wrote them.
     public static func modelName(_ slug: String) -> String {
         let parts = slug.split(separator: "-").map(String.init)

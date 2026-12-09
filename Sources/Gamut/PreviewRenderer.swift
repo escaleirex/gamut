@@ -191,6 +191,7 @@ enum PreviewRenderer {
         func thread(
             _ id: String, _ title: String, project: String, environment: String,
             instance: String = "claudeAgent", model: String = "Sonnet 5.5",
+            effort: String? = "high",
             _ activity: AgentActivity, minutesAgo: Double
         ) -> AgentSession {
             let updated = Date().addingTimeInterval(-minutesAgo * 60)
@@ -201,6 +202,7 @@ enum PreviewRenderer {
             session.environment = environment
             session.providerInstance = instance
             session.model = model
+            session.effort = effort
             return session
         }
         return [
@@ -212,7 +214,8 @@ enum PreviewRenderer {
                 environment: "Daniel's MacBook Air", .usingTool("Bash"), minutesAgo: 1),
             thread(
                 "c", "Construct Page Builder", project: "construct_saas",
-                environment: "PT-DESCALEIRA", instance: "claude_work", model: "Opus 5", .thinking,
+                environment: "PT-DESCALEIRA", instance: "claude_work", model: "Opus 5",
+                effort: "medium", .thinking,
                 minutesAgo: 2),
             thread(
                 "d", "Lote 21 Delivery Archive", project: "construct_saas",

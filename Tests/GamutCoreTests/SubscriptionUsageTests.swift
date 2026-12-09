@@ -105,3 +105,18 @@ private func line(
         #expect(T3Providers.modelName("claude") == "claude")
     }
 }
+
+@Suite struct EffortTests {
+    @Test func readsTheEffortOption() {
+        let json = #"[{"id":"effort","value":"medium"},{"id":"fastMode","value":false}]"#
+        #expect(T3Providers.effort(fromOptions: json) == "medium")
+        #expect(
+            T3Providers.effort(fromOptions: #"[{"id":"reasoningEffort","value":"high"}]"#) == "high"
+        )
+    }
+
+    @Test func missingOrBrokenOptionsHaveNoEffort() {
+        #expect(T3Providers.effort(fromOptions: "") == nil)
+        #expect(T3Providers.effort(fromOptions: "[]") == nil)
+    }
+}

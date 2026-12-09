@@ -29,6 +29,8 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
     public var providerInstance: String?
     /// The model in words, such as "Sonnet 5.5".
     public var model: String?
+    /// How hard the model was asked to think (`high`, `medium`…), when the thread says.
+    public var effort: String?
     public var activity: AgentActivity
     /// A permission request the island can answer, while the hook still waits for it.
     public var permission: PermissionPrompt?

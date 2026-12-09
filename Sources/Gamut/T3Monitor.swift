@@ -45,6 +45,7 @@ enum T3CLI {
     /// Open threads by project, and how many T3 Code has settled.
     static func snapshot() -> (sessions: [AgentSession], settled: Int) {
         let environment = environmentName()
+        let efforts = efforts()
         var sessions: [AgentSession] = []
         var settled = 0
         for project in projects() {
@@ -64,7 +65,7 @@ enum T3CLI {
             sessions += T3Threads.sessions(
                 threads, cwd: project.root, project: project.title,
                 icon: ProjectIcon.find(inProject: project.root), environment: environment,
-                now: Date())
+                efforts: efforts, now: Date())
         }
         return (sessions, settled)
     }
@@ -137,6 +138,28 @@ enum T3CLI {
 
     /// Projects T3 Code lists, read-only: `t3` has no command for them.
     static func projects() -> [(title: String, root: String)] {
+        query(
+            "SELECT title, workspace_root FROM projection_projects WHERE deleted_at IS NULL AND archived_at IS NULL"
+        ).compactMap { $0.count == 2 ? ($0[0], $0[1]) : nil }
+    }
+
+    /// The effort each thread last ran with, read-only: `t3 thread list` doesn't report it.
+    static func efforts() -> [String: String] {
+        let rows = query(
+            """
+            SELECT stream_id, json_extract(payload_json, '$.modelSelection.options')
+            FROM orchestration_events WHERE sequence IN
+            (SELECT max(sequence) FROM orchestration_events
+             WHERE event_type = 'run.created' GROUP BY stream_id)
+            """)
+        return Dictionary(
+            rows.compactMap { row in
+                T3Providers.effort(fromOptions: row[1]).map { (row[0], $0) }
+            }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Runs a read-only query against T3 Code's database; every column comes back as text.
+    private static func query(_ sql: String) -> [[String]] {
         var db: OpaquePointer?
         guard sqlite3_open_v2(database.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
             sqlite3_close(db)
@@ -144,24 +167,21 @@ enum T3CLI {
             return []
         }
         defer { sqlite3_close(db) }
-        let sql =
-            "SELECT title, workspace_root FROM projection_projects WHERE deleted_at IS NULL AND archived_at IS NULL"
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
-            // T3 changed its schema: `t3` has no `project list`, so threads vanish until updated.
-            log.error("T3 Code projects query failed: \(String(cString: sqlite3_errmsg(db)))")
+            // T3 changed its schema: threads or their details vanish until Gamut is updated.
+            log.error("T3 Code query failed: \(String(cString: sqlite3_errmsg(db)))")
             return []
         }
         defer { sqlite3_finalize(statement) }
-        var projects: [(title: String, root: String)] = []
+        var rows: [[String]] = []
         while sqlite3_step(statement) == SQLITE_ROW {
-            if let title = sqlite3_column_text(statement, 0),
-                let root = sqlite3_column_text(statement, 1)
-            {
-                projects.append((String(cString: title), String(cString: root)))
-            }
+            rows.append(
+                (0..<sqlite3_column_count(statement)).map { column in
+                    sqlite3_column_text(statement, column).map { String(cString: $0) } ?? ""
+                })
         }
-        return projects
+        return rows
     }
 }
 

@@ -105,7 +105,7 @@ public enum T3Threads {
     /// way of saying "done with this", so Gamut follows it instead of guessing from the age.
     public static func sessions(
         _ threads: [T3Thread], cwd: String?, project: String? = nil, icon: URL? = nil,
-        environment: String? = nil, now: Date
+        environment: String? = nil, efforts: [String: String] = [:], now: Date
     ) -> [AgentSession] {
         threads.compactMap { thread in
             let activity = activity(for: thread)
@@ -120,6 +120,7 @@ public enum T3Threads {
             session.providerInstance = thread.providerInstanceId
             session.model = thread.model.map(T3Providers.modelName)
             session.environment = environment
+            session.effort = efforts[thread.threadId]
             return session
         }
     }
