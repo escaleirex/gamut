@@ -8,12 +8,13 @@ public enum T3MCP {
 
     /// T3 Code's tool errors are JSON; the ones a user can fix get a sentence instead.
     public static func readable(failure message: String) -> String {
-        if message.contains("mode_escalation_denied") {
-            return "This thread runs above the access T3 Code gave Gamut. "
-                + "Approve Gamut with Full access in T3 Code: Settings → Sharing & access."
-        }
-        return message
+        message.contains("mode_escalation_denied") ? needsFullAccess : message
     }
+
+    /// What T3 Code says when a thread runs above the access the user gave Gamut. Only the
+    /// approval page sets that access, so the fix is to approve again and pick Full access.
+    public static let needsFullAccess =
+        "This thread outranks Gamut's access. Reconnect with Full access."
 
     // MARK: PKCE
 

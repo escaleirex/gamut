@@ -1,6 +1,10 @@
 # Roadmap
 
 ## Now
+- [x] Home, Playing, Files and Clipboard pages in the panel
+- [x] T3 Code threads, direct over MCP
+- [x] Cider through its local API
+- [ ] Developer ID signing and notarization, so the DMG opens without `xattr` and permissions survive updates
 - [x] Universal `Gamut.app` with `Info.plist` usage descriptions and an app icon; release workflow
 - [x] Jump to the agent's original macOS Terminal tab from the sessions list
 - [x] Launch at login

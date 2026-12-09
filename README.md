@@ -4,107 +4,122 @@
 
 # Gamut
 
-**Dynamic Island for the Mac notch: now-playing music and your Claude, Codex and T3 Code agents.**
+**The Mac notch, turned into a Dynamic Island: your music, your T3 Code agents, your day and your clipboard, one hover away.**
 
 [![Release](https://img.shields.io/github/v/release/escaleirex/gamut?style=flat-square)](https://github.com/escaleirex/gamut/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/escaleirex/gamut/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/escaleirex/gamut/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square&logo=apple)](#installation)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square&logo=apple)](#install)
 [![Swift 6](https://img.shields.io/badge/Swift-6-orange?style=flat-square&logo=swift&logoColor=white)](Package.swift)
 
-<img src="docs/screenshots/agents-sessions.png" width="720" alt="The agents panel">
+[**Download for Mac**](https://github.com/escaleirex/gamut/releases/latest) · [Install](#install) · [What it does](#what-it-does)
+
+<img src="docs/gifs/tour.gif" width="816" alt="Gamut's pages: Home, Playing, Sessions, Files and Clipboard">
 
 </div>
 
-Gamut is a fork of [Spectrum](https://github.com/asykixd/spectrum) by asykixd (MIT), adding T3 Code
-threads, Cider's local API, markdown in chats, an always-visible status and hover to open.
+Gamut is a native macOS app, written in Swift and SwiftUI, that lives on the notch. Hover it, or
+double-tap <kbd>⌘</kbd>, and it opens into a small control center. Close it and it shrinks back to
+two numbers on the notch's ears: agents running, agents waiting for you.
 
-Gamut is a native macOS app, written in Swift and SwiftUI, that turns the MacBook notch into
-an iPhone-style Dynamic Island. When nothing is happening it keeps the number of running agents
-on the notch ears. When music plays, the notch grows a live activity. Hover the island or double-tap <kbd>⌘</kbd> and it opens your agents: local Claude Code and Codex
-sessions and Claude app chats.
+It is a fork of [Spectrum](https://github.com/asykixd/spectrum) by asykixd (MIT), rebuilt around
+**T3 Code**, **Cider** and a handful of everyday pages.
 
-## Features
+> The images and GIFs in this README are drawn by Gamut's own views from demo data, in a fake
+> workspace (`Gamut preview-gifs`). No real chat, file, calendar or window is in them.
+
+## What it does
+
+### Pages
+
+One hover opens the panel. Switch pages from the tab bar on top.
+
+| | |
+| --- | --- |
+| **Home**: weather for where you are, your next meetings with a one-click **Join** for video calls, a timer, and CPU, GPU and memory. | <img src="docs/screenshots/page-home.png" alt="Home page"> |
+| **Playing**: artwork, scrubber and controls, with the line being sung next to them. | <img src="docs/screenshots/page-playing.png" alt="Playing page with synced lyrics"> |
+| **Files**: drop files on the shelf, drag them out again anywhere, or send them with AirDrop. | <img src="docs/screenshots/page-files.png" alt="Files page"> |
+| **Clipboard**: the last 30 things you copied. Search, pin, and paste one with <kbd>⌘1</kbd> to <kbd>⌘9</kbd>. Password managers and "concealed" copies are never stored. | <img src="docs/screenshots/page-clipboard.png" alt="Clipboard page"> |
+
+### T3 Code, straight from the notch
+
+Gamut talks to T3 Code directly, over its MCP server, instead of scraping the
+terminal.
+
+- Every thread from every connected computer, grouped by project, with what it is doing right
+  now, the model and the reasoning effort.
+- Read a thread, answer it, and change its model, reasoning or access without leaving what you
+  were doing. Attach files and images to a reply.
+- Start a new thread in any project.
+- Works next to local **Claude Code**, **Codex**, **Cursor** and **GitHub Copilot** sessions, and
+  **Claude app** chats.
+
+<img src="docs/screenshots/agents-sessions.png" width="816" alt="Threads grouped by project">
+
+<img src="docs/screenshots/agents-conversation.png" width="816" alt="Reading and answering a thread">
+
+> **Connecting.** Choose **Full access** on T3's approval page. With less, T3 refuses to change a
+> thread's model or reasoning and Gamut says so; the **Reconnect** button next to the message
+> starts the sign-in again.
+
+The **Usage** tab keeps today's agent work at a glance: time, tokens, what it would cost at API
+prices and the current five-hour window.
+
+<img src="docs/screenshots/agents-usage.png" width="816" alt="Usage">
 
 ### Music
 
-<img src="docs/screenshots/compact.png" width="470" alt="Compact live activity">
+<img src="docs/gifs/music.gif" width="520" alt="Compact live activity that expands into the player with synced lyrics">
 
-- Invisible when idle; a compact live activity with artwork and a waveform tinted by the cover
-  while music plays.
-- Hover to expand: title, every featured artist, progress, previous / play-pause / next, and the
-  line being sung when [lrclib.net](https://lrclib.net) has synced lyrics for the track.
-- Two-finger swipe across the player changes the track.
-- Spotify, Apple Music and Cider (through Cider's local API; set its token in Settings). Enable browser and QuickTime playback in Settings for Safari, Google
-  Chrome and QuickTime Player. These extra sources support play/pause. Safari and Chrome need
-  **Allow JavaScript from Apple Events**, and browser playback requires HTML media in the page.
+- Invisible when idle. While music plays, a compact live activity shows the artwork and a waveform
+  tinted by the cover.
+- Hover to expand: title, every featured artist, progress, controls and the line being sung when
+  [lrclib.net](https://lrclib.net) has synced lyrics. A two-finger swipe changes the track.
+- **Cider** through its local REST API (paste its token in Settings), plus Spotify and Apple
+  Music. Safari, Chrome and QuickTime are opt-in.
 
-<img src="docs/screenshots/expanded.png" width="470" alt="Expanded player">
+### Dictation with AI
 
-### Agents
+Hold <kbd>Right ⌘</kbd>, talk, let go. The island opens, shows your words as you say them, a small
+local model tidies them (punctuation and capitals) and they are typed into whatever
+app has focus.
 
-- Double-tap <kbd>⌘</kbd> (or <kbd>⌥</kbd> / <kbd>⌃</kbd>) for the agents panel; move the pointer
-  away, press <kbd>Esc</kbd> or click outside to close it.
-- **Sessions**: Claude Code, Codex, Cursor, GitHub Copilot, Claude app chats and AFK agents in separate groups, with what
-  each one is doing right now. A ring around the avatar shows how much of its plan is done, and
-  "2 files +22 −33" what it changed since your last prompt.
-  Hover a row and press ✕ to hide it until it does something new.
-- **Open in Terminal**: hover a Claude Code or Codex session started in macOS Terminal and click
-  the terminal icon to focus its original tab. The same action is in the row's context menu.
-- **New session**: the ＋ button in the panel picks one of your recent Claude Code folders (or any
-  other) and an optional first prompt, and opens the session in Terminal.
-- **Conversation**: click a Claude Code or Codex session to read its recent messages and tool
-  calls. You can reply to an idle Claude Code session from the panel.
-- **Claude app reply**: hover a Claude chat row and choose **Reply from Gamut**. Claude must
-  have that chat open, and its composer must be empty before Gamut can send.
-- **Boss**: today's agent work at a glance: what it would cost at API prices, tokens, how long
-  agents worked, the current five-hour usage window, and per project the time, cost and the last
-  thing you asked for. Read from Claude Code's transcripts, subagents included, only while the tab
-  or sessions list is open. Configure daily and five-hour cost warnings in Settings. Session rows
-  show today's estimated Claude Code API cost.
+<img src="docs/gifs/dictation.gif" width="560" alt="Dictating: the words appear, then are cleaned up and typed">
 
-| Sessions | Conversation |
-| --- | --- |
-| <img src="docs/screenshots/agents-sessions.png" alt="Sessions list"> | <img src="docs/screenshots/agents-conversation.png" alt="Conversation view"> |
-
-<img src="docs/screenshots/agents-boss.png" width="720" alt="The boss tab">
+Speech and cleanup models run on your Mac, on loopback, only while you dictate. Nothing leaves
+the machine. Pick the speech and cleanup models in **Settings → Dictation**; they are downloaded
+the first time. Gamut borrows its speech engine from [OpenWhispr](https://openwhispr.com): install
+that app once so Gamut can copy it.
 
 ### Signals
 
-The island calls you only when it matters, and quietly. When an agent needs permission or an
-answer a small warning icon and a thin outline blink until you look; when a task finishes a small
-checkmark shows for three seconds and goes away. While music plays, the icon sits on the artwork
-instead of replacing it.
+The island only calls you when it matters. A waiting agent blinks a small warning; a finished task
+shows a checkmark for three seconds. Hover the warning to read what the agent asks and allow or
+deny it from the island.
 
-<img src="docs/screenshots/attention.png" width="470" alt="An agent needs you">
-<img src="docs/screenshots/done.png" width="470" alt="A task finished">
+<img src="docs/gifs/signals.gif" width="520" alt="Resting counts, a waiting agent, a finished task">
 
-Hover the warning to see what the agent asks for and allow or deny it right there. If you don't
-answer within a minute, Claude Code shows its usual dialog in the terminal.
+**Hide Agent Details** before you share your screen: alerts are suppressed and approvals go back
+to the agent.
 
-Choose **Hide Agent Details** before sharing your screen. Gamut suppresses agent alerts and
-hands approvals back to the original agent. Open the panel and choose **Show Agent Details** to restore them.
-
-<img src="docs/screenshots/permission.png" width="470" alt="Allow or deny from the island">
-
-## Installation
+## Install
 
 1. Download `Gamut-<version>.dmg` from the
-   [latest release](https://github.com/escaleirex/gamut/releases/latest) and open it.
-2. Drag `Gamut.app` onto **Applications**. (A `.zip` is attached too.)
-3. The app is signed ad hoc, not notarized, so macOS blocks the first launch. Clear the
-   quarantine flag once:
+   [latest release](https://github.com/escaleirex/gamut/releases/latest) and open it. (A `.zip` is
+   attached too.)
+2. Drag **Gamut** onto **Applications**.
+3. Gamut is signed ad hoc, not notarized, so macOS blocks the first launch. Clear the quarantine
+   flag once:
 
    ```sh
    xattr -dr com.apple.quarantine /Applications/Gamut.app
    ```
 
-4. Open Gamut. It has no Dock icon; double-tap <kbd>⌘</kbd> to see it.
-5. In the panel, click the gear and install hooks for your agent.
-6. For Codex, review and trust Gamut’s hooks in **Settings → Hooks** in the desktop app or with
-   `/hooks` in the CLI. Start or reopen a local session to see it in Gamut.
+4. Open Gamut. It has no Dock icon: hover the notch, or double-tap <kbd>⌘</kbd>.
+5. Click the gear, then **Connect** T3 Code (choose Full access) and install the hooks for the
+   agents you use.
 
-Requires macOS 14 or later, on Apple silicon or Intel.
+Requires macOS 14 or later, Apple silicon or Intel. A Mac without a notch gets a floating pill.
 
 <details>
 <summary>Build from source</summary>
@@ -114,95 +129,77 @@ Requires Swift 6 (Xcode or Command Line Tools).
 ```sh
 git clone https://github.com/escaleirex/gamut.git
 cd gamut
-scripts/bundle.sh 1.0.0      # dist/Gamut.app, Gamut-1.0.0.zip and Gamut-1.0.0.dmg
+scripts/bundle.sh 1.1.0      # dist/Gamut.app, Gamut-1.1.0.zip and Gamut-1.1.0.dmg
 ```
 
 </details>
 
 ## Permissions
 
-macOS asks once for each:
+macOS asks the first time a feature needs one. Everything works without the ones you decline.
 
 | Permission | Why |
 | --- | --- |
-| Accessibility | The double-tap shortcut and <kbd>Esc</kbd> system-wide; reading chat state from the Claude app |
-| Automation → Spotify / Music | Reading the current track and sending play, pause, next, previous |
-| Automation → Safari / Google Chrome / QuickTime Player | Reading playback and toggling play/pause when extra sources are enabled |
-| Automation → Terminal | Starting Claude Code and focusing agent sessions in Terminal |
+| Location | The weather on the Home page. Only coordinates reach the forecast service ([Open-Meteo](https://open-meteo.com)), and the city name is looked up on your Mac |
+| Calendars | The next meetings on the Home page. Read only, never leaves the Mac |
+| Accessibility | The <kbd>⌘</kbd> double-tap and <kbd>Esc</kbd> everywhere, pasting a clip or dictated text, reading chats from the Claude app |
+| Microphone | Dictation |
+| Automation → Spotify / Music | The current track, play, pause, next, previous |
+| Automation → Safari / Chrome / QuickTime | Playback from those, when enabled |
+| Automation → Terminal | Starting Claude Code and focusing a session's tab |
 
 Gamut is signed ad hoc, so macOS may ask again after an update.
 
 ## Settings
 
-The gear in the agents panel opens Settings, installs or removes the hooks and quits Gamut.
+The gear in the panel opens Settings, installs or removes the hooks and quits Gamut.
 
 | Setting | Default |
 | --- | --- |
-| Launch at login | Off |
-| Show music while it plays | On |
-| Show playback from browsers and QuickTime | Off |
-| Use real audio for the waveform (macOS 14.2+) | Off |
-| Show synced lyrics in the expanded player | On |
+| Launch at login | On |
+| Keep agent counts on the resting island | On |
+| Open the panel when hovering the island | On |
+| Panel shortcut | Double-tap ⌘ |
+| Show music while it plays / synced lyrics | On |
+| Playback from browsers and QuickTime | Off |
+| Real audio for the waveform (macOS 14.2+) | Off |
+| Show T3 Code threads | On |
 | Blink when an agent needs permission or an answer | On |
-| Remind me about waiting agents | 30 seconds |
-| Flash a checkmark when a task finishes | On |
 | Allow or deny permission requests from the island | On |
-| Trackpad haptics when the island opens and closes | On |
-| Agents panel shortcut | Double-tap ⌘ |
-| Office characters | Clawd |
-| Reply to idle Claude Code sessions from the panel | On |
+| Flash a checkmark when a task finishes | On |
+| Trackpad haptics | On |
+| Remember what I copy (clipboard history) | On |
+| Dictate with Gamut / tidy the text | Off / On |
 | Show chats from the Claude app | On |
-| Keep chats listed for | 15 minutes |
-| Pause chat tracking on battery | On |
-| Drop silent Claude Code sessions after | 1 hour |
+
+## Privacy
+
+- No account, no analytics, no telemetry.
+- The clipboard history lives in memory only (it is gone when Gamut quits), skips password
+  managers and "concealed" or temporary copies, and can be turned off in Settings → Privacy.
+- Weather sends coordinates only; lyrics send the track and artist to lrclib.net. That is all.
+- T3 Code, Claude Code and Codex talk to Gamut through a local socket or your own T3 sign-in.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    CC[Claude Code] -- hook JSON --> Hook[Gamut hook]
-    Codex[Codex] -- hook JSON --> Hook
-    Hook -- unix socket --> Agents[AgentMonitor]
-    Players[Spotify / Music] -- AppleScript --> Music[NowPlayingMonitor]
-    App[Claude app] -- Accessibility --> Chats[ClaudeChatMonitor]
-    Keys[double tap / Esc] --> Model
+    T3[T3 Code MCP] --> Agents
+    CC[Claude Code / Codex] -- hook JSON --> Hook[Gamut hook]
+    Hook -- unix socket --> Agents[Agent monitors]
+    Cider[Cider local API] --> Music[Now playing]
+    Players[Spotify / Music] -- AppleScript --> Music
+    OS[EventKit, CoreLocation, IOKit, pasteboard] --> Home[Home and Clipboard monitors]
     Agents --> Model[NotchModel]
     Music --> Model
-    Chats --> Model
+    Home --> Model
     Model --> UI[Notch panel]
 ```
 
-- **Claude Code** reports to Gamut through hooks in `~/.claude/settings.json`. Each hook runs
-  `Gamut hook`, which forwards the event over a local socket, stays silent and always exits 0,
-  so it never slows an agent down. Only a permission request waits, up to a minute, for an
-  answer from the island, and prints the decision for Claude Code. Your own hooks are kept, and a backup of the file is saved the
-  first time.
-- **Codex** reports local CLI and desktop sessions through hooks in `~/.codex/hooks.json` (or
-  `$CODEX_HOME/hooks.json`). Gamut uses the same socket and permission flow and reads recent
-  messages and tool calls from the session’s local transcript. See the
-  [Codex hooks documentation](https://learn.chatgpt.com/docs/hooks) for trust review.
-- **Cursor** and **GitHub Copilot** report local session activity through user hooks in
-  `~/.cursor/hooks.json` and `~/.copilot/hooks/gamut.json` (`$COPILOT_HOME` is supported).
-  Continue in the agent's app for conversations and permission prompts.
-- **Replies** run `claude -p --resume <session>` in the background: the answer appears in
-  Gamut, not in the session's open terminal.
-- **Music**: MediaRemote no longer answers third-party apps since macOS 15.4, so Gamut asks
-  Spotify and Apple Music through AppleScript. Spotify reports only the first artist; the full
-  list comes from the track's public embed page.
-- **Claude app chats** have no hooks. Gamut reads the app's accessibility tree: a Stop button
-  means Claude is answering, the page title names the chat.
+`Sources/GamutCore` holds the UI-free, unit-tested logic; `Sources/Gamut` is the AppKit and
+SwiftUI app.
 
-Source layout: `Sources/GamutCore` holds the UI-free, unit-tested logic; `Sources/Gamut` is
-the AppKit/SwiftUI app.
-
-## Energy
-
-Hidden, Gamut stays under 1% CPU and about 40 MB of memory: nothing is polled while the
-island is hidden, timers allow coalescing, and animations run only while visible.
-
-Tracking Claude app chats costs the most, in Gamut and in the Claude app, which keeps its
-accessibility tree up to date while it is read. Reads drop to every 10 seconds while Claude is in
-the background and pause on battery by default. Turn chats off in Settings to avoid the cost.
+Hidden, Gamut stays under 1% CPU and about 40 MB: nothing is polled while the island is hidden.
 
 ## Commands
 
@@ -210,15 +207,13 @@ The app binary doubles as a small CLI:
 
 | Command | Description |
 | --- | --- |
-| `Gamut install-hooks [claude\|codex\|cursor\|copilot]` | Add Gamut's hooks for the selected agent (default: Claude Code) |
+| `Gamut install-hooks [claude\|codex\|cursor\|copilot]` | Add Gamut's hooks for an agent |
 | `Gamut uninstall-hooks [claude\|codex\|cursor\|copilot]` | Remove only Gamut's hooks |
-| `Gamut hook` | Called by the hooks; forwards the event on stdin to the app |
-| `Gamut preview <dir>` | Render every state with demo data to PNG files (the screenshots above) |
-| `Gamut benchmark-usage [record count]` | Time cold, unchanged and append scans on synthetic transcripts |
-| `Gamut preview-snapshots Tests/PreviewSnapshots.json` | Check the rendered demo views against visual references. Add `--update` after reviewing an intentional change |
-| `Gamut diag` | Show installed hooks, socket reachability, Accessibility and recent event types |
-
-The binary lives at `/Applications/Gamut.app/Contents/MacOS/Gamut`.
+| `Gamut hook` | Called by the hooks; forwards the event to the app |
+| `Gamut preview <dir>` | Render every state with demo data to PNG files |
+| `Gamut preview-gifs <dir>` | Render this README's 30 fps GIFs and stills in a fake workspace |
+| `Gamut preview-snapshots Tests/PreviewSnapshots.json` | Check the demo views against visual references (`--update` after reviewing a change) |
+| `Gamut diag` | Show installed hooks, socket reachability and Accessibility |
 
 ## Development
 
@@ -232,25 +227,16 @@ swift test
 <details>
 <summary>Testing with Command Line Tools only (no Xcode)</summary>
 
-The Swift Testing macro plugin is not found by default:
-
 ```sh
 swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
 ```
 
 </details>
 
-Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed. See
-[CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md).
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which tests, bundles and attaches the DMG
+and ZIP to the release. See [CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md).
 
 ## License
 
-[MIT](LICENSE)
-
+[MIT](LICENSE). Gamut is a fork of [Spectrum](https://github.com/asykixd/spectrum) by asykixd.
 Provider marks are from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT).
-
----
-
-<div align="center">
-<sub>Built with <a href="https://claude.com/claude-code">Claude Code</a>. Clawd is Anthropic's Claude Code mascot; Gamut is not affiliated with Anthropic.</sub>
-</div>

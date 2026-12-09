@@ -42,6 +42,7 @@ struct ProviderMark: View {
         case "claudeAgent": Color(hex: 0xD97757)
         case "codex": Color(hex: 0x10A37F)
         case "antigravity": Color(hex: 0x4285F4)
+        case "gemini": Color(hex: 0x8E75F2)
         default: .white.opacity(0.6)
         }
     }

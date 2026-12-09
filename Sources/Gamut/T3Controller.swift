@@ -89,6 +89,15 @@ final class T3Controller {
         }
     }
 
+    /// Approves Gamut again, for when T3 Code was given less access than a thread runs with.
+    func reconnect() {
+        Task {
+            await api.disconnect()
+            model.replyError = nil
+            connect()
+        }
+    }
+
     func disconnect() {
         Task {
             await api.disconnect()

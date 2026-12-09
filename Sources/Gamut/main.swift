@@ -64,6 +64,18 @@ case "preview":
         }
     }
 
+case "preview-gifs":
+    guard let directory = arguments.dropFirst().first else {
+        fail("usage: Gamut preview-gifs <dir>")
+    }
+    MainActor.assumeIsolated {
+        do {
+            try PreviewRenderer.renderGIFs(to: URL(fileURLWithPath: directory))
+        } catch {
+            fail("preview-gifs failed: \(error)")
+        }
+    }
+
 case "benchmark-usage":
     guard arguments.count <= 2, let records = Int(arguments.dropFirst().first ?? "25000"),
         (1...500_000).contains(records)
@@ -196,6 +208,6 @@ case nil:
 
 case let other?:
     fail(
-        "unknown command \(other); expected hook, install-hooks, uninstall-hooks, preview, benchmark-usage, preview-snapshots or diag"
+        "unknown command \(other); expected hook, install-hooks, uninstall-hooks, preview, preview-gifs, benchmark-usage, preview-snapshots or diag"
     )
 }

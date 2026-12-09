@@ -27,7 +27,7 @@ enum T3CLI {
     /// This computer's name in T3 Code, which labels every thread it runs.
     static func environmentName() -> String? {
         guard let data = run(["environment", "name"]) else { return nil }
-        // "Daniel's MacBook Air (the machine name)": the note in brackets isn't part of the name.
+        // "Studio MacBook (the machine name)": the note in brackets isn't part of the name.
         let text = String(decoding: data, as: UTF8.self).trimmingCharacters(
             in: .whitespacesAndNewlines)
         let name =

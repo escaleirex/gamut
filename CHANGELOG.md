@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-09
+
+### Added
+
+- Pages in the panel, in the style of a notch launcher: **Home** (weather, next meetings with a
+  Join button, a timer, CPU / GPU / memory), **Playing** (player with synced lyrics), **Files**
+  (a drop shelf with AirDrop) and **Clipboard** (history with pins, search and <kbd>⌘1</kbd> to
+  <kbd>⌘9</kbd> paste; password managers and concealed copies are skipped; can be turned off).
+- Location, Calendars and Microphone entitlements with usage descriptions.
+- Gemini provider mark in the T3 lists.
+- README rewritten for Gamut, with 30 fps GIFs rendered by `Gamut preview-gifs` from demo data
+  in a fake workspace, including AI dictation.
+- Release downloads: a drag-to-install DMG and a ZIP.
+
+### Changed
+
+- The agents panel is wider (800 pt) to fit the tabs. The Boss tab is now **Usage**.
+
+### Fixed
+
+- Buttons in the island show a hand cursor, also while another app is in front.
+- Changing a T3 thread's reasoning or model when Gamut's access is too low no longer shows a raw
+  `runtime_mode_escalation_denied`: it explains the problem and offers **Reconnect**.
+
 ### Added
 
 - T3 chat reads like T3 Code: answers as plain text, tool calls folded into one line once the

@@ -63,6 +63,14 @@ struct T3ComposerView: View {
                 if let error = model.replyError {
                     Text(error).font(.system(size: 10)).foregroundStyle(Color(hex: 0xF87171))
                         .lineLimit(1)
+                    if error == T3MCP.needsFullAccess {
+                        Button("Reconnect") { model.t3Control?.reconnect() }
+                            .buttonStyle(.notch)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Capsule().fill(.white.opacity(0.92)))
+                    }
                 }
             }
             .padding(.leading, 12)
@@ -218,9 +226,11 @@ struct T3ConnectBanner: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: "link").font(.system(size: 11))
-                Text("Connect Gamut to T3 Code to stop, steer, attach files and switch models.")
-                    .font(.system(size: 11))
-                    .lineLimit(2)
+                Text(
+                    "Connect Gamut to T3 Code to stop, steer, attach files and switch models. Choose Full access on the page that opens."
+                )
+                .font(.system(size: 11))
+                .lineLimit(2)
                 Spacer(minLength: 4)
                 Button(model.t3SignInCode == nil ? "Connect" : "Waiting…") {
                     model.t3Control?.connect()

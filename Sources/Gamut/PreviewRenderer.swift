@@ -6,7 +6,7 @@ import SwiftUI
 /// reviewing the UI and for the README. Nothing from the user's own sessions is used.
 @MainActor
 enum PreviewRenderer {
-    private struct Scene {
+    struct Scene {
         let name: String
         var tab: AgentsTab = .sessions
         var sessions: [AgentSession] = []
@@ -104,94 +104,7 @@ enum PreviewRenderer {
                 ? NotchGeometry(
                     screenFrame: screen, topLeftArea: nil, topRightArea: nil, visibleTop: 958)
                 : geometry
-            let model = NotchModel(geometry: sceneGeometry)
-            model.renderingStill = true
-            model.installedHooks = [.claude]
-            model.tab = scene.tab
-            model.clockOverride = Calendar.current.date(
-                bySettingHour: scene.hour, minute: 10, second: 0, of: Date())
-            if scene.music {
-                model.artwork = sampleArtwork
-                model.accent = Color(hex: 0xF2A65A)
-                model.nowPlaying = NowPlaying(
-                    title: "Midnight Drive", artist: "Neon Coast, Lumen", duration: 214,
-                    elapsed: 71, sampledAt: Date(), isPlaying: true,
-                    bundleID: "com.spotify.client")
-                if scene.hovering {
-                    model.lyrics = Lyrics(lrc: "[01:05.00] Neon lights are fading into the rain")
-                }
-            }
-            if let before = scene.before { model.codeSessions = before }
-            model.chatSessions = scene.sessions.filter { $0.kind == .chat }
-            model.codeSessions = scene.sessions.filter { $0.kind == .code }
-            if scene.conversation {
-                model.selectedSessionID = "a"
-                model.transcript = sampleTranscript
-                model.quote.attached = ("the forecast screen shows 7 days", "Can it show 14?")
-            }
-            model.providerInstances = [
-                "claudeAgent": ProviderInstance(id: "claudeAgent", driver: "claudeAgent"),
-                "claude_work": ProviderInstance(
-                    id: "claude_work", driver: "claudeAgent", displayName: "Work",
-                    accentColor: "#3b82f6"),
-            ]
-            if scene.quiet { model.settings.alertWhenNeeded = false }
-            if scene.dictating {
-                model.dictating = true
-                model.dictationText = scene.dictationText
-                model.dictationStatus = scene.dictationStatus
-                model.dictationLevels = [0.2, 0.5, 0.9, 0.6, 0.8, 0.3, 0.5]
-            }
-            if scene.live {
-                model.renderingStill = false
-                model.selectedSessionID = "a"
-                model.transcript = liveTranscript
-                model.quote.selection = "The daily endpoint is called once per row"
-            }
-            if scene.t3Chat {
-                model.selectedSessionID = "t3:a"
-                model.transcript = sampleTranscript
-                model.t3Connected = true
-                model.t3Providers = [
-                    T3ProviderChoice(
-                        id: "claudeAgent", name: "Claude", driver: "claudeAgent",
-                        models: [
-                            T3ModelChoice(
-                                id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5",
-                                efforts: ["low", "medium", "high"], defaultEffort: "high")
-                        ])
-                ]
-                model.composerAttachments = [
-                    ComposerAttachment(
-                        name: "screenshot.png", mimeType: "image/png", isImage: false,
-                        data: Data([1]))
-                ]
-            }
-            if scene.usage { model.subscriptionUsage = sampleUsage }
-            if scene.pages {
-                fillPages(model, now: Date())
-                model.lyrics = Lyrics(
-                    lrc: """
-                        [00:40.00] Up above the world so high
-                        [00:55.00] Neon lights are fading into the rain
-                        [01:05.00] Like a diamond in the sky
-                        [01:20.00] Chasing the skyline until the morning comes
-                        [01:35.00] Hold on to the night
-                        [01:50.00] One more mile
-                        [02:05.00] And we are home
-                        """)
-            }
-            if scene.newSession {
-                model.newSessionOpen = true
-                model.availableAgents = NewSession.Agent.allCases
-                model.recentProjects = [
-                    "~/code/weather-app", "~/code/billing-api", "~/code/landing-page",
-                    "~/code/dotfiles", "~/code/ml-pipeline",
-                ]
-                model.newSessionDirectory = "~/code/weather-app"
-            }
-            if scene.hovering { model.isHovering = true }
-            if scene.agentsOpen { model.agentsOpen = true }
+            let model = makeModel(scene, geometry: sceneGeometry)
 
             let frame = NotchLayout.panelFrame(for: sceneGeometry)
             let view = NotchRootView(model: model)
@@ -217,7 +130,7 @@ enum PreviewRenderer {
                 to: directory.appending(path: "settings-\(page.rawValue.lowercased()).png"))
         }
         let claude = [
-            "claude-opus-5-5": "Claude Opus 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5",
+            "claude-opus-5-5": "Claude Opus 5.5",
             "claude-fable-5-2": "Claude Fable 5.2", "claude-haiku-5-5": "Claude Haiku 5.5",
         ]
         let picker = ModelPickerView(
@@ -232,7 +145,7 @@ enum PreviewRenderer {
                     })
             ],
             selection: T3Selection(
-                provider: "claudeAgent", model: "claude-sonnet-5-5", effort: "high",
+                provider: "claudeAgent", model: "claude-fable-5-2", effort: "high",
                 access: "full-access"),
             onPick: { _, _, _, _ in }, onClose: {}
         )
@@ -243,7 +156,7 @@ enum PreviewRenderer {
     }
 
     /// Made-up cover art: a synthwave sunset.
-    private static var sampleArtwork: NSImage? {
+    static var sampleArtwork: NSImage? {
         let cover = ZStack {
             LinearGradient(
                 colors: [Color(hex: 0x2B1055), Color(hex: 0xD53A9D), Color(hex: 0xF9A03F)],
@@ -299,7 +212,102 @@ enum PreviewRenderer {
         ),
     ]
 
-    private static func fillPages(_ model: NotchModel, now: Date) {
+    static let sampleLyricsText = """
+        [00:40.00] Up above the world so high
+        [00:55.00] Neon lights are fading into the rain
+        [01:05.00] Like a diamond in the sky
+        [01:20.00] Chasing the skyline until the morning comes
+        [01:35.00] Hold on to the night
+        [01:50.00] One more mile
+        [02:05.00] And we are home
+        """
+
+    static func makeModel(_ scene: Scene, geometry sceneGeometry: NotchGeometry) -> NotchModel {
+        let model = NotchModel(geometry: sceneGeometry)
+        model.renderingStill = true
+        model.installedHooks = [.claude]
+        model.tab = scene.tab
+        model.clockOverride = Calendar.current.date(
+            bySettingHour: scene.hour, minute: 10, second: 0, of: Date())
+        if scene.music {
+            model.artwork = sampleArtwork
+            model.accent = Color(hex: 0xF2A65A)
+            model.nowPlaying = NowPlaying(
+                title: "Midnight Drive", artist: "Neon Coast, Lumen", duration: 214,
+                elapsed: 71, sampledAt: Date(), isPlaying: true,
+                bundleID: "com.spotify.client")
+            if scene.hovering {
+                model.lyrics = Lyrics(lrc: "[01:05.00] Neon lights are fading into the rain")
+            }
+        }
+        if let before = scene.before { model.codeSessions = before }
+        model.chatSessions = scene.sessions.filter { $0.kind == .chat }
+        model.codeSessions = scene.sessions.filter { $0.kind == .code }
+        if scene.conversation {
+            model.selectedSessionID = "a"
+            model.transcript = sampleTranscript
+            model.quote.attached = ("the forecast screen shows 7 days", "Can it show 14?")
+        }
+        model.providerInstances = [
+            "claudeAgent": ProviderInstance(id: "claudeAgent", driver: "claudeAgent"),
+            "claude_work": ProviderInstance(
+                id: "claude_work", driver: "claudeAgent", displayName: "Work",
+                accentColor: "#3b82f6"),
+            "codex": ProviderInstance(id: "codex", driver: "codex"),
+            "gemini": ProviderInstance(id: "gemini", driver: "gemini"),
+        ]
+        if scene.quiet { model.settings.alertWhenNeeded = false }
+        if scene.dictating {
+            model.dictating = true
+            model.dictationText = scene.dictationText
+            model.dictationStatus = scene.dictationStatus
+            model.dictationLevels = [0.2, 0.5, 0.9, 0.6, 0.8, 0.3, 0.5]
+        }
+        if scene.live {
+            model.renderingStill = false
+            model.selectedSessionID = "a"
+            model.transcript = liveTranscript
+            model.quote.selection = "The daily endpoint is called once per row"
+        }
+        if scene.t3Chat {
+            model.selectedSessionID = "t3:a"
+            model.transcript = sampleTranscript
+            model.t3Connected = true
+            model.t3Providers = [
+                T3ProviderChoice(
+                    id: "claudeAgent", name: "Claude", driver: "claudeAgent",
+                    models: [
+                        T3ModelChoice(
+                            id: "claude-fable-5-2", label: "Claude Fable 5.2",
+                            efforts: ["low", "medium", "high"], defaultEffort: "high")
+                    ])
+            ]
+            model.composerAttachments = [
+                ComposerAttachment(
+                    name: "screenshot.png", mimeType: "image/png", isImage: false,
+                    data: Data([1]))
+            ]
+        }
+        if scene.usage { model.subscriptionUsage = sampleUsage }
+        if scene.pages {
+            fillPages(model, now: Date())
+            model.lyrics = Lyrics(lrc: sampleLyricsText)
+        }
+        if scene.newSession {
+            model.newSessionOpen = true
+            model.availableAgents = NewSession.Agent.allCases
+            model.recentProjects = [
+                "~/code/weather-app", "~/code/billing-api", "~/code/landing-page",
+                "~/code/dotfiles", "~/code/ml-pipeline",
+            ]
+            model.newSessionDirectory = "~/code/weather-app"
+        }
+        if scene.hovering { model.isHovering = true }
+        if scene.agentsOpen { model.agentsOpen = true }
+        return model
+    }
+
+    static func fillPages(_ model: NotchModel, now: Date) {
         let json = """
             {"utc_offset_seconds":32400,"current":{"temperature_2m":51.6,"weather_code":63},
              "hourly":{"time":["2026-10-03T18:00","2026-10-03T19:00","2026-10-03T20:00","2026-10-03T21:00"],
@@ -346,7 +354,7 @@ enum PreviewRenderer {
         print(url.path)
     }
 
-    private static func agent(
+    static func agent(
         _ id: String, _ project: String, _ activity: AgentActivity,
         kind: AgentSession.Kind = .code, minutesAgo: Double = 3
     ) -> AgentSession {
@@ -358,45 +366,63 @@ enum PreviewRenderer {
             updatedAt: now.addingTimeInterval(-minutesAgo * 20))
     }
 
-    /// T3 Code threads from two computers, filed under their projects.
-    private static var t3Sessions: [AgentSession] {
-        func thread(
-            _ id: String, _ title: String, project: String, environment: String,
-            instance: String = "claudeAgent", model: String = "Sonnet 5.5",
-            effort: String? = "high",
-            _ activity: AgentActivity, minutesAgo: Double
-        ) -> AgentSession {
-            let updated = Date().addingTimeInterval(-minutesAgo * 60)
-            var session = AgentSession(
-                id: "t3:\(id)", title: title, cwd: "~/code/\(project)", provider: .t3,
-                activity: activity, startedAt: updated, updatedAt: updated)
-            session.project = project
-            session.environment = environment
-            session.providerInstance = instance
-            session.model = model
-            session.effort = effort
-            return session
+    /// A made-up workspace for the demos: one folder per project, each with the logo T3 Code
+    /// would show for it. Nothing in it is a real project or chat. Run `preview` from the repo
+    /// root, where `docs/preview-assets` holds the logos.
+    static let fakeEnvironment: [String: URL] = {
+        let root = FileManager.default.temporaryDirectory.appending(path: "gamut-fake-environment")
+        var folders: [String: URL] = [:]
+        for name in ["Hopper", "Giz", "Gamut"] {
+            let folder = root.appending(path: name, directoryHint: .isDirectory)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let logo = folder.appending(path: "favicon.png")
+            let source = URL(fileURLWithPath: "docs/preview-assets/\(name.lowercased()).png")
+            if !FileManager.default.fileExists(atPath: logo.path) {
+                try? FileManager.default.copyItem(at: source, to: logo)
+            }
+            folders[name] = folder
         }
-        return [
-            thread(
-                "a", "Codemagic: configurar build iOS", project: "Hopper",
-                environment: "Daniel's MacBook Air", .thinking, minutesAgo: 0),
-            thread(
-                "b", "Dynamic Island para Mac", project: "No project",
-                environment: "Daniel's MacBook Air", .usingTool("Bash"), minutesAgo: 1),
-            thread(
-                "c", "Construct Page Builder", project: "construct_saas",
-                environment: "PT-DESCALEIRA", instance: "claude_work", model: "Opus 5",
-                effort: "medium", .thinking,
-                minutesAgo: 2),
-            thread(
-                "d", "Lote 21 Delivery Archive", project: "construct_saas",
-                environment: "PT-DESCALEIRA", instance: "codex", model: "GPT-5.1 Codex", .idle,
-                minutesAgo: 1440),
+        return folders
+    }()
+
+    static func t3Thread(
+        _ id: String, _ title: String, project: String, environment: String = "Studio MacBook",
+        instance: String = "claudeAgent", model: String = "Fable 5.2",
+        effort: String? = "high", _ activity: AgentActivity, minutesAgo: Double
+    ) -> AgentSession {
+        let updated = Date().addingTimeInterval(-minutesAgo * 60)
+        let folder = fakeEnvironment[project]
+        var session = AgentSession(
+            id: "t3:\(id)", title: title, cwd: folder?.path ?? "~/code/\(project)",
+            provider: .t3, activity: activity, startedAt: updated, updatedAt: updated)
+        session.project = project
+        session.projectIcon = folder.flatMap { ProjectIcon.find(inProject: $0.path) }
+        session.environment = environment
+        session.providerInstance = instance
+        session.model = model
+        session.effort = effort
+        return session
+    }
+
+    /// T3 Code threads from two computers, filed under their projects.
+    static var t3Sessions: [AgentSession] {
+        [
+            t3Thread("a", "Fix the onboarding flow", project: "Hopper", .thinking, minutesAgo: 0),
+            t3Thread(
+                "c", "Add dark mode tokens", project: "Giz", environment: "Work Mac",
+                instance: "claude_work", model: "Opus 5.5", effort: "medium",
+                .usingTool("Edit"), minutesAgo: 1),
+            t3Thread(
+                "d", "Draft the release notes", project: "Giz", environment: "Work Mac",
+                instance: "codex", model: "GPT 6.2 Astra", .waitingForUser, minutesAgo: 2),
+            t3Thread(
+                "e", "Smooth the tab transitions", project: "Gamut", instance: "gemini",
+                model: "Gemini 4 Neon", .usingTool("Bash"), minutesAgo: 1),
+            t3Thread("f", "Review clipboard privacy", project: "Gamut", .idle, minutesAgo: 90),
         ]
     }
 
-    private static var askingAgent: AgentSession {
+    static var askingAgent: AgentSession {
         var session = agent("b", "billing-api", .waitingForUser)
         session.permission = PermissionPrompt(tool: "Bash", detail: "rm -rf .build && swift test")
         return session
@@ -425,7 +451,7 @@ enum PreviewRenderer {
     }
 
     /// Small enough to fit the list without scrolling.
-    private static let listSessions = [
+    static let listSessions = [
         planningAgent,
         agent("b", "billing-api", .waitingForUser, minutesAgo: 1),
         agent("c", "Trip ideas", .responding, kind: .chat),
