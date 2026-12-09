@@ -148,6 +148,18 @@ final class NotchModel {
         return subscriptionUsage + silent
     }
     /// The 5-hour window the resting island rings, with the account it belongs to.
+    var workingCount: Int { sessions.filter { $0.activity.isWorking }.count }
+    /// Sessions that have nothing left to do: finished, or idle until the user comes back.
+    var doneCount: Int {
+        sessions.filter { $0.activity == .idle || $0.activity == .finished }.count
+    }
+    /// Width of each ear of the resting island, so it grows only as far as its content needs.
+    var statusEarWidth: CGFloat {
+        StatusLayout.earWidth(
+            working: workingCount, waiting: waitingCount, done: doneCount,
+            percent: statusRing.map { Int(($0.window.used(at: Date()) * 100).rounded()) },
+            privacy: settings.privacyMode)
+    }
     var statusRing: (instance: ProviderInstance, window: UsageWindow)? {
         let pick =
             subscriptionUsage.first { $0.id == settings.statusAccount }
@@ -441,19 +453,19 @@ enum NotchLayout {
     /// Signals stay quiet: each ear only fits a small status icon next to the hardware notch.
     static let signalEarWidth: CGFloat = 30
     /// The resting island carries three counts and a percentage, so its ears are wider.
-    static let statusEarWidth: CGFloat = 86
 
     /// Extra height of the expanded player for the lyrics line.
     static let lyricsHeight: CGFloat = 24
 
-    static func size(for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false)
-        -> CGSize
-    {
+    static func size(
+        for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
+        statusEar: CGFloat = StatusLayout.minEar
+    ) -> CGSize {
         let notch = geometry.notch.size
         switch mode {
         case .hidden: return notch
         case .compact: return geometry.panel.size
-        case .status: return CGSize(width: notch.width + statusEarWidth * 2, height: notch.height)
+        case .status: return CGSize(width: notch.width + statusEar * 2, height: notch.height)
         case .expanded:
             return CGSize(
                 width: expandedSize.width,
@@ -487,10 +499,11 @@ enum NotchLayout {
     }
 
     /// Visible island in screen coordinates.
-    static func visibleRect(for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false)
-        -> CGRect
-    {
-        let size = size(for: mode, geometry: geometry, lyrics: lyrics)
+    static func visibleRect(
+        for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
+        statusEar: CGFloat = StatusLayout.minEar
+    ) -> CGRect {
+        let size = size(for: mode, geometry: geometry, lyrics: lyrics, statusEar: statusEar)
         return CGRect(
             x: geometry.notch.midX - size.width / 2, y: geometry.notch.maxY - size.height,
             width: size.width, height: size.height)

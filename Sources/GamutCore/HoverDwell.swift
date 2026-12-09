@@ -2,7 +2,7 @@ import Foundation
 
 /// Tells a deliberate hover from a pointer passing over the island on its way to the menu bar.
 public struct HoverDwell: Sendable {
-    public static let delay: TimeInterval = 0.35
+    public static let delay: TimeInterval = 0.12
     private var since: Date?
     private var fired = false
 

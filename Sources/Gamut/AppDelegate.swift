@@ -248,7 +248,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         guard let model else { return }
         let rect = NotchLayout.visibleRect(
-            for: mode, geometry: model.geometry, lyrics: model.lyrics != nil)
+            for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
+            statusEar: model.statusEarWidth)
         let rate = PointerPollRate.resolve(pointer: pointer, island: rect, previous: hoverRate)
         guard hoverRate != rate else { return }
         hoverTimer?.invalidate()
@@ -273,7 +274,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func tick(at pointer: CGPoint) {
         guard let model, let panel else { return }
         let rect = NotchLayout.visibleRect(
-            for: model.mode, geometry: model.geometry, lyrics: model.lyrics != nil)
+            for: model.mode, geometry: model.geometry, lyrics: model.lyrics != nil,
+            statusEar: model.statusEarWidth)
         let hovering = rect.insetBy(dx: -2, dy: -2).contains(pointer)
         if model.isHovering != hovering { model.isHovering = hovering }
         // A half-typed reply keeps the panel open even if the pointer drifts away.

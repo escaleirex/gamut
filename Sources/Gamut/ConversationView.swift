@@ -29,7 +29,7 @@ struct ConversationView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
                     HStack(spacing: 6) {
-                        StatusDot(activity: session.activity)
+                        StatusDot(activity: session.activity, isT3: session.provider == .t3)
                         Text(session.statusText)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.white.opacity(0.6))

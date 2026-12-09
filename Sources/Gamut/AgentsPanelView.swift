@@ -112,9 +112,9 @@ private struct StatusSummary: View {
     var body: some View {
         HStack(spacing: 10) {
             if waiting > 0 {
-                badge("\(waiting) waiting", color: Color(hex: 0xF59E0B))
+                badge("\(waiting) waiting", color: T3Status.waiting)
             }
-            badge("\(working) working", color: Color(hex: 0x4ADE80))
+            badge("\(working) working", color: T3Status.working)
         }
     }
 
@@ -401,7 +401,7 @@ private struct SessionRow: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                 HStack(spacing: 6) {
-                    StatusDot(activity: session.activity)
+                    StatusDot(activity: session.activity, isT3: session.provider == .t3)
                     Text(statusText)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(isWaiting ? Color(hex: 0xF5B544) : .white.opacity(0.6))
@@ -559,8 +559,16 @@ private struct TaskRing: View {
     }
 }
 
+/// The state colours T3 Code uses for its thread status dots (dark theme).
+enum T3Status {
+    static let working = Color(hex: 0x7DD3FC)
+    static let waiting = Color(hex: 0xFCD34D)
+    static let done = Color(hex: 0x6EE7B7)
+}
+
 struct StatusDot: View {
     let activity: AgentActivity
+    var isT3 = false
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !activity.isWorking)) {
@@ -576,12 +584,19 @@ struct StatusDot: View {
     }
 
     private var color: Color {
+        if isT3 {
+            switch activity {
+            case .waitingForUser: return T3Status.waiting
+            case .idle, .finished: return T3Status.done
+            default: return T3Status.working
+            }
+        }
         switch activity {
-        case .usingTool: Color(hex: 0x4ADE80)
-        case .responding: ClaudeLook.orange
-        case .thinking: Color(hex: 0x60A5FA)
-        case .waitingForUser: Color(hex: 0xF59E0B)
-        case .idle, .finished: .white.opacity(0.35)
+        case .usingTool: return Color(hex: 0x4ADE80)
+        case .responding: return ClaudeLook.orange
+        case .thinking: return Color(hex: 0x60A5FA)
+        case .waitingForUser: return Color(hex: 0xF59E0B)
+        case .idle, .finished: return .white.opacity(0.35)
         }
     }
 }

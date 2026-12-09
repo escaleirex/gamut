@@ -89,10 +89,10 @@ import Testing
     @Test func firesOncePerVisitAfterTheDelay() {
         var dwell = HoverDwell()
         let results = [
-            fires(&dwell, inside: true, at: 0), fires(&dwell, inside: true, at: 0.2),
-            fires(&dwell, inside: true, at: 0.4), fires(&dwell, inside: true, at: 1),
+            fires(&dwell, inside: true, at: 0), fires(&dwell, inside: true, at: 0.05),
+            fires(&dwell, inside: true, at: 0.2), fires(&dwell, inside: true, at: 1),
             fires(&dwell, inside: false, at: 2), fires(&dwell, inside: true, at: 3),
-            fires(&dwell, inside: true, at: 3.5),
+            fires(&dwell, inside: true, at: 3.2),
         ]
 
         #expect(results == [false, false, true, false, false, false, true])
@@ -101,10 +101,25 @@ import Testing
     @Test func aPassingPointerNeverFires() {
         var dwell = HoverDwell()
         let results = [
-            fires(&dwell, inside: true, at: 0), fires(&dwell, inside: false, at: 0.2),
-            fires(&dwell, inside: true, at: 0.5),
+            fires(&dwell, inside: true, at: 0), fires(&dwell, inside: false, at: 0.08),
+            fires(&dwell, inside: true, at: 0.1),
         ]
 
         #expect(results == [false, false, false])
+    }
+}
+
+@Suite struct StatusLayoutTests {
+    @Test func growsWithContent() {
+        let quiet = StatusLayout.earWidth(working: 0, waiting: 0, done: 0, percent: nil)
+        let busy = StatusLayout.earWidth(working: 12, waiting: 3, done: 4, percent: 100)
+        #expect(quiet < busy)
+        #expect(quiet >= StatusLayout.minEar)
+    }
+
+    @Test func privacyShrinksToMinimum() {
+        let ear = StatusLayout.earWidth(
+            working: 3, waiting: 1, done: 2, percent: 40, privacy: true)
+        #expect(ear == StatusLayout.minEar)
     }
 }

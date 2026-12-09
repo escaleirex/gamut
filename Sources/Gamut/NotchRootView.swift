@@ -6,7 +6,9 @@ struct NotchRootView: View {
 
     private var mode: NotchMode { model.mode }
     private var size: CGSize {
-        NotchLayout.size(for: mode, geometry: model.geometry, lyrics: model.lyrics != nil)
+        NotchLayout.size(
+            for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
+            statusEar: model.statusEarWidth)
     }
     private var shape: UnevenRoundedRectangle {
         let radius = NotchLayout.bottomRadius(for: mode)
@@ -36,8 +38,12 @@ struct NotchRootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         // Stills must show the settled state, not the first frame of a transition.
         .animation(
-            model.renderingStill ? nil : .spring(response: 0.42, dampingFraction: 0.8),
-            value: mode)
+            model.renderingStill ? nil : .spring(response: 0.3, dampingFraction: 0.82),
+            value: mode
+        )
+        .animation(
+            model.renderingStill ? nil : .spring(response: 0.3, dampingFraction: 0.82),
+            value: model.statusEarWidth)
     }
 
     @ViewBuilder private var content: some View {

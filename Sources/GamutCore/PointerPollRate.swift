@@ -5,7 +5,7 @@ public enum PointerPollRate: Equatable, Sendable {
     case near
     case far
 
-    public var interval: TimeInterval { self == .near ? 0.05 : 0.2 }
+    public var interval: TimeInterval { self == .near ? 0.04 : 0.16 }
     public var tolerance: TimeInterval { interval / 5 }
 
     public static func resolve(pointer: CGPoint, island: CGRect, previous: Self?) -> Self {

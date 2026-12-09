@@ -7,43 +7,39 @@ import SwiftUI
 struct StatusView: View {
     let model: NotchModel
 
-    private var sessions: [AgentSession] { model.sessions }
-    private var working: Int { sessions.filter { $0.activity.isWorking }.count }
+    private var working: Int { model.workingCount }
     private var waiting: Int { model.waitingCount }
-    /// Sessions that have nothing left to do: finished, or idle until the user comes back.
-    private var done: Int {
-        sessions.filter { $0.activity == .idle || $0.activity == .finished }.count
-    }
+    private var done: Int { model.doneCount }
 
     var body: some View {
         HStack(spacing: 0) {
             // Counts are agent details too, so privacy mode shows only that the island is alive.
             if model.settings.privacyMode {
                 Circle().fill(.white.opacity(0.3)).frame(width: 5, height: 5)
-                    .frame(width: NotchLayout.statusEarWidth)
+                    .frame(width: model.statusEarWidth)
                 Spacer()
             } else {
                 HStack(spacing: 6) {
-                    badge(working, color: Color(hex: 0x4ADE80), symbol: "circle.fill", size: 5)
+                    badge(working, color: T3Status.working, symbol: "circle.fill", size: 5)
                         .help("Working")
                     if waiting > 0 {
                         badge(
-                            waiting, color: Color(hex: 0xF59E0B),
+                            waiting, color: T3Status.waiting,
                             symbol: "exclamationmark.triangle.fill", size: 8
                         )
                         .help("Waiting for you")
                     }
                     if done > 0 {
-                        badge(done, color: .white.opacity(0.55), symbol: "checkmark", size: 8)
+                        badge(done, color: T3Status.done, symbol: "checkmark.circle.fill", size: 8)
                             .help("Done")
                     }
                 }
                 .padding(.leading, 10)
-                .frame(width: NotchLayout.statusEarWidth, alignment: .leading)
+                .frame(width: model.statusEarWidth, alignment: .leading)
                 Spacer(minLength: 0)
                 ring
                     .padding(.trailing, 10)
-                    .frame(width: NotchLayout.statusEarWidth, alignment: .trailing)
+                    .frame(width: model.statusEarWidth, alignment: .trailing)
             }
         }
         .frame(height: model.geometry.notch.height)
