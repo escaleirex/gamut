@@ -81,22 +81,25 @@ private struct WindowMeter: View {
     var body: some View {
         // A report is a snapshot: re-read the clock every minute so a reset shows when it comes.
         TimelineView(.periodic(from: .now, by: 60)) { timeline in
-            let used = window.used(at: timeline.date)
+            let left = window.remaining(at: timeline.date)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(window.title)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.6))
                     Spacer()
-                    Text(used.formatted(.percent.precision(.fractionLength(0))))
+                    Text(left.formatted(.percent.precision(.fractionLength(0))))
                         .font(.system(size: 20, weight: .bold).monospacedDigit())
                         .foregroundStyle(.white)
+                    Text("left")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white.opacity(0.4))
                 }
                 GeometryReader { proxy in
                     Capsule().fill(.white.opacity(0.1))
                         .overlay(alignment: .leading) {
-                            Capsule().fill(color(for: used))
-                                .frame(width: max(used > 0 ? 6 : 0, proxy.size.width * used))
+                            Capsule().fill(color(for: left))
+                                .frame(width: max(left > 0 ? 6 : 0, proxy.size.width * left))
                         }
                 }
                 .frame(height: 6)
@@ -108,10 +111,10 @@ private struct WindowMeter: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func color(for used: Double) -> Color {
-        switch used {
-        case 0.9...: Color(hex: 0xF87171)
-        case 0.7...: Color(hex: 0xF5B544)
+    private func color(for left: Double) -> Color {
+        switch left {
+        case ...0.1: Color(hex: 0xF87171)
+        case ...0.3: Color(hex: 0xF5B544)
         default: tint
         }
     }

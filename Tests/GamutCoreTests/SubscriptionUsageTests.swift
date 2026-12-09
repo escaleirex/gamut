@@ -36,6 +36,8 @@ private func line(
 
         #expect(window.used(at: Date(timeIntervalSince1970: 50)) == 0.9)
         #expect(window.used(at: Date(timeIntervalSince1970: 200)) == 0)
+        #expect(abs(window.remaining(at: Date(timeIntervalSince1970: 50)) - 0.1) < 1e-9)
+        #expect(window.remaining(at: Date(timeIntervalSince1970: 200)) == 1)
         #expect(
             UsageWindow(key: "x", utilization: 1.7, resetsAt: .distantFuture).used(at: Date()) == 1)
     }

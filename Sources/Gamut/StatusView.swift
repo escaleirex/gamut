@@ -66,34 +66,34 @@ struct AgentCounts: View {
     }
 }
 
-/// How much of the chosen account's 5-hour limit is used: the percentage and a ring.
+/// How much of the chosen account's 5-hour limit is left: the percentage and a ring.
 struct LimitGauge: View {
     let model: NotchModel
 
     var body: some View {
         if let ring = model.statusRing {
-            let used = ring.window.used(at: Date())
+            let left = ring.window.remaining(at: Date())
             HStack(spacing: 4) {
-                Text(used.formatted(.percent.precision(.fractionLength(0))))
+                Text(left.formatted(.percent.precision(.fractionLength(0))))
                     .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.9))
-                UsageRing(used: used, tint: ring.instance.tint)
+                UsageRing(left: left, tint: ring.instance.tint)
             }
             .help("\(ring.instance.name): \(ring.window.title) limit")
         }
     }
 }
 
-/// A thin ring that fills clockwise with the share of a limit used.
+/// A thin ring that empties as the limit is used up.
 struct UsageRing: View {
-    let used: Double
+    let left: Double
     let tint: Color
 
     var body: some View {
         ZStack {
             Circle().stroke(.white.opacity(0.15), lineWidth: 2.5)
             Circle()
-                .trim(from: 0, to: max(used, 0.001))
+                .trim(from: 0, to: max(left, 0.001))
                 .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
@@ -101,9 +101,9 @@ struct UsageRing: View {
     }
 
     private var color: Color {
-        switch used {
-        case 0.9...: Color(hex: 0xF87171)
-        case 0.7...: Color(hex: 0xF5B544)
+        switch left {
+        case ...0.1: Color(hex: 0xF87171)
+        case ...0.3: Color(hex: 0xF5B544)
         default: tint
         }
     }

@@ -229,7 +229,7 @@ final class NotchModel {
         return max(0, max(music, agents) - ear)
     }
     private var limitPercent: Int? {
-        statusRing.map { Int(($0.window.used(at: Date()) * 100).rounded()) }
+        statusRing.map { Int(($0.window.remaining(at: Date()) * 100).rounded()) }
     }
     /// Width of each ear of the resting island, so it grows only as far as its content needs.
     var statusEarWidth: CGFloat {

@@ -32,6 +32,9 @@ public struct UsageWindow: Equatable, Sendable {
     public func used(at now: Date) -> Double {
         isExpired(at: now) ? 0 : min(max(utilization, 0), 1)
     }
+
+    /// What is left of the allowance: the number the app shows.
+    public func remaining(at now: Date) -> Double { 1 - used(at: now) }
 }
 
 public struct AccountUsage: Equatable, Sendable, Identifiable {
