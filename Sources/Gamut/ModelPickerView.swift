@@ -19,6 +19,9 @@ struct ModelPickerView: View {
         providers.first { $0.id == (providerID ?? selection?.provider) } ?? providers.first
     }
 
+    /// The chosen provider's own color marks the selection, instead of one color for all.
+    private var accent: Color { provider.map { ProviderMark.brand($0.driver) } ?? .white }
+
     private var matches: [T3ModelChoice] {
         let all = provider?.models ?? []
         let text = query.trimmingCharacters(in: .whitespaces)
@@ -51,7 +54,7 @@ struct ModelPickerView: View {
             footer
         }
         .frame(width: 470, height: 276)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x1C1B24)))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x141416)))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.14)))
         .shadow(color: .black.opacity(0.5), radius: 14, y: 6)
         .foregroundStyle(.white)
@@ -69,7 +72,7 @@ struct ModelPickerView: View {
                     HStack(spacing: 4) {
                         ProviderMark(driver: item.driver, tint: nil, size: 16)
                         Capsule()
-                            .fill(Color(hex: 0xE879C6))
+                            .fill(ProviderMark.brand(item.driver))
                             .frame(width: 2.5, height: 16)
                             .opacity(item.id == provider?.id ? 1 : 0)
                     }
@@ -96,7 +99,7 @@ struct ModelPickerView: View {
         .padding(.horizontal, 12)
         .frame(height: 36)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Color(hex: 0x8B7CF6).opacity(0.8)).frame(height: 1)
+            Rectangle().fill(accent.opacity(0.7)).frame(height: 1)
                 .padding(.horizontal, 10)
         }
     }
@@ -129,7 +132,7 @@ struct ModelPickerView: View {
                 Text(choice.label).font(.system(size: 12))
                 if chosen {
                     Image(systemName: "checkmark").font(.system(size: 10))
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(accent)
                 }
                 Spacer()
                 if index < 4 {
@@ -144,7 +147,7 @@ struct ModelPickerView: View {
             .frame(height: 28)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(.white.opacity(focused?.id == choice.id ? 0.07 : 0)))
+                    .fill(accent.opacity(focused?.id == choice.id ? 0.16 : 0)))
         }
         .buttonStyle(.plain)
         .onHover { if $0 { focus = choice.id } }
@@ -193,6 +196,7 @@ struct ModelPickerView: View {
                             Spacer()
                             if isCurrent(effort) {
                                 Image(systemName: "checkmark").font(.system(size: 10))
+                                    .foregroundStyle(accent)
                             }
                         }
                         .padding(.horizontal, 6)
@@ -226,7 +230,8 @@ struct ModelPickerView: View {
                     .padding(.horizontal, 10)
                     .frame(height: 24)
                     .background(
-                        RoundedRectangle(cornerRadius: 7).fill(.white.opacity(on ? 0.2 : 0.08)))
+                        RoundedRectangle(cornerRadius: 7).fill(
+                            on ? accent.opacity(0.35) : .white.opacity(0.08)))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.white.opacity(on ? 1 : 0.6))

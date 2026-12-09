@@ -29,7 +29,7 @@ struct AgentsPanelView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
             .frame(height: max(model.geometry.notch.height, 32))
 
             Group {
@@ -241,7 +241,6 @@ struct SessionsListView: View {
                 }
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.white.opacity(0.35))
-                .padding(.horizontal, 4)
                 .frame(height: AgentsLayout.settled)
                 .help("Threads T3 Code has settled")
             }
@@ -276,7 +275,6 @@ struct SessionsListView: View {
                         .foregroundStyle(.white.opacity(0.4))
                         .rotationEffect(.degrees(collapsed ? -90 : 0))
                 }
-                .padding(.horizontal, 4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -295,7 +293,6 @@ struct SessionsListView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .textCase(.uppercase)
                     .foregroundStyle(.white.opacity(0.4))
-                    .padding(.leading, 4)
                 ForEach(sessions) { row(for: $0) }
             }
         }
