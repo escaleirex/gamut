@@ -113,6 +113,8 @@ final class NotchModel {
     var transcript: [TranscriptMessage] = []
     /// Gamut is approved in T3 Code, so it can stop, steer, attach and switch models.
     var t3Connected = false
+    /// The sign-in code T3 Code's approval page asks for while Gamut connects.
+    var t3SignInCode: String?
     /// A dictation app (OpenWhispr) is recording.
     var dictating = false { didSet { if dictating != oldValue { updateMode() } } }
     var t3Providers: [T3ProviderChoice] = []

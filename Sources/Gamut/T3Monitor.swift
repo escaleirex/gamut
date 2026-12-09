@@ -146,7 +146,7 @@ enum T3CLI {
         return reason.map(String.init) ?? "t3 exited with \(process.terminationStatus)"
     }
 
-    private static func run(_ arguments: [String]) -> Data? {
+    static func run(_ arguments: [String]) -> Data? {
         let process = Process()
         process.executableURL = executable
         process.arguments = arguments

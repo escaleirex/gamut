@@ -215,19 +215,41 @@ struct T3ConnectBanner: View {
     let model: NotchModel
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "link").font(.system(size: 11))
-            Text("Connect Gamut to T3 Code to stop, steer, attach files and switch models.")
-                .font(.system(size: 11))
-                .lineLimit(2)
-            Spacer(minLength: 4)
-            Button("Connect") { model.t3Control?.connect() }
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "link").font(.system(size: 11))
+                Text("Connect Gamut to T3 Code to stop, steer, attach files and switch models.")
+                    .font(.system(size: 11))
+                    .lineLimit(2)
+                Spacer(minLength: 4)
+                Button(model.t3SignInCode == nil ? "Connect" : "Waiting…") {
+                    model.t3Control?.connect()
+                }
                 .buttonStyle(.plain)
+                .disabled(model.t3SignInCode != nil)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .background(Capsule().fill(.white.opacity(0.92)))
+            }
+            if let code = model.t3SignInCode {
+                HStack(spacing: 8) {
+                    Text("If the page asks for a sign-in code, paste this (already copied):")
+                        .font(.system(size: 10))
+                    Text(code)
+                        .font(.system(size: 10, design: .monospaced))
+                        .textSelection(.enabled)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
+                }
+            }
+            if let error = model.replyError {
+                Text(error).font(.system(size: 10)).foregroundStyle(Color(hex: 0xF87171))
+            }
         }
         .foregroundStyle(.white.opacity(0.7))
         .padding(10)

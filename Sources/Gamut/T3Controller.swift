@@ -66,8 +66,20 @@ final class T3Controller {
         if connected, model.t3Providers.isEmpty { await loadProviders() }
     }
 
+    /// Approving Gamut happens on a T3 Code page that wants a sign-in code when the browser has
+    /// no session, so Gamut makes one (read and operate threads only, five minutes), puts it on
+    /// the clipboard and shows it next to the Connect button.
     func connect() {
         Task {
+            let code = await Task.detached(priority: .userInitiated) {
+                T3CLI.run(T3MCP.signInCodeArguments).flatMap(T3MCP.signInCode(fromPairing:))
+            }.value
+            if let code {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(code, forType: .string)
+            }
+            model.t3SignInCode = code
+            defer { model.t3SignInCode = nil }
             do {
                 try await api.connect()
                 await refresh()

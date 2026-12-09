@@ -22,6 +22,19 @@ public enum T3MCP {
             .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     }
 
+    // MARK: Sign-in code
+
+    /// The arguments of `t3 auth pairing create` for a short-lived code that can only read and
+    /// operate threads. T3 Code's approval page asks for it when the browser has no session.
+    public static let signInCodeArguments = [
+        "auth", "pairing", "create", "--scope", "orchestration:read", "--scope",
+        "orchestration:operate", "--ttl", "5m", "--label", "Gamut", "--json",
+    ]
+
+    public static func signInCode(fromPairing data: Data) -> String? {
+        (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["credential"] as? String
+    }
+
     // MARK: OAuth requests
 
     public static func registrationBody(redirect: String) -> Data {

@@ -379,3 +379,13 @@ import Testing
         #expect(T3Models.upload(fromPrepare: prepare)?.id == "a1")
     }
 }
+
+@Suite struct SignInCodeTests {
+    @Test func readsTheCredentialAndAsksForNarrowScopes() {
+        let json = Data(#"{"id":"1","credential":"abc123","scopes":["orchestration:read"]}"#.utf8)
+        #expect(T3MCP.signInCode(fromPairing: json) == "abc123")
+        #expect(T3MCP.signInCode(fromPairing: Data("nope".utf8)) == nil)
+        #expect(T3MCP.signInCodeArguments.contains("orchestration:operate"))
+        #expect(!T3MCP.signInCodeArguments.contains("filesystem:write"))
+    }
+}
