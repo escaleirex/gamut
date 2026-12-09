@@ -37,7 +37,7 @@ struct ProviderMark: View {
     private var color: Color { tint ?? Self.brand(driver) }
 
     /// The provider's own color, used when the user hasn't picked one.
-    static func brand(_ driver: String) -> Color {
+    nonisolated static func brand(_ driver: String) -> Color {
         switch driver {
         case "claudeAgent": Color(hex: 0xD97757)
         case "codex": Color(hex: 0x10A37F)
