@@ -166,7 +166,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onLocalKey: { [weak self] event in self?.handlePanelKey(event) ?? false },
             onClick: { [weak model] location in
                 guard let model, model.agentsOpen else { return }
-                let visible = NotchLayout.visibleRect(for: .agents, geometry: model.geometry)
+                let visible = NotchLayout.visibleRect(
+                    for: .agents, geometry: model.geometry, agentsBody: model.agentsBody)
                 if !visible.contains(location) { model.agentsOpen = false }
             }
         )
@@ -279,7 +280,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let rect = NotchLayout.visibleRect(
             for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
-            dictationRows: model.dictationRows)
+            dictationRows: model.dictationRows, agentsBody: model.agentsBody)
         let rate = PointerPollRate.resolve(pointer: pointer, island: rect, previous: hoverRate)
         guard hoverRate != rate else { return }
         hoverTimer?.invalidate()
@@ -306,7 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let rect = NotchLayout.visibleRect(
             for: model.mode, geometry: model.geometry, lyrics: model.lyrics != nil,
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
-            dictationRows: model.dictationRows)
+            dictationRows: model.dictationRows, agentsBody: model.agentsBody)
         let hovering = rect.insetBy(dx: -2, dy: -2).contains(pointer)
         if model.isHovering != hovering { model.isHovering = hovering }
         // A half-typed reply keeps the panel open even if the pointer drifts away.

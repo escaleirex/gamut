@@ -50,6 +50,21 @@ public struct SessionGroups: Equatable, Sendable {
         code.filter { $0.provider == provider }
     }
 
+    /// How many rows each section of the list draws, top to bottom; a collapsed project keeps
+    /// its header and hides its rows.
+    public func sectionRows(collapsed: Set<String> = []) -> [Int] {
+        (Self.sectionProviders.map { code(for: $0).count }
+            + t3Projects.map { collapsed.contains($0.name) ? 0 : $0.sessions.count }
+            + [chats.count, listAFK.count])
+            .enumerated().compactMap { index, count in
+                // A project is a section even when it is folded; the others only with rows.
+                let project =
+                    index >= Self.sectionProviders.count
+                    && index < Self.sectionProviders.count + t3Projects.count
+                return count > 0 || project ? count : nil
+            }
+    }
+
     /// Top to bottom as the list draws them; `collapsed` projects hide their rows.
     public func listOrder(collapsed: Set<String> = []) -> [AgentSession] {
         Self.sectionProviders.flatMap(code(for:))

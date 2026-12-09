@@ -178,7 +178,7 @@ struct SessionsListView: View {
         if model.sessions.isEmpty {
             emptyState
         } else {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: AgentsLayout.gap) {
                 filterBar
                 if let error = model.terminalError {
                     Label(error, systemImage: "exclamationmark.circle")
@@ -222,7 +222,7 @@ struct SessionsListView: View {
     }
 
     private var sections: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: AgentsLayout.sectionGap) {
             ForEach(SessionGroups.sectionProviders, id: \.self) { provider in
                 section(
                     provider.name, symbol: "terminal",
@@ -242,6 +242,7 @@ struct SessionsListView: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.white.opacity(0.35))
                 .padding(.horizontal, 4)
+                .frame(height: AgentsLayout.settled)
                 .help("Threads T3 Code has settled")
             }
         }

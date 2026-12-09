@@ -9,7 +9,7 @@ struct NotchRootView: View {
         NotchLayout.size(
             for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
-            dictationRows: model.dictationRows)
+            dictationRows: model.dictationRows, agentsBody: model.agentsBody)
     }
     private var shape: UnevenRoundedRectangle {
         let radius = NotchLayout.bottomRadius(for: mode, dictationRows: model.dictationRows)
@@ -49,7 +49,12 @@ struct NotchRootView: View {
         // The island opens downward as the words arrive, and settles when they are done.
         .animation(
             model.renderingStill ? nil : .spring(response: 0.34, dampingFraction: 0.86),
-            value: model.dictationRows)
+            value: model.dictationRows
+        )
+        // The list's island grows and shrinks with its rows.
+        .animation(
+            model.renderingStill ? nil : .spring(response: 0.3, dampingFraction: 0.86),
+            value: model.agentsBody)
     }
 
     @ViewBuilder private var content: some View {

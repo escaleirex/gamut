@@ -321,6 +321,18 @@ final class NotchModel {
         }
     }
 
+    /// Height of the agents panel below the notch: the list asks for what its rows need, the
+    /// conversation, usage and new-session screens keep the standard size.
+    var agentsBody: CGFloat {
+        guard tab == .sessions, selectedSession == nil, !newSessionOpen, !sessions.isEmpty,
+            !settings.privacyMode
+        else { return NotchLayout.agentsSize.height }
+        let groups = SessionGroups(sessions.filter(sessionFilter.matches))
+        return AgentsLayout.bodyHeight(
+            sectionRows: groups.sectionRows(collapsed: collapsedProjects),
+            settled: settings.showT3 && t3SettledCount > 0)
+    }
+
     var selectedSession: AgentSession? {
         sessions.first { $0.id == selectedSessionID }
     }
@@ -545,7 +557,7 @@ enum NotchLayout {
     static func size(
         for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
         statusEar: CGFloat = StatusLayout.minEar, compactExtra: CGFloat = 0,
-        dictationRows: Int = 0
+        dictationRows: Int = 0, agentsBody: CGFloat = agentsSize.height
     ) -> CGSize {
         let notch = geometry.notch.size
         switch mode {
@@ -560,7 +572,7 @@ enum NotchLayout {
                 width: expandedSize.width,
                 height: notch.height + expandedSize.height + (lyrics ? lyricsHeight : 0))
         case .agents:
-            return CGSize(width: agentsSize.width, height: notch.height + agentsSize.height)
+            return CGSize(width: agentsSize.width, height: notch.height + agentsBody)
         case .attention, .done:
             return CGSize(width: notch.width + signalEarWidth * 2, height: notch.height)
         case .permission:
@@ -591,7 +603,9 @@ enum NotchLayout {
 
     /// Room for the largest mode; the window itself never resizes, only its content.
     static func panelFrame(for geometry: NotchGeometry) -> CGRect {
-        let largest = size(for: .agents, geometry: geometry)
+        let largest = size(
+            for: .agents, geometry: geometry,
+            agentsBody: max(agentsSize.height, AgentsLayout.maxHeight))
         let width = largest.width + 40
         let height = largest.height + 20
         return CGRect(
@@ -603,11 +617,11 @@ enum NotchLayout {
     static func visibleRect(
         for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
         statusEar: CGFloat = StatusLayout.minEar, compactExtra: CGFloat = 0,
-        dictationRows: Int = 0
+        dictationRows: Int = 0, agentsBody: CGFloat = agentsSize.height
     ) -> CGRect {
         let size = size(
             for: mode, geometry: geometry, lyrics: lyrics, statusEar: statusEar,
-            compactExtra: compactExtra, dictationRows: dictationRows)
+            compactExtra: compactExtra, dictationRows: dictationRows, agentsBody: agentsBody)
         return CGRect(
             x: geometry.notch.midX - size.width / 2, y: geometry.notch.maxY - size.height,
             width: size.width, height: size.height)

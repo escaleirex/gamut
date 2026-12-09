@@ -27,3 +27,14 @@ import Testing
     #expect(geometry.notch.maxY == visibleTop - NotchGeometry.fallbackGap)
     #expect(geometry.panel.width == geometry.notch.width + 2 * NotchGeometry.earWidth)
 }
+
+@Suite struct AgentsLayoutTests {
+    @Test func theListIslandFollowsItsRowsBetweenALimitAndAFloor() {
+        let one = AgentsLayout.bodyHeight(sectionRows: [1], settled: false)
+        let three = AgentsLayout.bodyHeight(sectionRows: [1, 1, 2], settled: true)
+        #expect(one >= AgentsLayout.minHeight && one < three)
+        #expect(
+            AgentsLayout.bodyHeight(sectionRows: [30], settled: false) == AgentsLayout.maxHeight)
+        #expect(AgentsLayout.bodyHeight(sectionRows: [], settled: false) == AgentsLayout.minHeight)
+    }
+}
