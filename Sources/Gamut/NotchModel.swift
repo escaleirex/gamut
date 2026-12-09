@@ -113,6 +113,7 @@ final class NotchModel {
     var transcript: [TranscriptMessage] = []
     /// Gamut is approved in T3 Code, so it can stop, steer, attach and switch models.
     var t3Connected = false
+    var sessionFilter = SessionFilter.all
     /// The sign-in code T3 Code's approval page asks for while Gamut connects.
     var t3SignInCode: String?
     /// A dictation app (OpenWhispr) is recording.
@@ -441,7 +442,8 @@ final class NotchModel {
         guard agentsOpen, tab == .sessions, selectedSessionID == nil, !newSessionOpen else {
             return false
         }
-        let order = SessionGroups(sessions).listOrder(collapsed: collapsedProjects)
+        let order = SessionGroups(sessions.filter(sessionFilter.matches)).listOrder(
+            collapsed: collapsedProjects)
         if let id = key.move(in: order.map(\.id), from: keyboardSessionID) {
             keyboardSessionID = id
             return true

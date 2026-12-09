@@ -72,6 +72,9 @@ enum PreviewRenderer {
                 conversation: true),
             Scene(name: "agents-t3-chat", sessions: t3Sessions, agentsOpen: true, t3Chat: true),
             Scene(name: "dictating", dictating: true),
+            Scene(
+                name: "agents-live-t3", sessions: t3Sessions, agentsOpen: true, t3Chat: true,
+                live: true),
             Scene(name: "agents-live-chat", sessions: listSessions, agentsOpen: true, live: true),
             Scene(name: "agents-new-session", agentsOpen: true, newSession: true),
             Scene(

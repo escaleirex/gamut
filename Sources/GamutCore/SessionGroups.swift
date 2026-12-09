@@ -57,3 +57,20 @@ public struct SessionGroups: Equatable, Sendable {
             + chats + listAFK
     }
 }
+
+/// Which sessions the list shows: everything, or only those in one state.
+public enum SessionFilter: String, CaseIterable, Sendable {
+    case all = "All"
+    case working = "Working"
+    case waiting = "Waiting"
+    case done = "Done"
+
+    public func matches(_ session: AgentSession) -> Bool {
+        switch self {
+        case .all: true
+        case .working: session.activity.isWorking
+        case .waiting: session.activity == .waitingForUser
+        case .done: session.activity == .idle || session.activity == .finished
+        }
+    }
+}

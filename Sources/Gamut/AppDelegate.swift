@@ -72,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        CrashLog.install()
         guard let geometry = currentGeometry() else {
             log.error("no screen available")
             return

@@ -85,3 +85,17 @@ private func t3(_ id: String, project: String?, age: TimeInterval, _ activity: A
 
     #expect(ProjectIcon.find(inProject: root.path)?.lastPathComponent == "favicon.ico")
 }
+
+@Suite struct SessionFilterTests {
+    @Test func filtersByState() {
+        func session(_ activity: AgentActivity) -> AgentSession {
+            AgentSession(
+                id: "x", cwd: "/p", activity: activity, startedAt: .now, updatedAt: .now)
+        }
+        #expect(SessionFilter.working.matches(session(.thinking)))
+        #expect(!SessionFilter.working.matches(session(.idle)))
+        #expect(SessionFilter.waiting.matches(session(.waitingForUser)))
+        #expect(SessionFilter.done.matches(session(.finished)))
+        #expect(SessionFilter.all.matches(session(.idle)))
+    }
+}

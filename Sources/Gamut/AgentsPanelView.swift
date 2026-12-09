@@ -170,13 +170,16 @@ private struct PanelMenu: View {
 struct SessionsListView: View {
     let model: NotchModel
 
-    private var groups: SessionGroups { SessionGroups(model.sessions) }
+    private var groups: SessionGroups {
+        SessionGroups(model.sessions.filter(model.sessionFilter.matches))
+    }
 
     var body: some View {
         if model.sessions.isEmpty {
             emptyState
         } else {
             VStack(alignment: .leading, spacing: 6) {
+                filterBar
                 if let error = model.terminalError {
                     Label(error, systemImage: "exclamationmark.circle")
                         .font(.system(size: 11))
@@ -193,6 +196,28 @@ struct SessionsListView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Show everything, or only what is working, waiting for you, or done.
+    private var filterBar: some View {
+        HStack(spacing: 6) {
+            ForEach(SessionFilter.allCases, id: \.self) { filter in
+                let selected = model.sessionFilter == filter
+                Button {
+                    model.sessionFilter = filter
+                } label: {
+                    Text(filter.rawValue)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(selected ? .black : .white.opacity(0.6))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 3)
+                        .background(
+                            Capsule().fill(selected ? .white.opacity(0.9) : .white.opacity(0.08)))
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
         }
     }
 
