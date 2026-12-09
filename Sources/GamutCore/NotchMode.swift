@@ -16,6 +16,8 @@ public enum NotchMode: Hashable, Sendable {
     case done
     /// Pointer over a permission request: what the agent asks for, with allow and deny.
     case permission
+    /// A dictation app is recording: the island opens downward to say it is listening.
+    case dictating
 
     /// Whether the panel takes clicks. The window is as large as the biggest mode and mostly
     /// transparent, so it only does while the pointer is over the visible island; anywhere else
@@ -26,9 +28,11 @@ public enum NotchMode: Hashable, Sendable {
 
     public static func resolve(
         current: NotchMode, isPlaying: Bool, hasTrack: Bool, isHovering: Bool,
-        agentsOpen: Bool, signal: AttentionTracker.Signal? = nil, showStatus: Bool = false
+        agentsOpen: Bool, signal: AttentionTracker.Signal? = nil, showStatus: Bool = false,
+        dictating: Bool = false
     ) -> NotchMode {
         if agentsOpen { return .agents }
+        if dictating { return .dictating }
         if isHovering, case .needsYou(let session) = signal, session.permission != nil,
             [.attention, .compact, .expanded, .permission].contains(current)
         {

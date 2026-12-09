@@ -113,6 +113,8 @@ final class NotchModel {
     var transcript: [TranscriptMessage] = []
     /// Gamut is approved in T3 Code, so it can stop, steer, attach and switch models.
     var t3Connected = false
+    /// A dictation app (OpenWhispr) is recording.
+    var dictating = false { didSet { if dictating != oldValue { updateMode() } } }
     var t3Providers: [T3ProviderChoice] = []
     /// The open T3 thread's provider, model and effort.
     var t3Selection: T3Selection?
@@ -474,7 +476,8 @@ final class NotchModel {
             isHovering: isHovering,
             agentsOpen: agentsOpen,
             signal: current,
-            showStatus: settings.alwaysShowStatus && agentsActive
+            showStatus: settings.alwaysShowStatus && agentsActive,
+            dictating: dictating && settings.showDictation
         )
         onWaveformActivity(next == .compact && settings.liveWaveform)
         guard next != mode else { return }
@@ -507,6 +510,7 @@ enum NotchLayout {
     static let expandedSize = CGSize(width: 440, height: 128)
     static let agentsSize = CGSize(width: 680, height: 340)
     static let permissionSize = CGSize(width: 440, height: 96)
+    static let dictatingSize = CGSize(width: 300, height: 58)
     /// Signals stay quiet: each ear only fits a small status icon next to the hardware notch.
     static let signalEarWidth: CGFloat = 30
     /// The resting island carries three counts and a percentage, so its ears are wider.
@@ -537,13 +541,17 @@ enum NotchLayout {
         case .permission:
             return CGSize(
                 width: permissionSize.width, height: notch.height + permissionSize.height)
+        case .dictating:
+            return CGSize(
+                width: max(dictatingSize.width, notch.width + 40),
+                height: notch.height + dictatingSize.height)
         }
     }
 
     static func bottomRadius(for mode: NotchMode) -> CGFloat {
         switch mode {
         case .hidden, .compact, .status, .attention, .done: 10
-        case .expanded, .permission: 28
+        case .expanded, .permission, .dictating: 28
         case .agents: 32
         }
     }

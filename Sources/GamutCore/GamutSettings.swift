@@ -48,6 +48,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var statusAccount = ""
     /// Open the agents panel after hovering the island for a moment, not only with ⌘⌘.
     public var openAgentsOnHover = true
+    /// Open the island downward while OpenWhispr is recording.
+    public var showDictation = true
     /// Cider's external-app token (Cider → Settings → Connectivity). Empty turns Cider off.
     public var ciderToken = ""
 
@@ -111,6 +113,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         openAgentsOnHover =
             try container.decodeIfPresent(Bool.self, forKey: .openAgentsOnHover)
             ?? defaults.openAgentsOnHover
+        showDictation =
+            try container.decodeIfPresent(Bool.self, forKey: .showDictation)
+            ?? defaults.showDictation
         ciderToken =
             try container.decodeIfPresent(String.self, forKey: .ciderToken) ?? defaults.ciderToken
     }

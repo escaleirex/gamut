@@ -148,3 +148,16 @@ import Testing
             !StatusLayout.agentsActive(working: false, waiting: false, lastActivity: nil, now: now))
     }
 }
+
+@Suite struct DictatingModeTests {
+    @Test func dictationOpensTheIslandUnlessTheAgentsPanelIs() {
+        let dictating = NotchMode.resolve(
+            current: .hidden, isPlaying: true, hasTrack: true, isHovering: false,
+            agentsOpen: false, dictating: true)
+        #expect(dictating == .dictating)
+        let agents = NotchMode.resolve(
+            current: .hidden, isPlaying: false, hasTrack: false, isHovering: false,
+            agentsOpen: true, dictating: true)
+        #expect(agents == .agents)
+    }
+}

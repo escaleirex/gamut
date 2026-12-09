@@ -66,6 +66,8 @@ struct NotchRootView: View {
             SignalView(model: model)
         case .permission:
             PermissionView(model: model)
+        case .dictating:
+            DictationView(model: model)
         }
     }
 }

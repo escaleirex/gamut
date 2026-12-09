@@ -68,6 +68,9 @@ struct SettingsView: View {
                     "Open the agents panel when hovering the island",
                     isOn: $model.settings.openAgentsOnHover)
                 Toggle(
+                    "Show \"Listening\" while OpenWhispr is dictating",
+                    isOn: $model.settings.showDictation)
+                Toggle(
                     "Trackpad haptics when the island opens and closes",
                     isOn: $model.settings.haptics)
                 Toggle(

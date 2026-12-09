@@ -16,6 +16,7 @@ enum PreviewRenderer {
         var agentsOpen = false
         var conversation = false
         var t3Chat = false
+        var dictating = false
         var hour = 14
         var usage = false
         /// Alerts off, so a waiting agent shows in the counts instead of blinking.
@@ -68,6 +69,7 @@ enum PreviewRenderer {
                 name: "agents-conversation", sessions: listSessions, agentsOpen: true,
                 conversation: true),
             Scene(name: "agents-t3-chat", sessions: t3Sessions, agentsOpen: true, t3Chat: true),
+            Scene(name: "dictating", dictating: true),
             Scene(name: "agents-new-session", agentsOpen: true, newSession: true),
             Scene(
                 name: "agents-usage", tab: .usage, sessions: listSessions, agentsOpen: true,
@@ -113,6 +115,7 @@ enum PreviewRenderer {
                     accentColor: "#3b82f6"),
             ]
             if scene.quiet { model.settings.alertWhenNeeded = false }
+            if scene.dictating { model.dictating = true }
             if scene.t3Chat {
                 model.selectedSessionID = "t3:a"
                 model.transcript = sampleTranscript

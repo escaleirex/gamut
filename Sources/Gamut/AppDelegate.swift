@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var agents: AgentMonitor?
     private var chats: ClaudeChatMonitor?
     private var t3: T3Monitor?
+    private var dictation: DictationMonitor?
     private var usage: SubscriptionUsageMonitor?
     private var transcripts: TranscriptMonitor?
     private var boss: BossMonitor?
@@ -120,6 +121,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onOpenLink = { [weak t3] in t3?.open($0) }
         t3.start()
         model.t3Control = T3Controller(model: model)
+        let dictation = DictationMonitor(model: model)
+        dictation.start()
+        self.dictation = dictation
         let transcripts = TranscriptMonitor(model: model)
         let boss = BossMonitor(model: model)
         let usage = SubscriptionUsageMonitor(model: model)
