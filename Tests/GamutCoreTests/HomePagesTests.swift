@@ -1,0 +1,154 @@
+import Foundation
+import Testing
+
+@testable import GamutCore
+
+@Suite struct ClipboardTests {
+    @Test func tellsLinksColorsAndText() {
+        #expect(ClipKind.of("https://example.com/quarterly-plan") == .link)
+        #expect(ClipKind.of("#5E5CE6") == .color)
+        #expect(ClipKind.of("#fff") == .color)
+        #expect(ClipKind.of("see https://example.com now") == .text)
+        #expect(ClipKind.of("#12345") == .text)
+    }
+
+    @Test func aRepeatedCopyMovesToTheTopAndKeepsItsPin() {
+        var history = ClipboardHistory()
+        history.add(ClipItem(text: "a"))
+        history.add(ClipItem(text: "b"))
+        history.togglePin(history.items[1].id)
+        history.add(ClipItem(text: "a"))
+        #expect(history.items.map(\.text) == ["a", "b"])
+        #expect(history.items[0].pinned)
+    }
+
+    @Test func clearKeepsPinsAndTheLimitSparesThem() {
+        var history = ClipboardHistory()
+        history.add(ClipItem(text: "keep"))
+        history.togglePin(history.items[0].id)
+        for i in 0..<(ClipboardHistory.limit + 5) { history.add(ClipItem(text: "n\(i)")) }
+        #expect(history.items.count == ClipboardHistory.limit)
+        #expect(history.items.contains { $0.text == "keep" })
+        history.clear()
+        #expect(history.items.map(\.text) == ["keep"])
+    }
+
+    @Test func searchIgnoresCase() {
+        var history = ClipboardHistory()
+        history.add(ClipItem(text: "Design review notes"))
+        history.add(ClipItem(text: "other"))
+        #expect(history.matching("DESIGN").count == 1)
+        #expect(history.matching("  ").count == 2)
+    }
+}
+
+@Suite struct CountdownTests {
+    @Test func countsDownPausesAndResumes() {
+        let t0 = Date(timeIntervalSinceReferenceDate: 0)
+        var timer = Countdown()
+        #expect(timer.isIdle && Countdown.format(timer.remaining(at: t0)) == "--:--")
+        timer.start(300, now: t0)
+        #expect(timer.remaining(at: t0.addingTimeInterval(60)) == 240)
+        timer.pause(now: t0.addingTimeInterval(60))
+        #expect(timer.remaining(at: t0.addingTimeInterval(500)) == 240)
+        timer.resume(now: t0.addingTimeInterval(500))
+        #expect(timer.remaining(at: t0.addingTimeInterval(560)) == 180)
+        #expect(timer.hasFinished(at: t0.addingTimeInterval(900)))
+    }
+
+    @Test func formatsMinutesAndHours() {
+        #expect(Countdown.format(65) == "1:05")
+        #expect(Countdown.format(3725) == "1:02:05")
+        #expect(Countdown.format(0.2) == "0:01")
+    }
+}
+
+@Suite struct AgendaTests {
+    private let now = Date(timeIntervalSinceReferenceDate: 1000)
+
+    @Test func picksTheRunningEventThenTheNext() {
+        let past = AgendaEvent(id: "p", title: "Past", start: now - 7200, end: now - 3600)
+        let running = AgendaEvent(id: "r", title: "Review", start: now - 900, end: now + 2760)
+        let later = AgendaEvent(id: "l", title: "1:1", start: now + 4000, end: now + 5000)
+        let picked = Agenda.upcoming([later, past, running], now: now)
+        #expect(picked.map(\.id) == ["r", "l"])
+        #expect(Agenda.isRunning(running, at: now))
+        #expect(!Agenda.isRunning(later, at: now))
+        #expect(running.minutesLeft(at: now) == 46)
+        #expect(abs(running.progress(at: now) - 900.0 / 3660) < 0.001)
+    }
+
+    @Test func findsAVideoCallLink() {
+        let notes = "Agenda\nJoin: https://us02web.zoom.us/j/123456?pwd=abc and be early"
+        #expect(Agenda.meetingLink(in: [nil, "Room 4", notes])?.host == "us02web.zoom.us")
+        #expect(Agenda.meetingLink(in: ["https://meet.google.com/abc-defg-hij"]) != nil)
+        #expect(Agenda.meetingLink(in: ["https://example.com/zoom.us"]) == nil)
+    }
+}
+
+@Suite struct ForecastTests {
+    private let json = Data(
+        """
+        {"utc_offset_seconds":32400,
+         "current":{"temperature_2m":51.6,"weather_code":63},
+         "hourly":{"time":["2026-10-03T18:00","2026-10-03T19:00"],
+                   "temperature_2m":[51.6,52.2],"weather_code":[63,61]},
+         "daily":{"time":["2026-10-03","2026-10-04"],"weather_code":[63,3],
+                  "temperature_2m_max":[56.1,64.4],"temperature_2m_min":[50.9,53.0]}}
+        """.utf8)
+
+    @Test func readsTheForecast() throws {
+        let forecast = try #require(Forecast(json: json))
+        #expect(forecast.temperature == 52)
+        #expect(forecast.hours.map(\.temperature) == [52, 52])
+        #expect(forecast.high == 56 && forecast.low == 51)
+        #expect(Forecast.describe(forecast.code).label == "Rain")
+    }
+
+    @Test func rejectsOtherJSON() {
+        #expect(Forecast(json: Data("{}".utf8)) == nil)
+    }
+
+    @Test func asksInTheUsersUnit() {
+        let url = Forecast.url(latitude: 35.6762, longitude: 139.6503, fahrenheit: true)?
+            .absoluteString
+        #expect(url?.contains("temperature_unit=fahrenheit") == true)
+        #expect(url?.contains("latitude=35.676") == true)
+    }
+}
+
+@Suite struct SystemLoadTests {
+    @Test func loadIsTheBusyShareBetweenSamples() {
+        let a = CPUTicks(busy: 100, idle: 100)
+        let b = CPUTicks(busy: 175, idle: 125)
+        #expect(b.load(since: a) == 0.75)
+        #expect(a.load(since: a) == 0)
+    }
+
+    @Test func historyKeepsTheLastSamples() {
+        var history = LoadHistory()
+        for i in 0..<(LoadHistory.capacity + 5) { history.add(Double(i) / 100) }
+        #expect(history.values.count == LoadHistory.capacity)
+        #expect(history.values.first == 0.05)
+        history.add(3)
+        #expect(history.values.last == 1)
+    }
+}
+
+@Suite struct LyricsIndexTests {
+    @Test func findsTheLineBeingSung() throws {
+        let lyrics = try #require(Lyrics(lrc: "[00:05.00]one\n[00:10.00]two\n[00:15.00]three"))
+        #expect(lyrics.index(at: 2) == nil)
+        #expect(lyrics.index(at: 10) == 1)
+        #expect(lyrics.index(at: 99) == 2)
+    }
+}
+
+@Suite struct T3FailureTests {
+    @Test func aModeRefusalSaysWhatToDo() {
+        let raw =
+            #"{"_tag":"OrchestratorMcpFailure","code":"runtime_mode_escalation_denied","message":"Thread x now runs in full-access/default mode"}"#
+        #expect(T3MCP.readable(failure: raw).contains("Full access"))
+        #expect(T3MCP.readable(failure: "boom") == "boom")
+    }
+}

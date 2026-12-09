@@ -19,8 +19,7 @@ struct ModelPickerView: View {
         providers.first { $0.id == (providerID ?? selection?.provider) } ?? providers.first
     }
 
-    /// The chosen provider's own color marks the selection, instead of one color for all.
-    private var accent: Color { provider.map { ProviderMark.brand($0.driver) } ?? .white }
+    private var accent: Color { Brand.lavender }
 
     private var matches: [T3ModelChoice] {
         let all = provider?.models ?? []
@@ -54,8 +53,8 @@ struct ModelPickerView: View {
             footer
         }
         .frame(width: 470, height: 276)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x141416)))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.14)))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Brand.night))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.lavender.opacity(0.22)))
         .shadow(color: .black.opacity(0.5), radius: 14, y: 6)
         .foregroundStyle(.white)
         .onAppear { searching = true }
@@ -72,12 +71,12 @@ struct ModelPickerView: View {
                     HStack(spacing: 4) {
                         ProviderMark(driver: item.driver, tint: nil, size: 16)
                         Capsule()
-                            .fill(ProviderMark.brand(item.driver))
+                            .fill(Brand.sky)
                             .frame(width: 2.5, height: 16)
                             .opacity(item.id == provider?.id ? 1 : 0)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 .help(item.name)
                 .accessibilityLabel(item.name)
             }
@@ -99,7 +98,7 @@ struct ModelPickerView: View {
         .padding(.horizontal, 12)
         .frame(height: 36)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(accent.opacity(0.7)).frame(height: 1)
+            Rectangle().fill(Brand.spectrum).opacity(0.7).frame(height: 1)
                 .padding(.horizontal, 10)
         }
     }
@@ -111,7 +110,7 @@ struct ModelPickerView: View {
             }
             if !showAll && query.isEmpty && matches.count > visible.count {
                 Button("Show more") { showAll = true }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.notch)
                     .font(.system(size: 12))
                     .padding(.horizontal, 10)
                     .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
@@ -132,7 +131,7 @@ struct ModelPickerView: View {
                 Text(choice.label).font(.system(size: 12))
                 if chosen {
                     Image(systemName: "checkmark").font(.system(size: 10))
-                        .foregroundStyle(accent)
+                        .foregroundStyle(Brand.sky)
                 }
                 Spacer()
                 if index < 4 {
@@ -149,7 +148,7 @@ struct ModelPickerView: View {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(accent.opacity(focused?.id == choice.id ? 0.16 : 0)))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.notch)
         .onHover { if $0 { focus = choice.id } }
         .background {
             if index < 4 {
@@ -196,14 +195,14 @@ struct ModelPickerView: View {
                             Spacer()
                             if isCurrent(effort) {
                                 Image(systemName: "checkmark").font(.system(size: 10))
-                                    .foregroundStyle(accent)
+                                    .foregroundStyle(Brand.sky)
                             }
                         }
                         .padding(.horizontal, 6)
                         .frame(height: 28)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.notch)
                 }
                 Spacer(minLength: 0)
             }
@@ -233,7 +232,7 @@ struct ModelPickerView: View {
                         RoundedRectangle(cornerRadius: 7).fill(
                             on ? accent.opacity(0.35) : .white.opacity(0.08)))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 .foregroundStyle(.white.opacity(on ? 1 : 0.6))
             }
             Spacer()

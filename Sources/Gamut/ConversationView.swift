@@ -24,7 +24,7 @@ struct ConversationView: View {
                         .frame(width: 26, height: 26)
                         .background(Circle().fill(.white.opacity(0.1)))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 AgentAvatar(session: session, style: model.settings.characters)
                     .scaleEffect(0.8)
                 VStack(alignment: .leading, spacing: 1) {
@@ -68,7 +68,7 @@ struct ConversationView: View {
                                     .offset(x: 4, y: -3)
                             }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.notch)
                     .help("Subagents")
                     .accessibilityLabel("Subagents")
                 }
@@ -82,7 +82,7 @@ struct ConversationView: View {
                             .frame(width: 26, height: 26)
                             .background(Circle().fill(.white.opacity(0.1)))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.notch)
                     .help("Open in \(session.provider.name)")
                     .accessibilityLabel("Open in \(session.provider.name)")
                 }
@@ -97,7 +97,7 @@ struct ConversationView: View {
                         .foregroundStyle(Color(hex: 0xF5B544))
                     Spacer()
                     Button("Open in T3 Code") { model.onOpenLink(link) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.notch)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white)
                 }
@@ -246,10 +246,10 @@ struct ConversationView: View {
                         }
                         .onSubmit(attachQuote)
                     Button("Cancel") { model.quote = QuoteState() }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.notch)
                         .foregroundStyle(.white.opacity(0.5))
                     Button("OK", action: attachQuote)
-                        .buttonStyle(.plain)
+                        .buttonStyle(.notch)
                         .fontWeight(.semibold)
                         .foregroundStyle(.white)
                 }
@@ -271,7 +271,7 @@ struct ConversationView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.5))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 .accessibilityLabel("Remove quote")
             }
             .padding(10)
@@ -297,7 +297,7 @@ struct ConversationView: View {
                     .background(Capsule().fill(.white.opacity(0.92)))
                     .shadow(color: .black.opacity(0.4), radius: 6)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.notch)
             .padding(8)
             .transition(.opacity)
         }
@@ -360,7 +360,7 @@ struct ConversationView: View {
                         .frame(width: 24, height: 24)
                         .background(Circle().fill(ClaudeLook.orange))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 .disabled(
                     !canReply
                         || (AgentReply.normalizedPrompt(model.replyDraft) == nil
@@ -420,7 +420,7 @@ private struct ToolGroup: View {
                 .foregroundStyle(.white.opacity(0.5))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.notch)
             if open {
                 ForEach(tools) { MessageBubble(message: $0) }
                     .padding(.leading, 18)
@@ -476,7 +476,7 @@ private struct MessageBubble: View {
                     .foregroundStyle(.white.opacity(0.55))
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 if expanded, let detail = message.detail {
                     Text(detail)
                         .font(.system(size: 10, design: .monospaced))
@@ -545,7 +545,7 @@ private struct SubagentList: View {
                         .foregroundStyle(.white.opacity(0.75))
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.notch)
                     if open.contains(agent.id) {
                         Text(
                             agent.result ?? (agent.isRunning ? "Still working…" : "No answer yet.")

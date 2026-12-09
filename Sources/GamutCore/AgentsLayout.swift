@@ -1,9 +1,8 @@
 import CoreGraphics
 
 /// How tall the sessions list wants its island, so a short list is not a tall black box and a
-/// long one stops at a limit and scrolls.
+/// long one stops at a limit and scrolls. An empty list is only its filter bar.
 public enum AgentsLayout {
-    public static let minHeight: CGFloat = 150
     public static let maxHeight: CGFloat = 440
     static let filterBar: CGFloat = 22
     public static let gap: CGFloat = 10
@@ -21,6 +20,6 @@ public enum AgentsLayout {
         height += sectionRows.reduce(0) { $0 + sectionHeader + CGFloat($1) * (row + rowGap) }
         height += CGFloat(max(sectionRows.count - 1, 0)) * sectionGap
         if settled { height += sectionGap + self.settled }
-        return min(max(height, minHeight), maxHeight)
+        return min(height, maxHeight)
     }
 }

@@ -11,8 +11,11 @@ struct AgentsPanelView: View {
         VStack(spacing: 0) {
             // Header lives on the ears around the hardware notch.
             HStack(spacing: 0) {
-                TabSwitcher(tab: model.tab, count: model.sessions.count, select: model.select)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                TabSwitcher(
+                    tab: model.tab, sessions: model.sessions.count, staged: model.staged.count,
+                    select: model.select
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer().frame(width: model.geometry.notch.width)
                 HStack(spacing: 12) {
                     StatusSummary(working: working, waiting: model.waitingCount)
@@ -23,7 +26,7 @@ struct AgentsPanelView: View {
                             .frame(width: 22, height: 22)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.notch)
                     .help("New Claude Code session")
                     PanelMenu(model: model)
                 }
@@ -46,6 +49,14 @@ struct AgentsPanelView: View {
                     } else {
                         SessionsListView(model: model)
                     }
+                case .home:
+                    HomeView(model: model)
+                case .playing:
+                    PlayingPageView(model: model)
+                case .files:
+                    FilesView(model: model)
+                case .clipboard:
+                    ClipboardView(model: model)
                 case .usage:
                     UsageView(accounts: model.usageAccounts, instances: model.providerInstances)
                 }
@@ -59,44 +70,61 @@ struct AgentsPanelView: View {
 
 private struct TabSwitcher: View {
     let tab: AgentsTab
-    let count: Int
+    let sessions: Int
+    let staged: Int
     let select: (AgentsTab) -> Void
 
+    private static let pages: [(tab: AgentsTab, title: String, symbol: String)] = [
+        (.home, "Home", "house.fill"),
+        (.playing, "Playing", "music.note"),
+        (.sessions, "Sessions", "list.bullet"),
+        (.files, "Files", "shippingbox.fill"),
+        (.clipboard, "Clipboard", "list.clipboard.fill"),
+        (.usage, "Usage", "gauge.with.dots.needle.50percent"),
+    ]
+
     var body: some View {
-        HStack(spacing: 4) {
-            item(
-                .sessions, title: count > 0 ? "Sessions \(count)" : "Sessions",
-                symbol: "list.bullet")
-            item(.usage, title: "Usage", symbol: "gauge.with.dots.needle.50percent")
+        HStack(spacing: 2) {
+            ForEach(Self.pages, id: \.tab) { item($0.tab, title: $0.title, symbol: $0.symbol) }
         }
         .padding(3)
         .background(Capsule().fill(.white.opacity(0.08)))
     }
 
-    /// Three tabs don't fit the ear beside the notch with titles, so only the open one has a
-    /// title; the others show their icon (and the session count).
+    private func count(_ value: AgentsTab) -> Int {
+        switch value {
+        case .sessions: sessions
+        case .files: staged
+        default: 0
+        }
+    }
+
+    /// Six tabs don't fit the ear beside the notch with titles, so only the open one has a
+    /// title; the others show their icon (and a count where there is one).
     private func item(_ value: AgentsTab, title: String, symbol: String) -> some View {
         let selected = tab == value
+        let badge = count(value)
         return Button {
             withAnimation(.snappy(duration: 0.2)) { select(value) }
         } label: {
             Group {
                 if selected {
-                    Label(title, systemImage: symbol)
-                } else if value == .sessions, count > 0 {
-                    Label("\(count)", systemImage: symbol)
+                    Label(badge > 0 ? "\(title) \(badge)" : title, systemImage: symbol)
+                } else if badge > 0 {
+                    Label("\(badge)", systemImage: symbol)
                 } else {
                     Image(systemName: symbol)
                 }
             }
             .font(.system(size: 11, weight: .semibold))
+            .lineLimit(1).fixedSize()
             .foregroundStyle(selected ? .black : .white.opacity(0.7))
-            .padding(.horizontal, 10)
+            .padding(.horizontal, selected ? 10 : 8)
             .padding(.vertical, 4)
-            .background(Capsule().fill(selected ? .white : .clear))
+            .background(Capsule().fill(selected ? Brand.lavender : .clear))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.notch)
         .help(title)
     }
 }
@@ -213,9 +241,9 @@ struct SessionsListView: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 3)
                         .background(
-                            Capsule().fill(selected ? .white.opacity(0.9) : .white.opacity(0.08)))
+                            Capsule().fill(selected ? Brand.lavender : .white.opacity(0.08)))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
             }
             Spacer()
         }
@@ -277,7 +305,7 @@ struct SessionsListView: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.notch)
             .accessibilityLabel("\(project.name), \(collapsed ? "collapsed" : "expanded")")
             if !collapsed {
                 ForEach(project.sessions) { row(for: $0) }
@@ -357,7 +385,7 @@ struct SessionsListView: View {
                                 .padding(.vertical, 6)
                                 .background(Capsule().fill(.white))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.notch)
                     }
                 }
             }
@@ -468,7 +496,7 @@ private struct SessionRow: View {
                             .frame(width: 22, height: 22)
                             .background(Circle().fill(.white.opacity(0.12)))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.notch)
                     .help("Reply from Gamut")
                     .accessibilityLabel("Reply from Gamut")
                 }
@@ -479,7 +507,7 @@ private struct SessionRow: View {
                             .frame(width: 22, height: 22)
                             .background(Circle().fill(.white.opacity(0.12)))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.notch)
                     .help("Open in Terminal")
                     .accessibilityLabel("Open in Terminal")
                 }
@@ -490,7 +518,7 @@ private struct SessionRow: View {
                         .frame(width: 22, height: 22)
                         .background(Circle().fill(.white.opacity(0.12)))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 .help("Remove from the list until it does something new")
             } else {
                 TimelineView(.periodic(from: .now, by: 1)) { timeline in
@@ -580,8 +608,8 @@ private struct TaskRing: View {
 
 /// The state colours T3 Code uses for its thread status dots (dark theme).
 enum T3Status {
-    static let working = Color(hex: 0x7DD3FC)
-    static let waiting = Color(hex: 0xFCD34D)
+    static let working = Brand.sky
+    static let waiting = Brand.amber
     static let done = Color(hex: 0x6EE7B7)
 }
 

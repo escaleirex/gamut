@@ -29,8 +29,12 @@ struct QuoteState: Equatable {
     }
 }
 
-enum AgentsTab: Hashable {
+enum AgentsTab: Hashable, CaseIterable {
+    case home
+    case playing
     case sessions
+    case files
+    case clipboard
     case usage
 }
 
@@ -60,6 +64,9 @@ final class NotchModel {
                 || (!settings.answerPermissions && oldValue.answerPermissions)
             {
                 onReleasePermissionRequests()
+            }
+            if settings.keepClipboardHistory != oldValue.keepClipboardHistory {
+                onClipboardSettingChange()
             }
             if settings.privacyMode != oldValue.privacyMode {
                 if settings.privacyMode {
@@ -191,6 +198,66 @@ final class NotchModel {
     var newSessionFolders: [String] {
         newSessionAgent == .t3 ? t3Projects : recentProjects
     }
+    // MARK: Home, files and clipboard pages
+    var forecast: Forecast?
+    /// The city the forecast is for, or what stops it: no permission, no network.
+    var place: String?
+    var weatherNote: String?
+    var agenda: [AgendaEvent] = []
+    var calendarNote: String?
+    var countdown = Countdown()
+    /// CPU, GPU and memory, 0...1; nil until the first sample.
+    var cpuLoad: Double?
+    var gpuLoad: Double?
+    var memoryUsed: UInt64 = 0
+    var cpuHistory = LoadHistory()
+    /// Files dropped on the Files page; the files stay where they are.
+    var staged: [URL] = []
+    var clipboard = ClipboardHistory()
+    var clipQuery = ""
+    @ObservationIgnored private var countdownEnd: Timer?
+    @ObservationIgnored var onClipboardSettingChange: () -> Void = {}
+    @ObservationIgnored var onChooseFiles: () -> Void = {}
+    @ObservationIgnored var onPasteClip: (ClipItem) -> Void = { _ in }
+
+    func startCountdown(_ seconds: TimeInterval) {
+        countdown.start(seconds, now: Date())
+        scheduleCountdownEnd()
+    }
+
+    func toggleCountdownPause() {
+        if countdown.isPaused {
+            countdown.resume(now: Date())
+            scheduleCountdownEnd()
+        } else {
+            countdown.pause(now: Date())
+            countdownEnd?.invalidate()
+        }
+    }
+
+    func resetCountdown() {
+        countdown.reset()
+        countdownEnd?.invalidate()
+    }
+
+    private func scheduleCountdownEnd() {
+        countdownEnd?.invalidate()
+        guard let left = countdown.remaining(at: Date()) else { return }
+        countdownEnd = Timer.scheduledTimer(withTimeInterval: left, repeats: false) {
+            [weak self] _ in
+            MainActor.assumeIsolated {
+                NSSound(named: "Glass")?.play()
+                self?.countdown.reset()
+            }
+        }
+    }
+
+    func stage(_ urls: [URL]) {
+        for url in urls where url.isFileURL && !staged.contains(url) { staged.append(url) }
+    }
+
+    func unstage(_ url: URL) { staged.removeAll { $0 == url } }
+
     /// Today's work and spend, filled in while the boss tab is open.
     var bossReport: BossReport?
     /// Subscription limits as T3 Code last logged them, filled in while the usage tab is open.
@@ -540,7 +607,7 @@ final class NotchModel {
 /// Sizes of the black island in each mode.
 enum NotchLayout {
     static let expandedSize = CGSize(width: 440, height: 128)
-    static let agentsSize = CGSize(width: 680, height: 340)
+    static let agentsSize = CGSize(width: 800, height: 340)
     static let permissionSize = CGSize(width: 440, height: 96)
     /// The dictating island is a notch band; the words open it downward.
     static let dictatingEar: CGFloat = 58

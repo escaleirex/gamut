@@ -20,6 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var usage: SubscriptionUsageMonitor?
     private var transcripts: TranscriptMonitor?
     private var boss: BossMonitor?
+    private var home: HomeMonitor?
+    private var clipboard: ClipboardMonitor?
     private var launcher: SessionLauncher?
     private var replies: ReplySender?
     private var settingsWindow: NSWindow?
@@ -137,7 +139,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             transcripts?.receivedHook(for: id)
             boss?.update()
         }
+        let home = HomeMonitor(model: model)
+        let clipboard = ClipboardMonitor(model: model)
+        model.onPasteClip = { [weak clipboard] in clipboard?.paste($0) }
+        model.onClipboardSettingChange = { [weak clipboard] in clipboard?.update() }
+        clipboard.update()
         let launcher = SessionLauncher(model: model)
+        model.onChooseFiles = { [weak launcher] in launcher?.chooseFiles() }
         model.onStartSession = { [weak launcher, weak t3] agent, directory, prompt in
             if agent == .t3 {
                 t3?.startThread(in: directory, prompt: prompt ?? "")
@@ -188,7 +196,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.updatePointerTracking(for: mode, at: NSEvent.mouseLocation)
         }
         // Panel-only monitors sleep while it is closed instead of ticking to check.
-        model.onPanelChange = { [weak chats, weak transcripts, weak boss, weak t3, weak usage] in
+        model.onPanelChange = {
+            [weak chats, weak transcripts, weak boss, weak t3, weak usage, weak home] in
+            home?.update()
             chats?.tick()
             t3?.update()
             transcripts?.update()
@@ -206,6 +216,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.transcripts = transcripts
         self.boss = boss
         self.usage = usage
+        self.home = home
+        self.clipboard = clipboard
         usage.update()
         self.launcher = launcher
         self.replies = replies

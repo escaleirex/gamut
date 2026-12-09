@@ -20,7 +20,7 @@ struct NewSessionView: View {
                         .frame(width: 26, height: 26)
                         .background(Circle().fill(.white.opacity(0.1)))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 Text(
                     model.availableAgents.count > 1
                         ? "New session" : "New \(model.newSessionAgent.name) session"
@@ -72,7 +72,7 @@ struct NewSessionView: View {
                 .background(Capsule().fill(selected ? ClaudeLook.orange : .white.opacity(0.09)))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.notch)
     }
 
     private var otherFolderButton: some View {
@@ -89,7 +89,7 @@ struct NewSessionView: View {
                 )
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.notch)
     }
 
     /// Recent folders, plus one picked by hand that isn't among them.
@@ -125,7 +125,7 @@ struct NewSessionView: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.notch)
     }
 
     private var promptBar: some View {
@@ -157,7 +157,7 @@ struct NewSessionView: View {
                     .frame(height: 24)
                     .background(Capsule().fill(ClaudeLook.orange))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 .disabled(
                     model.newSessionDirectory == nil
                         || (agent.needsPrompt

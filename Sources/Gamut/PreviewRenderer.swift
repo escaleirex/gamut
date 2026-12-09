@@ -26,6 +26,8 @@ enum PreviewRenderer {
         /// Alerts off, so a waiting agent shows in the counts instead of blinking.
         var quiet = false
         var newSession = false
+        /// Sample weather, calendar, system load, shelf and clipboard for the pages.
+        var pages = false
         /// Activities the sessions had a moment ago, to trigger the done checkmark.
         var before: [AgentSession]?
     }
@@ -89,6 +91,10 @@ enum PreviewRenderer {
             Scene(
                 name: "agents-usage", tab: .usage, sessions: listSessions, agentsOpen: true,
                 usage: true),
+            Scene(name: "page-home", tab: .home, agentsOpen: true, pages: true),
+            Scene(name: "page-playing", tab: .playing, music: true, agentsOpen: true, pages: true),
+            Scene(name: "page-files", tab: .files, agentsOpen: true, pages: true),
+            Scene(name: "page-clipboard", tab: .clipboard, agentsOpen: true, pages: true),
         ]
         try write(
             AppIcon().frame(width: 512, height: 512), to: directory.appending(path: "AppIcon.png"))
@@ -162,6 +168,19 @@ enum PreviewRenderer {
                 ]
             }
             if scene.usage { model.subscriptionUsage = sampleUsage }
+            if scene.pages {
+                fillPages(model, now: Date())
+                model.lyrics = Lyrics(
+                    lrc: """
+                        [00:40.00] Up above the world so high
+                        [00:55.00] Neon lights are fading into the rain
+                        [01:05.00] Like a diamond in the sky
+                        [01:20.00] Chasing the skyline until the morning comes
+                        [01:35.00] Hold on to the night
+                        [01:50.00] One more mile
+                        [02:05.00] And we are home
+                        """)
+            }
             if scene.newSession {
                 model.newSessionOpen = true
                 model.availableAgents = NewSession.Agent.allCases
@@ -279,6 +298,43 @@ enum PreviewRenderer {
                 "Two things stand out:\n\n- The **daily endpoint** is called once per row, not once per screen.\n- Images are decoded on the main thread.\n\nFix the first with `async let`:\n\n```\nasync let days = api.daily()\n```\n\nThen measure again. A second paragraph that is long enough to wrap onto more than one line in the panel, so the wrapping can be checked."
         ),
     ]
+
+    private static func fillPages(_ model: NotchModel, now: Date) {
+        let json = """
+            {"utc_offset_seconds":32400,"current":{"temperature_2m":51.6,"weather_code":63},
+             "hourly":{"time":["2026-10-03T18:00","2026-10-03T19:00","2026-10-03T20:00","2026-10-03T21:00"],
+               "temperature_2m":[51.6,52,52.4,53],"weather_code":[63,63,61,61]},
+             "daily":{"time":["2026-10-03","2026-10-04","2026-10-05","2026-10-06"],
+               "weather_code":[63,3,61,80],"temperature_2m_max":[56,64,54,64],
+               "temperature_2m_min":[51,53,49,49]}}
+            """
+        model.forecast = Forecast(json: Data(json.utf8))
+        model.place = "Tokyo"
+        model.agenda = [
+            AgendaEvent(
+                id: "1", title: "Design review", start: now - 14 * 60, end: now + 46 * 60,
+                meeting: URL(string: "https://meet.google.com/abc-defg-hij")),
+            AgendaEvent(id: "2", title: "1:1 with Sam", start: now + 20 * 60, end: now + 50 * 60),
+        ]
+        model.cpuLoad = 0.76
+        model.gpuLoad = 0.38
+        model.memoryUsed = 10_300_000_000
+        for load in [0.5, 0.45, 0.55, 0.5, 0.62, 0.55, 0.7, 0.66, 0.8, 0.5, 0.72, 0.78, 0.76] {
+            model.cpuHistory.add(load)
+        }
+        model.staged = [
+            "/System/Applications/Notes.app", "/System/Applications/Calendar.app",
+            "/System/Applications/Mail.app",
+        ].map { URL(fileURLWithPath: $0) }
+        for text in [
+            "#5E5CE6", "https://example.com/quarterly-plan",
+            "Design review notes — move the launch checklist to Thursday",
+        ] {
+            model.clipboard.add(ClipItem(text: text))
+        }
+        model.clipboard.togglePin(model.clipboard.items[1].id)
+        model.clipboard.add(ClipItem(imageData: Data(), caption: "1920 × 1080"))
+    }
 
     private static func write(_ view: some View, to url: URL) throws {
         let renderer = ImageRenderer(content: view)

@@ -36,6 +36,11 @@ public struct Lyrics: Equatable, Sendable {
         return current.text
     }
 
+    /// Index of the line being sung at `position`; nil before the first one.
+    public func index(at position: TimeInterval) -> Int? {
+        lines.lastIndex { $0.time <= position }
+    }
+
     /// `mm:ss.xx`; metadata tags like `ar: Artist` don't parse.
     private static func seconds(_ tag: Substring) -> TimeInterval? {
         let parts = tag.split(separator: ":")

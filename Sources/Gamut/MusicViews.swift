@@ -215,7 +215,7 @@ private struct LyricLine: View {
     }
 }
 
-private struct ProgressRow: View {
+struct ProgressRow: View {
     let track: NowPlaying
     let accent: Color
 
@@ -245,7 +245,7 @@ private struct ProgressRow: View {
     }
 }
 
-private struct Controls: View {
+struct Controls: View {
     let isPlaying: Bool
     let canSkipTracks: Bool
     let send: (MediaCommand) -> Void
@@ -273,6 +273,6 @@ private struct Controls: View {
                 .frame(width: 32, height: 28)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.notch)
     }
 }

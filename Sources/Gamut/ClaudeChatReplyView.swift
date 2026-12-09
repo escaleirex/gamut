@@ -13,7 +13,7 @@ struct ClaudeChatReplyView: View {
                 } label: {
                     Image(systemName: "chevron.left").frame(width: 26, height: 26)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 .accessibilityLabel("Back to Sessions")
                 Text(session.projectName)
                     .font(.system(size: 14, weight: .semibold))

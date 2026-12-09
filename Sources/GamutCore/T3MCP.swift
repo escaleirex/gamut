@@ -6,6 +6,15 @@ import Foundation
 public enum T3MCP {
     public static let scope = "orchestration:read orchestration:operate"
 
+    /// T3 Code's tool errors are JSON; the ones a user can fix get a sentence instead.
+    public static func readable(failure message: String) -> String {
+        if message.contains("mode_escalation_denied") {
+            return "This thread runs above the access T3 Code gave Gamut. "
+                + "Approve Gamut with Full access in T3 Code: Settings → Sharing & access."
+        }
+        return message
+    }
+
     // MARK: PKCE
 
     /// A random, URL-safe code verifier.

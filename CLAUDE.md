@@ -1,12 +1,12 @@
 # Gamut
 
 macOS notch app combining two ideas: NotchNook-style now-playing music (Dynamic Island look)
-and Lumio-style pixel office showing AI coding agents' live activity. Nothing else from NotchNook.
+and Lumio-style pixel office showing AI coding agents' live activity. Plus the NotchNook pages listed below (Home, Files, Clipboard).
 
 ## Product behavior (source of truth)
 - Behaves like iPhone Dynamic Island: when no music is playing and the agents panel is closed, Gamut is invisible — nothing outside the hardware notch.
 - Music playing → compact live activity on the notch ears; hover expands it.
-- Agents are shown only on demand: double-tap ⌘ opens a panel with two tabs — (1) sessions list: who is working on what, who is waiting; (2) pixel office.
+- Agents are shown only on demand: double-tap ⌘ opens a panel with tabs: Home (weather, calendar, timer, system load), Playing (player + synced lyrics), Sessions, Files (drop shelf + AirDrop), Clipboard (history, pin, search, ⌘1–9 paste) and Usage. Home and Clipboard are NotchNook-style pages the user asked for; the pixel office is no longer a tab.
 
 ## Commands
 - Format: `swift format --in-place --recursive Sources Tests Package.swift`

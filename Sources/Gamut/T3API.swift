@@ -110,7 +110,7 @@ actor T3API {
         }
         switch T3MCP.result(fromResponse: data) {
         case .text(let text): return text
-        case .failure(let message): throw Failure.message(message)
+        case .failure(let message): throw Failure.message(T3MCP.readable(failure: message))
         case nil: throw Failure.message("T3 Code sent no answer.")
         }
     }

@@ -169,13 +169,17 @@ final class T3Controller {
         model.t3Selection = .init(
             provider: provider, model: modelID, effort: effort, ultracode: ultracode,
             access: model.t3Selection?.access)
-        run {
-            try await self.api.call(
+        let configure: () async throws -> Void = {
+            _ = try await self.api.call(
                 "t3_thread_configure", ["threadId": threadID, "modelSelection": selection])
         }
+        run(configure, onFailure: { self.loadSelection(threadID: threadID) })
     }
 
-    private func run(_ work: @escaping () async throws -> Void) {
+    /// `onFailure` undoes what the island showed before T3 Code answered.
+    private func run(
+        _ work: @escaping () async throws -> Void, onFailure: @escaping () -> Void = {}
+    ) {
         model.replyError = nil
         Task {
             do {
@@ -185,6 +189,7 @@ final class T3Controller {
                 model.replyError = "Connect Gamut to T3 Code first."
             } catch {
                 model.replyError = error.localizedDescription
+                onFailure()
             }
         }
     }

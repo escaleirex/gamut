@@ -80,6 +80,16 @@ final class SessionLauncher {
         }
     }
 
+    func chooseFiles() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        panel.prompt = "Stage"
+        NSApp.activate()
+        guard panel.runModal() == .OK else { return }
+        model.stage(panel.urls)
+    }
+
     func chooseFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true

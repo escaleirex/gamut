@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The app icon: Clawd under a glowing notch on a night-sky squircle. Rendered to PNG by the
+/// The app icon, full-bleed: macOS masks it into its own squircle, and an icon that brings its
+/// own rounded corners and margin ends up on a plate with a light rim. Rendered to PNG by the
 /// preview command and turned into `Resources/AppIcon.icns` by `scripts/make-icon.sh`.
 struct AppIcon: View {
     /// The G is one island: a pill with its upper right opened and a bar pointing in. Drawn on
@@ -27,21 +28,12 @@ struct AppIcon: View {
         GeometryReader { proxy in
             let size = proxy.size.width
             ZStack {
-                RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: 0x1B1B2E), Color(hex: 0x09090F)],
-                            startPoint: .top, endPoint: .bottom))
-                LinearGradient(
-                    colors: [Color(hex: 0x7DD3FC), Color(hex: 0xC4B5FD), Color(hex: 0xFCD34D)],
-                    startPoint: .leading, endPoint: .trailing
-                )
-                .mask { letter }
-                .frame(width: 256, height: 256)
-                .scaleEffect(size / 256 * 0.74)
-
+                Brand.night
+                Brand.spectrum
+                    .mask { letter }
+                    .frame(width: 256, height: 256)
+                    .scaleEffect(size / 256 * 0.84)
             }
-            .padding(size * 0.08)
         }
     }
 }

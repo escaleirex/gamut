@@ -75,6 +75,6 @@ struct PermissionCard: View {
                 .background(Capsule().fill(fill))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.notch)
     }
 }

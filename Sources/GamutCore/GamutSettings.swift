@@ -62,6 +62,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var cleanupModel = CleanupModel.defaultID
     /// Cider's external-app token (Cider → Settings → Connectivity). Empty turns Cider off.
     public var ciderToken = ""
+    /// The clipboard page remembers what was copied, in memory only.
+    public var keepClipboardHistory = true
 
     public init() {}
 
@@ -144,6 +146,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
             ?? defaults.cleanupModel
         ciderToken =
             try container.decodeIfPresent(String.self, forKey: .ciderToken) ?? defaults.ciderToken
+        keepClipboardHistory =
+            try container.decodeIfPresent(Bool.self, forKey: .keepClipboardHistory)
+            ?? defaults.keepClipboardHistory
     }
 
     public static func load(from defaults: UserDefaults, key: String = "settings")

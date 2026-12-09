@@ -68,7 +68,7 @@ struct SettingsView: View {
                     .foregroundStyle(page == item ? Color.white : Color.primary)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
             }
             Spacer()
             Button("Quit Gamut") { NSApp.terminate(nil) }
@@ -125,6 +125,12 @@ struct SettingsView: View {
             Toggle(isOn: $model.settings.privacyMode) {
                 Text("Hide agent details")
                 Text("Turn on before sharing your screen to hide agent activity and alerts.")
+            }
+            Toggle(isOn: $model.settings.keepClipboardHistory) {
+                Text("Remember what I copy")
+                Text(
+                    "Fills the Clipboard page. Kept in memory only, never on disk; passwords from password managers are skipped."
+                )
             }
         }
     }

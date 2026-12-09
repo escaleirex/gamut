@@ -26,7 +26,7 @@ struct T3ComposerView: View {
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.white.opacity(0.7))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 .help("Attach files")
                 .accessibilityLabel("Attach files")
                 TextField(placeholder, text: $model.replyDraft, axis: .vertical)
@@ -95,7 +95,7 @@ struct T3ComposerView: View {
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(fill))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.notch)
         .help(help)
         .accessibilityLabel(help)
     }
@@ -118,7 +118,7 @@ struct T3ComposerView: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.notch)
                         .accessibilityLabel("Remove \(item.name)")
                     }
                     .foregroundStyle(.white.opacity(0.75))
@@ -151,7 +151,7 @@ struct T3ComposerView: View {
             .font(.system(size: 11))
             .foregroundStyle(.white.opacity(0.6))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.notch)
         .disabled(model.t3Providers.isEmpty)
     }
 
@@ -225,7 +225,7 @@ struct T3ConnectBanner: View {
                 Button(model.t3SignInCode == nil ? "Connect" : "Waiting…") {
                     model.t3Control?.connect()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.notch)
                 .disabled(model.t3SignInCode != nil)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.black)
