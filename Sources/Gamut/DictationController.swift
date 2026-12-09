@@ -272,10 +272,8 @@ final class DictationController {
                     model.dictationStatus = "Cleaning up…"
                     text = await engine.clean(text, using: cleanupModel) ?? text
                 }
-                model.dictationText = text
-                model.dictationStatus = nil
+                // The text goes straight into the field: the island never shows the result.
                 if !text.isEmpty { Self.type(text) }
-                try? await Task.sleep(for: .milliseconds(900))
                 reset()
             } catch {
                 flash(error.localizedDescription)
