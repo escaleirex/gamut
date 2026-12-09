@@ -4,6 +4,22 @@ import Observation
 import ServiceManagement
 import SwiftUI
 
+/// Quoting part of an answer: first selected, then commented on, then attached to the reply.
+struct QuoteState: Equatable {
+    /// What is selected right now, offered through the Quote button.
+    var selection: String?
+    /// The comment box is open for this text.
+    var composing: String?
+    var note = ""
+    /// The quote that goes with the next reply, with the comment on it.
+    var attached: (text: String, note: String)?
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.selection == rhs.selection && lhs.composing == rhs.composing && lhs.note == rhs.note
+            && lhs.attached?.text == rhs.attached?.text && lhs.attached?.note == rhs.attached?.note
+    }
+}
+
 enum AgentsTab: Hashable {
     case sessions
     case usage
@@ -78,6 +94,7 @@ final class NotchModel {
             guard selectedSessionID != oldValue else { return }
             transcript = []
             t3Subagents = []
+            quote = QuoteState()
             replyError = nil
             chatReplyDraft = ""
             chatReplyError = nil
@@ -86,6 +103,8 @@ final class NotchModel {
         }
     }
     var transcript: [TranscriptMessage] = []
+    /// Part of an answer the user selected to quote in the reply.
+    var quote = QuoteState()
     /// The open T3 thread's subagents, newest last.
     var t3Subagents: [T3Subagent] = []
     var replyDraft = ""

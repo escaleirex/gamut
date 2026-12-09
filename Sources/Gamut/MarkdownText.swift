@@ -4,6 +4,7 @@ import SwiftUI
 /// A chat message with its markdown laid out: headings, lists, quotes and code blocks.
 struct MarkdownText: View {
     let text: String
+    @Environment(\.onTextSelection) private var onSelection
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -22,7 +23,7 @@ struct MarkdownText: View {
                 .font(.system(size: level == 1 ? 14 : 13, weight: .semibold))
                 .padding(.top, 2)
         case .paragraph(let text):
-            Text(Markdown.attributed(text))
+            prose(text)
         case .bullet(let indent, let text):
             item("•", text, indent: indent)
         case .numbered(let number, let indent, let text):
@@ -45,10 +46,20 @@ struct MarkdownText: View {
         }
     }
 
+    /// Selectable (and quotable) when the surrounding view listens for selections.
+    @ViewBuilder
+    private func prose(_ text: String) -> some View {
+        if let onSelection {
+            SelectableText(markdown: text, onSelection: onSelection)
+        } else {
+            Text(Markdown.attributed(text))
+        }
+    }
+
     private func item(_ marker: String, _ text: String, indent: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             Text(marker).foregroundStyle(.white.opacity(0.55))
-            Text(Markdown.attributed(text))
+            prose(text)
         }
         .padding(.leading, CGFloat(indent) * 12)
     }

@@ -35,4 +35,17 @@ public enum AgentReply {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
+
+    /// A reply that quotes part of the agent's last answer, with the user's note on it.
+    public static func withQuote(_ quote: String?, note: String, reply: String) -> String? {
+        let parts: [String] = [
+            quote.flatMap(normalizedPrompt).map {
+                $0.split(separator: "\n", omittingEmptySubsequences: false)
+                    .map { "> \($0)" }.joined(separator: "\n")
+            },
+            normalizedPrompt(note),
+            normalizedPrompt(reply),
+        ].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
+    }
 }

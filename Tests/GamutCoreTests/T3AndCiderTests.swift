@@ -297,3 +297,15 @@ import Testing
         #expect(!agent.isRunning && agent.result == "done")
     }
 }
+
+@Suite struct QuoteReplyTests {
+    @Test func quotesThenNoteThenReply() {
+        let text = AgentReply.withQuote("line one\nline two", note: "why?", reply: "please fix")
+        #expect(text == "> line one\n> line two\n\nwhy?\n\nplease fix")
+    }
+
+    @Test func aQuoteAloneIsEnoughButNothingIsNot() {
+        #expect(AgentReply.withQuote("x", note: "", reply: "  ") == "> x")
+        #expect(AgentReply.withQuote(nil, note: "", reply: " ") == nil)
+    }
+}

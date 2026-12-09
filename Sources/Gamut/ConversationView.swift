@@ -135,6 +135,7 @@ struct ConversationView: View {
 
             if model.settings.replyFromPanel, session.provider == .claude || session.provider == .t3
             {
+                quoteArea
                 replyBar
             }
         }
@@ -178,6 +179,7 @@ struct ConversationView: View {
             }
         }
         .padding(.vertical, 4)
+        .environment(\.onTextSelection, selectionHandler)
     }
 
     private var emptyConversation: String {
@@ -188,6 +190,108 @@ struct ConversationView: View {
         return session.transcriptPath == nil
             ? "No transcript yet: it appears after the session's next event."
             : "Loading conversation…"
+    }
+
+    @FocusState private var noteFocused: Bool
+
+    private var selectionHandler: (@MainActor (String?) -> Void)? {
+        if model.renderingStill { return nil }
+        return { [model] text in
+            if let text {
+                model.quote.selection = text
+            } else {
+                // A click on the Quote button may clear the selection first.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if model.quote.composing == nil { model.quote.selection = nil }
+                }
+            }
+        }
+    }
+
+    /// Select text in an answer, tap Quote, add a note: the quote rides along with the reply.
+    @ViewBuilder private var quoteArea: some View {
+        if let composing = model.quote.composing {
+            VStack(alignment: .leading, spacing: 6) {
+                quotedText(composing)
+                HStack(spacing: 8) {
+                    TextField("Add a comment…", text: $model.quote.note)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white)
+                        .focused($noteFocused)
+                        .onChange(of: noteFocused) { _, focused in
+                            if focused { NSApp.activate() }
+                        }
+                        .onSubmit(attachQuote)
+                    Button("Cancel") { model.quote = QuoteState() }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.white.opacity(0.5))
+                    Button("OK", action: attachQuote)
+                        .buttonStyle(.plain)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.white)
+                }
+                .font(.system(size: 12))
+            }
+            .padding(10)
+            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+            .onAppear { noteFocused = true }
+        } else if let attached = model.quote.attached {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    quotedText(attached.text)
+                    if let note = AgentReply.normalizedPrompt(attached.note) {
+                        Text(note).font(.system(size: 12)).foregroundStyle(.white)
+                    }
+                }
+                Button {
+                    model.quote.attached = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Remove quote")
+            }
+            .padding(10)
+            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+        } else if let selection = model.quote.selection {
+            HStack {
+                Spacer()
+                Button {
+                    model.quote.composing = selection
+                    model.quote.note = ""
+                } label: {
+                    Label("Quote", systemImage: "quote.opening")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(.white.opacity(0.92)))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func quotedText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11))
+            .foregroundStyle(.white.opacity(0.6))
+            .lineLimit(2)
+            .padding(.leading, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) {
+                Rectangle().fill(.white.opacity(0.35)).frame(width: 2)
+            }
+    }
+
+    private func attachQuote() {
+        guard let text = model.quote.composing else { return }
+        model.quote.attached = (text, model.quote.note)
+        model.quote.composing = nil
+        model.quote.selection = nil
+        model.quote.note = ""
     }
 
     private var replyBar: some View {
@@ -228,7 +332,11 @@ struct ConversationView: View {
                         .background(Circle().fill(ClaudeLook.orange))
                 }
                 .buttonStyle(.plain)
-                .disabled(!canReply || AgentReply.normalizedPrompt(model.replyDraft) == nil)
+                .disabled(
+                    !canReply
+                        || (AgentReply.normalizedPrompt(model.replyDraft) == nil
+                            && model.quote.attached == nil)
+                )
             }
             .padding(.leading, 12)
             .padding(.trailing, 5)
@@ -245,7 +353,12 @@ struct ConversationView: View {
     }
 
     private func send() {
-        guard let prompt = AgentReply.normalizedPrompt(model.replyDraft) else { return }
+        let quote = model.quote.attached
+        guard
+            let prompt = AgentReply.withQuote(
+                quote?.text, note: quote?.note ?? "", reply: model.replyDraft)
+        else { return }
+        model.quote = QuoteState()
         model.onReply(prompt, session)
     }
 }

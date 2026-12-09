@@ -100,6 +100,7 @@ enum PreviewRenderer {
             if scene.conversation {
                 model.selectedSessionID = "a"
                 model.transcript = sampleTranscript
+                model.quote.attached = ("the forecast screen shows 7 days", "Can it show 14?")
             }
             model.providerInstances = [
                 "claudeAgent": ProviderInstance(id: "claudeAgent", driver: "claudeAgent"),
