@@ -108,7 +108,7 @@ to the agent.
    [latest release](https://github.com/escaleirex/gamut/releases/latest) and open it. (A `.zip` is
    attached too.)
 2. Drag **Gamut** onto **Applications**.
-3. Gamut is signed ad hoc, not notarized by Apple, so macOS says "Gamut was not opened" the
+3. Gamut is not notarized by Apple, so macOS says "Gamut was not opened" the
    first time. Either:
    - open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next
      to Gamut (right after the first attempt), or
