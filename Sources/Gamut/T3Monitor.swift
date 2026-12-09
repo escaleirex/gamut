@@ -24,11 +24,33 @@ enum T3CLI {
         return kill(runtime.pid, 0) == 0
     }
 
-    static func sessions(staleAfter: TimeInterval) -> [AgentSession] {
-        projectRoots().flatMap { root -> [AgentSession] in
-            guard let data = run(["thread", "list", "--json", "--project", root]),
+    /// This computer's name in T3 Code, which labels every thread it runs.
+    static func environmentName() -> String? {
+        guard let data = run(["environment", "name"]) else { return nil }
+        // "Daniel's MacBook Air (the machine name)": the note in brackets isn't part of the name.
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(
+            in: .whitespacesAndNewlines)
+        let name =
+            text.range(of: " (", options: .backwards).map { String(text[..<$0.lowerBound]) } ?? text
+        return name.isEmpty ? nil : name
+    }
+
+    static let settingsFile = FileManager.default.homeDirectoryForCurrentUser.appending(
+        path: ".t3/userdata/settings.json")
+
+    static func providerInstances() -> [String: ProviderInstance] {
+        (try? Data(contentsOf: settingsFile)).map(T3Providers.instances(fromSettings:)) ?? [:]
+    }
+
+    /// Open threads by project, and how many T3 Code has settled.
+    static func snapshot() -> (sessions: [AgentSession], settled: Int) {
+        let environment = environmentName()
+        var sessions: [AgentSession] = []
+        var settled = 0
+        for project in projects() {
+            guard let data = run(["thread", "list", "--json", "--project", project.root]),
                 let listed = try? T3Threads.decode(data)
-            else { return [] }
+            else { continue }
             // The list can't tell a thread waiting on an approval from one at work.
             let threads = listed.map { thread -> T3Thread in
                 guard T3Threads.mayBeWaiting(thread),
@@ -38,8 +60,13 @@ enum T3CLI {
                 thread.pendingRequestCount = T3Threads.pendingRequests(fromShow: shown)
                 return thread
             }
-            return T3Threads.sessions(threads, cwd: root, now: Date(), staleAfter: staleAfter)
+            settled += T3Threads.settledCount(threads)
+            sessions += T3Threads.sessions(
+                threads, cwd: project.root, project: project.title,
+                icon: ProjectIcon.find(inProject: project.root), environment: environment,
+                now: Date())
         }
+        return (sessions, settled)
     }
 
     static func conversation(threadID: String) -> [TranscriptMessage] {
@@ -104,8 +131,12 @@ enum T3CLI {
         return process.terminationStatus == 0 ? data : nil
     }
 
-    /// Workspace folders of the projects T3 Code lists, read-only.
     static func projectRoots() -> [String] {
+        projects().map(\.root)
+    }
+
+    /// Projects T3 Code lists, read-only: `t3` has no command for them.
+    static func projects() -> [(title: String, root: String)] {
         var db: OpaquePointer?
         guard sqlite3_open_v2(database.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
             sqlite3_close(db)
@@ -114,7 +145,7 @@ enum T3CLI {
         }
         defer { sqlite3_close(db) }
         let sql =
-            "SELECT workspace_root FROM projection_projects WHERE deleted_at IS NULL AND archived_at IS NULL"
+            "SELECT title, workspace_root FROM projection_projects WHERE deleted_at IS NULL AND archived_at IS NULL"
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
             // T3 changed its schema: `t3` has no `project list`, so threads vanish until updated.
@@ -122,11 +153,15 @@ enum T3CLI {
             return []
         }
         defer { sqlite3_finalize(statement) }
-        var roots: [String] = []
+        var projects: [(title: String, root: String)] = []
         while sqlite3_step(statement) == SQLITE_ROW {
-            if let text = sqlite3_column_text(statement, 0) { roots.append(String(cString: text)) }
+            if let title = sqlite3_column_text(statement, 0),
+                let root = sqlite3_column_text(statement, 1)
+            {
+                projects.append((String(cString: title), String(cString: root)))
+            }
         }
-        return roots
+        return projects
     }
 }
 
@@ -231,11 +266,14 @@ final class T3Monitor {
         loadConversation()
         guard !polling, Date() >= nextPoll else { return }
         polling = true
-        let staleAfter = TimeInterval(model.settings.staleAgentMinutes * 60)
         Task {
-            let sessions = await Task.detached(priority: .utility) {
-                T3CLI.sessions(staleAfter: staleAfter)
+            let (sessions, settled) = await Task.detached(priority: .utility) {
+                T3CLI.snapshot()
             }.value
+            model.t3SettledCount = settled
+            let instances = await Task.detached(priority: .utility) { T3CLI.providerInstances() }
+                .value
+            if model.providerInstances != instances { model.providerInstances = instances }
             polling = false
             // Each poll spawns the CLI: slow down when nothing is happening and nobody looks.
             let busy = model.agentsOpen || sessions.contains { $0.activity != .idle }

@@ -1,7 +1,7 @@
 import Foundation
 import GamutCore
 
-/// Totals up Claude Code transcripts for the Boss tab and visible session costs.
+/// Totals up Claude Code transcripts for the costs shown on session rows.
 @MainActor
 final class BossMonitor {
     private let model: NotchModel
@@ -22,7 +22,7 @@ final class BossMonitor {
             model.tab == .sessions && model.selectedSessionID == nil
             && !model.newSessionOpen
             && model.sessions.contains { $0.kind == .code && $0.provider == .claude }
-        guard model.agentsOpen, !model.settings.privacyMode, model.tab == .boss || showsSessions
+        guard model.agentsOpen, !model.settings.privacyMode, showsSessions
         else {
             timer?.invalidate()
             timer = nil

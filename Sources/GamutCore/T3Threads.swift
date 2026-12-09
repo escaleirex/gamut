@@ -12,6 +12,9 @@ public struct T3Thread: Decodable, Equatable, Sendable {
     public let settled: Bool?
     /// Approvals and questions the thread waits on. Only `t3 thread show` reports it.
     public var pendingRequestCount: Int?
+    /// The account the thread runs on and its model, as `t3 thread list` reports them.
+    public let providerInstanceId: String?
+    public let model: String?
 }
 
 /// Turns T3 Code's thread list into agent sessions.
@@ -98,25 +101,32 @@ public enum T3Threads {
         return (provider, model)
     }
 
-    /// Working threads, plus idle ones touched within `staleAfter` that T3 Code hasn't settled.
+    /// Every thread T3 Code hasn't settled, plus any that still works. Settling is T3's own
+    /// way of saying "done with this", so Gamut follows it instead of guessing from the age.
     public static func sessions(
-        _ threads: [T3Thread], cwd: String?, now: Date, staleAfter: TimeInterval
+        _ threads: [T3Thread], cwd: String?, project: String? = nil, icon: URL? = nil,
+        environment: String? = nil, now: Date
     ) -> [AgentSession] {
         threads.compactMap { thread in
             let activity = activity(for: thread)
+            guard activity != .idle || thread.settled != true else { return nil }
             let updated = thread.updatedAt.flatMap(date) ?? now
-            guard
-                activity != .idle
-                    || (thread.settled != true && now.timeIntervalSince(updated) < staleAfter)
-            else {
-                return nil
-            }
             var session = AgentSession(
                 id: "\(idPrefix)\(thread.threadId)", title: thread.title, cwd: cwd, provider: .t3,
                 activity: activity, startedAt: updated, updatedAt: updated)
             session.link = thread.link.flatMap(URL.init(string:))
+            session.project = project
+            session.projectIcon = icon
+            session.providerInstance = thread.providerInstanceId
+            session.model = thread.model.map(T3Providers.modelName)
+            session.environment = environment
             return session
         }
+    }
+
+    /// Threads T3 Code shows under "Settled", which Gamut only counts.
+    public static func settledCount(_ threads: [T3Thread]) -> Int {
+        threads.filter { activity(for: $0) == .idle && $0.settled == true }.count
     }
 
     private static func date(_ text: String) -> Date? {

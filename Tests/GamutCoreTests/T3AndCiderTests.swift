@@ -21,7 +21,7 @@ import Testing
     private func thread(_ status: String, pending: Int? = nil) -> T3Thread {
         T3Thread(
             threadId: "t", title: "T", status: status, link: nil, updatedAt: nil, settled: nil,
-            pendingRequestCount: pending)
+            pendingRequestCount: pending, providerInstanceId: nil, model: nil)
     }
 
     @Test func mapsStatusesToActivity() {
@@ -60,19 +60,43 @@ import Testing
         #expect(T3Threads.modelSelection(fromShow: Data(#"{"thread":{}}"#.utf8)) == nil)
     }
 
-    @Test func listsWorkingAndRecentThreadsOnly() throws {
+    @Test func listsEveryUnsettledThread() throws {
         let threads = try decode(
             """
             [{"threadId":"w","title":"Working","status":"running","updatedAt":"2026-12-08T10:00:00Z"},
              {"threadId":"r","title":"Recent","status":"idle","updatedAt":"2026-12-08T14:30:00Z","link":"https://app.t3.codes/threads/r"},
              {"threadId":"o","title":"Old","status":"completed","updatedAt":"2026-12-08T09:00:00Z"}]
             """)
-        let sessions = T3Threads.sessions(threads, cwd: "/p/app", now: now, staleAfter: 3600)
-        #expect(sessions.map(\.id) == ["t3:w", "t3:r"])
+        let sessions = T3Threads.sessions(
+            threads, cwd: "/p/app", project: "App", environment: "Mac", now: now)
+        // T3 Code settles threads; Gamut doesn't guess "done" from how old they are.
+        #expect(sessions.map(\.id) == ["t3:w", "t3:r", "t3:o"])
+        #expect(sessions[0].project == "App" && sessions[0].environment == "Mac")
         #expect(sessions.allSatisfy { $0.provider == .t3 && $0.kind == .code })
         #expect(sessions[1].projectName == "Recent")
         #expect(sessions[1].link?.absoluteString == "https://app.t3.codes/threads/r")
         #expect(sessions[0].link == nil)
+    }
+
+    @Test func sessionsCarryTheirModelAndAccount() throws {
+        let threads = try decode(
+            #"[{"threadId":"a","title":"A","status":"running","providerInstanceId":"claude_work","model":"claude-sonnet-5-5"}]"#
+        )
+        let session = try #require(T3Threads.sessions(threads, cwd: nil, now: now).first)
+
+        #expect(session.model == "Sonnet 5.5")
+        #expect(session.providerInstance == "claude_work")
+    }
+
+    @Test func countsSettledThreads() throws {
+        let threads = try decode(
+            """
+            [{"threadId":"a","title":"A","status":"completed","settled":true},
+             {"threadId":"b","title":"B","status":"completed","settled":true},
+             {"threadId":"c","title":"C","status":"running","settled":true},
+             {"threadId":"d","title":"D","status":"idle","settled":false}]
+            """)
+        #expect(T3Threads.settledCount(threads) == 2)
     }
 
     @Test func settledThreadsLeaveTheList() throws {
@@ -82,7 +106,7 @@ import Testing
              {"threadId":"o","title":"Open","status":"idle","settled":false,"updatedAt":"2026-12-08T14:59:00Z"},
              {"threadId":"w","title":"Working","status":"running","settled":true}]
             """)
-        let sessions = T3Threads.sessions(threads, cwd: nil, now: now, staleAfter: 3600)
+        let sessions = T3Threads.sessions(threads, cwd: nil, now: now)
         // A thread that still works stays listed whatever T3 says about it.
         #expect(sessions.map(\.id) == ["t3:o", "t3:w"])
     }
@@ -106,7 +130,7 @@ import Testing
     @Test func repliesToBusyT3ThreadsButNotToOtherAgents() throws {
         let threads = try decode(#"[{"threadId":"a","title":"x","status":"running"}]"#)
         let session = try #require(
-            T3Threads.sessions(threads, cwd: nil, now: now, staleAfter: 60).first)
+            T3Threads.sessions(threads, cwd: nil, now: now).first)
         #expect(session.activity.isWorking)
         #expect(AgentReply.canReply(to: session))
         #expect(T3Threads.threadID(of: session) == "a")

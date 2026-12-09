@@ -49,11 +49,8 @@ struct AgentsPanelView: View {
                 case .office:
                     OfficeView(model: model)
                         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                case .boss:
-                    BossView(
-                        report: model.bossReport,
-                        dailyBudget: UsageBudget(model.settings.dailySpendLimit),
-                        windowBudget: UsageBudget(model.settings.windowSpendLimit))
+                case .usage:
+                    UsageView(accounts: model.usageAccounts, instances: model.providerInstances)
                 }
             }
             .padding(.horizontal, 16)
@@ -74,7 +71,7 @@ private struct TabSwitcher: View {
                 .sessions, title: count > 0 ? "Sessions \(count)" : "Sessions",
                 symbol: "list.bullet")
             item(.office, title: "Office", symbol: "building.2")
-            item(.boss, title: "Boss", symbol: "briefcase")
+            item(.usage, title: "Usage", symbol: "gauge.with.dots.needle.50percent")
         }
         .padding(3)
         .background(Capsule().fill(.white.opacity(0.08)))
@@ -205,13 +202,66 @@ struct SessionsListView: View {
 
     private var sections: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(AgentProvider.allCases, id: \.self) { provider in
+            ForEach(SessionGroups.sectionProviders, id: \.self) { provider in
                 section(
                     provider.name, symbol: "terminal",
                     sessions: groups.code(for: provider))
             }
+            ForEach(groups.t3Projects) { project in
+                projectSection(project)
+            }
             section("Chats", symbol: "bubble.left.and.bubble.right", sessions: groups.chats)
-            section("AFK", symbol: "moon.zzz", sessions: groups.afk)
+            section("AFK", symbol: "moon.zzz", sessions: groups.listAFK)
+            if model.settings.showT3 && model.t3SettledCount > 0 {
+                HStack {
+                    Text("Settled")
+                    Spacer()
+                    Text("\(model.t3SettledCount)").monospacedDigit()
+                }
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.35))
+                .padding(.horizontal, 4)
+                .help("Threads T3 Code has settled")
+            }
+        }
+    }
+
+    /// A T3 Code project, folded open or shut like in its sidebar.
+    @ViewBuilder
+    private func projectSection(_ project: SessionGroups.ProjectGroup) -> some View {
+        let collapsed = model.collapsedProjects.contains(project.name)
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                withAnimation(.snappy) {
+                    if collapsed {
+                        model.collapsedProjects.remove(project.name)
+                    } else {
+                        model.collapsedProjects.insert(project.name)
+                    }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    ProjectBadge(name: project.name, icon: project.icon, size: 18)
+                    Text(project.name)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.85))
+                    Text("\(project.sessions.count)")
+                        .font(.system(size: 10, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.35))
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.4))
+                        .rotationEffect(.degrees(collapsed ? -90 : 0))
+                }
+                .padding(.horizontal, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(project.name), \(collapsed ? "collapsed" : "expanded")")
+            if !collapsed {
+                ForEach(project.sessions) { row(for: $0) }
+            }
         }
     }
 
@@ -224,31 +274,34 @@ struct SessionsListView: View {
                     .textCase(.uppercase)
                     .foregroundStyle(.white.opacity(0.4))
                     .padding(.leading, 4)
-                ForEach(sessions) { session in
-                    SessionRow(
-                        session: session, style: model.settings.characters,
-                        hovering: model.hoveredSessionID == session.id,
-                        keyboardSelected: model.keyboardSessionID == session.id,
-                        cost: session.kind == .code && session.provider == .claude
-                            ? model.bossReport?.sessionCosts[session.id] : nil,
-                        hover: { inside in
-                            if inside {
-                                model.hoveredSessionID = session.id
-                            } else if model.hoveredSessionID == session.id {
-                                model.hoveredSessionID = nil
-                            }
-                        },
-                        open: { model.open(session) },
-                        replyChat: { model.openChatReply(session) },
-                        openTerminal: {
-                            if let tab = session.terminalTab { model.onOpenTerminal(tab) }
-                        },
-                        dismiss: { withAnimation(.snappy) { model.dismiss(session) } }
-                    )
-                    .id(session.id)
-                }
+                ForEach(sessions) { row(for: $0) }
             }
         }
+    }
+
+    private func row(for session: AgentSession) -> some View {
+        SessionRow(
+            session: session, style: model.settings.characters,
+            hovering: model.hoveredSessionID == session.id,
+            keyboardSelected: model.keyboardSessionID == session.id,
+            cost: session.kind == .code && session.provider == .claude
+                ? model.bossReport?.sessionCosts[session.id] : nil,
+            instances: model.providerInstances,
+            hover: { inside in
+                if inside {
+                    model.hoveredSessionID = session.id
+                } else if model.hoveredSessionID == session.id {
+                    model.hoveredSessionID = nil
+                }
+            },
+            open: { model.open(session) },
+            replyChat: { model.openChatReply(session) },
+            openTerminal: {
+                if let tab = session.terminalTab { model.onOpenTerminal(tab) }
+            },
+            dismiss: { withAnimation(.snappy) { model.dismiss(session) } }
+        )
+        .id(session.id)
     }
 
     private var emptyStateHint: String {
@@ -300,6 +353,7 @@ private struct SessionRow: View {
     let hovering: Bool
     let keyboardSelected: Bool
     let cost: Double?
+    var instances: [String: ProviderInstance] = [:]
     let hover: (Bool) -> Void
     let open: () -> Void
     let replyChat: () -> Void
@@ -307,6 +361,34 @@ private struct SessionRow: View {
     let dismiss: () -> Void
 
     private var isWaiting: Bool { session.activity == .waitingForUser }
+
+    /// The model with its provider's mark, in the color the user gave that account.
+    private func modelTag(_ model: String) -> some View {
+        let instance = session.providerInstance.map {
+            T3Providers.instance($0, in: instances)
+        }
+        return HStack(spacing: 4) {
+            ProviderMark(
+                driver: instance?.driver ?? "claudeAgent", tint: instance?.tint, size: 10)
+            Text(model)
+            // Only worth the room when the user named the account.
+            if let name = instance?.displayName { Text("· \(name)") }
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(.white.opacity(0.45))
+    }
+
+    /// A T3 Code thread at rest says how long ago it was active, like T3's own sidebar.
+    private var statusText: String {
+        session.provider == .t3 && session.activity == .idle
+            ? RelativeAge.short(since: session.updatedAt) : session.statusText
+    }
+
+    /// T3 Code files a session under its project, so the row names the computer instead.
+    private var place: String? {
+        if session.provider == .t3 { return session.environment }
+        return session.kind == .chat ? "Claude app" : session.cwd.map(abbreviated)
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -320,10 +402,10 @@ private struct SessionRow: View {
                     .foregroundStyle(.white)
                 HStack(spacing: 6) {
                     StatusDot(activity: session.activity)
-                    Text(session.statusText)
+                    Text(statusText)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(isWaiting ? Color(hex: 0xF5B544) : .white.opacity(0.6))
-                    if session.provider != .claude {
+                    if session.provider != .claude && session.provider != .t3 {
                         Text(session.provider.name)
                             .font(.system(size: 11))
                             .foregroundStyle(.white.opacity(0.4))
@@ -346,13 +428,18 @@ private struct SessionRow: View {
                     .foregroundStyle(.white.opacity(0.55))
                     .help("Today's estimated API cost")
             }
-            if let place = session.kind == .chat ? "Claude app" : session.cwd.map(abbreviated) {
-                Text(place)
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.35))
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                    .frame(maxWidth: 200, alignment: .trailing)
+            if place != nil || session.model != nil {
+                VStack(alignment: .trailing, spacing: 3) {
+                    if let place {
+                        Text(place)
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.35))
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                    }
+                    if let model = session.model { modelTag(model) }
+                }
+                .frame(maxWidth: 220, alignment: .trailing)
             }
             if hovering {
                 if session.kind == .chat {

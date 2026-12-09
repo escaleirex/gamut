@@ -1,3 +1,5 @@
+import Foundation
+
 /// Sessions split the way the office is laid out: desks, meeting room and lounge.
 public struct SessionGroups: Equatable, Sendable {
     /// Claude Code sessions that are working or waiting for the user.
@@ -7,6 +9,18 @@ public struct SessionGroups: Equatable, Sendable {
     /// Sessions with nothing going on, Claude Code or chat.
     public var afk: [AgentSession] = []
 
+    /// A project's sessions, the way T3 Code's sidebar files them.
+    public struct ProjectGroup: Equatable, Sendable, Identifiable {
+        public let name: String
+        public var sessions: [AgentSession]
+        public var icon: URL? { sessions.lazy.compactMap(\.projectIcon).first }
+        public var id: String { name }
+    }
+
+    /// T3 Code sessions by project, the most recently active project first. The office still
+    /// seats them at desks through `code` and `afk`; the list shows them here instead.
+    public private(set) var t3Projects: [ProjectGroup] = []
+
     public init(_ sessions: [AgentSession]) {
         for session in sessions {
             switch (session.kind, session.activity) {
@@ -15,7 +29,20 @@ public struct SessionGroups: Equatable, Sendable {
             case (.code, _): code.append(session)
             }
         }
+        let t3 = sessions.filter { $0.provider == .t3 }.sorted { $0.updatedAt > $1.updatedAt }
+        t3Projects = Dictionary(grouping: t3) { $0.project ?? "No project" }
+            .map { ProjectGroup(name: $0.key, sessions: $0.value) }
+            .sorted {
+                ($0.sessions.first?.updatedAt ?? .distantPast)
+                    > ($1.sessions.first?.updatedAt ?? .distantPast)
+            }
     }
+
+    /// Providers that get a section of their own; T3 Code has its project groups instead.
+    public static let sectionProviders = AgentProvider.allCases.filter { $0 != .t3 }
+
+    /// Sessions with nothing going on, as the list shows them.
+    public var listAFK: [AgentSession] { afk.filter { $0.provider != .t3 } }
 
     public var isEmpty: Bool { code.isEmpty && chats.isEmpty && afk.isEmpty }
 
@@ -23,7 +50,10 @@ public struct SessionGroups: Equatable, Sendable {
         code.filter { $0.provider == provider }
     }
 
-    public var listOrder: [AgentSession] {
-        AgentProvider.allCases.flatMap(code(for:)) + chats + afk
+    /// Top to bottom as the list draws them; `collapsed` projects hide their rows.
+    public func listOrder(collapsed: Set<String> = []) -> [AgentSession] {
+        Self.sectionProviders.flatMap(code(for:))
+            + t3Projects.filter { !collapsed.contains($0.name) }.flatMap(\.sessions)
+            + chats + listAFK
     }
 }

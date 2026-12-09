@@ -16,7 +16,7 @@ enum PreviewRenderer {
         var agentsOpen = false
         var conversation = false
         var hour = 14
-        var boss = false
+        var usage = false
         var newSession = false
         /// Activities the sessions had a moment ago, to trigger the done checkmark.
         var before: [AgentSession]?
@@ -47,7 +47,7 @@ enum PreviewRenderer {
                 sessions: [
                     agent("w", "weather-app", .thinking), agent("m", "ml-pipeline", .thinking),
                     agent("d", "docs-site", .idle),
-                ]),
+                ], usage: true),
             Scene(name: "attention", sessions: [agent("b", "billing-api", .waitingForUser)]),
             Scene(
                 name: "compact-attention", sessions: [agent("b", "billing-api", .waitingForUser)],
@@ -57,14 +57,15 @@ enum PreviewRenderer {
                 name: "done", sessions: [agent("w", "weather-app", .idle)],
                 before: [agent("w", "weather-app", .thinking)]),
             Scene(name: "agents-sessions", sessions: listSessions, agentsOpen: true),
+            Scene(name: "agents-t3-projects", sessions: t3Sessions, agentsOpen: true),
             Scene(
                 name: "agents-conversation", sessions: listSessions, agentsOpen: true,
                 conversation: true),
             Scene(name: "agents-office", tab: .office, sessions: officeSessions, agentsOpen: true),
             Scene(name: "agents-new-session", agentsOpen: true, newSession: true),
             Scene(
-                name: "agents-boss", tab: .boss, sessions: listSessions, agentsOpen: true,
-                boss: true),
+                name: "agents-usage", tab: .usage, sessions: listSessions, agentsOpen: true,
+                usage: true),
             Scene(
                 name: "agents-office-night", tab: .office, sessions: officeSessions,
                 agentsOpen: true, hour: 23),
@@ -101,7 +102,13 @@ enum PreviewRenderer {
                 model.selectedSessionID = "a"
                 model.transcript = sampleTranscript
             }
-            if scene.boss { model.bossReport = sampleReport }
+            model.providerInstances = [
+                "claudeAgent": ProviderInstance(id: "claudeAgent", driver: "claudeAgent"),
+                "claude_work": ProviderInstance(
+                    id: "claude_work", driver: "claudeAgent", displayName: "Work",
+                    accentColor: "#3b82f6"),
+            ]
+            if scene.usage { model.subscriptionUsage = sampleUsage }
             if scene.newSession {
                 model.newSessionOpen = true
                 model.availableAgents = NewSession.Agent.allCases
@@ -175,6 +182,41 @@ enum PreviewRenderer {
             updatedAt: now.addingTimeInterval(-minutesAgo * 20))
     }
 
+    /// T3 Code threads from two computers, filed under their projects.
+    private static var t3Sessions: [AgentSession] {
+        func thread(
+            _ id: String, _ title: String, project: String, environment: String,
+            instance: String = "claudeAgent", model: String = "Sonnet 5.5",
+            _ activity: AgentActivity, minutesAgo: Double
+        ) -> AgentSession {
+            let updated = Date().addingTimeInterval(-minutesAgo * 60)
+            var session = AgentSession(
+                id: "t3:\(id)", title: title, cwd: "~/code/\(project)", provider: .t3,
+                activity: activity, startedAt: updated, updatedAt: updated)
+            session.project = project
+            session.environment = environment
+            session.providerInstance = instance
+            session.model = model
+            return session
+        }
+        return [
+            thread(
+                "a", "Codemagic: configurar build iOS", project: "Hopper",
+                environment: "Daniel's MacBook Air", .thinking, minutesAgo: 0),
+            thread(
+                "b", "Dynamic Island para Mac", project: "No project",
+                environment: "Daniel's MacBook Air", .usingTool("Bash"), minutesAgo: 1),
+            thread(
+                "c", "Construct Page Builder", project: "construct_saas",
+                environment: "PT-DESCALEIRA", instance: "claude_work", model: "Opus 5", .thinking,
+                minutesAgo: 2),
+            thread(
+                "d", "Lote 21 Delivery Archive", project: "construct_saas",
+                environment: "PT-DESCALEIRA", instance: "codex", model: "GPT-5.1 Codex", .idle,
+                minutesAgo: 1440),
+        ]
+    }
+
     private static var askingAgent: AgentSession {
         var session = agent("b", "billing-api", .waitingForUser)
         session.permission = PermissionPrompt(tool: "Bash", detail: "rm -rf .build && swift test")
@@ -228,30 +270,30 @@ enum PreviewRenderer {
         agent("g", "Recipes", .idle, kind: .chat),
     ]
 
-    private static var sampleReport: BossReport {
+    private static var sampleUsage: [AccountUsage] {
         let now = Date()
-        let hour = Calendar.current.dateInterval(of: .hour, for: now)?.start ?? now
-        return BossReport(
-            todayCost: 18.42, todayTokens: 21_400_000, activeTime: 5 * 3600 + 38 * 60,
-            projects: [
-                .init(
-                    name: "weather-app", cost: 9.85, tokens: 11_200_000,
-                    activeTime: 10_200,
-                    sessions: 2, lastPrompt: "Add a 7-day forecast screen"),
-                .init(
-                    name: "billing-api", cost: 5.10, tokens: 6_300_000,
-                    activeTime: 6_120,
-                    sessions: 1, lastPrompt: "Retry failed webhooks with backoff"),
-                .init(
-                    name: "landing-page", cost: 2.31, tokens: 2_900_000, activeTime: 2_880,
-                    sessions: 1, lastPrompt: "Make the hero section responsive"),
-                .init(
-                    name: "dotfiles", cost: 1.16, tokens: 1_000_000, activeTime: 1_080,
-                    sessions: 1, lastPrompt: "Clean up zsh aliases"),
-            ],
-            window: .init(
-                start: hour.addingTimeInterval(-3600), end: hour.addingTimeInterval(4 * 3600),
-                cost: 6.70, tokens: 7_800_000))
+        return [
+            AccountUsage(
+                id: "claudeAgent",
+                windows: [
+                    UsageWindow(
+                        key: "five_hour", utilization: 0.29, resetsAt: now.addingTimeInterval(8_040)
+                    ),
+                    UsageWindow(
+                        key: "seven_day", utilization: 0.74,
+                        resetsAt: now.addingTimeInterval(2 * 86_400 + 5_400)),
+                ], asOf: now.addingTimeInterval(-120)),
+            AccountUsage(
+                id: "claude_work",
+                windows: [
+                    UsageWindow(
+                        key: "five_hour", utilization: 0.92, resetsAt: now.addingTimeInterval(1_500)
+                    ),
+                    UsageWindow(
+                        key: "seven_day", utilization: 0.41,
+                        resetsAt: now.addingTimeInterval(4 * 86_400)),
+                ], asOf: now.addingTimeInterval(-300)),
+        ]
     }
 
     private static let sampleTranscript: [TranscriptMessage] = [

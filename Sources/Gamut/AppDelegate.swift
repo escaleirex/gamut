@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var agents: AgentMonitor?
     private var chats: ClaudeChatMonitor?
     private var t3: T3Monitor?
+    private var usage: SubscriptionUsageMonitor?
     private var transcripts: TranscriptMonitor?
     private var boss: BossMonitor?
     private var launcher: SessionLauncher?
@@ -120,6 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         t3.start()
         let transcripts = TranscriptMonitor(model: model)
         let boss = BossMonitor(model: model)
+        let usage = SubscriptionUsageMonitor(model: model)
         model.onTranscriptHook = { [weak transcripts, weak boss] id in
             transcripts?.receivedHook(for: id)
             boss?.update()
@@ -169,11 +171,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.updatePointerTracking(for: mode, at: NSEvent.mouseLocation)
         }
         // Panel-only monitors sleep while it is closed instead of ticking to check.
-        model.onPanelChange = { [weak chats, weak transcripts, weak boss, weak t3] in
+        model.onPanelChange = { [weak chats, weak transcripts, weak boss, weak t3, weak usage] in
             chats?.tick()
             t3?.update()
             transcripts?.update()
             boss?.update()
+            usage?.update()
         }
 
         self.panel = panel
@@ -185,6 +188,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.t3 = t3
         self.transcripts = transcripts
         self.boss = boss
+        self.usage = usage
+        usage.update()
         self.launcher = launcher
         self.replies = replies
         self.shortcuts = shortcuts

@@ -21,7 +21,7 @@ enum PreviewSnapshots {
 
     private static let names = [
         "AppIcon", "compact-pill", "expanded-waiting", "permission", "agents-office-night",
-        "agents-boss",
+        "agents-usage",
     ]
     private static let tolerance = 0.018
 

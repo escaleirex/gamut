@@ -7,7 +7,7 @@ import SwiftUI
 enum AgentsTab: Hashable {
     case sessions
     case office
-    case boss
+    case usage
 }
 
 /// Single source of truth for everything the notch shows.
@@ -60,6 +60,12 @@ final class NotchModel {
     var codeSessions: [AgentSession] = [] { didSet { refreshSessions() } }
     var chatSessions: [AgentSession] = [] { didSet { refreshSessions() } }
     var t3Sessions: [AgentSession] = [] { didSet { refreshSessions() } }
+    /// Threads T3 Code has settled; the list only says how many.
+    var t3SettledCount = 0
+    /// The accounts T3 Code knows, with the names and colors the user gave them.
+    var providerInstances: [String: ProviderInstance] = [:]
+    /// Project groups folded shut in the sessions list.
+    var collapsedProjects: Set<String> = []
     /// What the panel shows: chats first, without the ones the user removed.
     private(set) var sessions: [AgentSession] = []
     var waitingCount: Int {
@@ -130,6 +136,26 @@ final class NotchModel {
     }
     /// Today's work and spend, filled in while the boss tab is open.
     var bossReport: BossReport?
+    /// Subscription limits as T3 Code last logged them, filled in while the usage tab is open.
+    var subscriptionUsage: [AccountUsage] = []
+    /// Every Claude account T3 Code knows, with its last report or none yet.
+    var usageAccounts: [AccountUsage] {
+        let seen = Set(subscriptionUsage.map(\.id))
+        let silent = providerInstances.values
+            .filter { $0.driver == "claudeAgent" && !seen.contains($0.id) }
+            .sorted { $0.id < $1.id }
+            .map { AccountUsage(id: $0.id, windows: [], asOf: .distantPast) }
+        return subscriptionUsage + silent
+    }
+    /// The 5-hour window the resting island rings, with the account it belongs to.
+    var statusRing: (instance: ProviderInstance, window: UsageWindow)? {
+        let pick =
+            subscriptionUsage.first { $0.id == settings.statusAccount }
+            ?? subscriptionUsage.first { $0.id == "claudeAgent" } ?? subscriptionUsage.first
+        guard let pick, let window = pick.windows.first(where: { $0.key == "five_hour" })
+        else { return nil }
+        return (T3Providers.instance(pick.id, in: providerInstances), window)
+    }
     var installedHooks: Set<AgentProvider> = []
 
     private(set) var mode: NotchMode = .hidden
@@ -342,7 +368,7 @@ final class NotchModel {
         guard agentsOpen, tab == .sessions, selectedSessionID == nil, !newSessionOpen else {
             return false
         }
-        let order = SessionGroups(sessions).listOrder
+        let order = SessionGroups(sessions).listOrder(collapsed: collapsedProjects)
         if let id = key.move(in: order.map(\.id), from: keyboardSessionID) {
             keyboardSessionID = id
             return true

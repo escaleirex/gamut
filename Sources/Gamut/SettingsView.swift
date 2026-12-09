@@ -56,6 +56,14 @@ struct SettingsView: View {
                     Text("Looks up the playing track's title and artist on lrclib.net.")
                 }
                 Toggle("Keep agent counts on the island", isOn: $model.settings.alwaysShowStatus)
+                Picker("Account in the island's ring", selection: $model.settings.statusAccount) {
+                    Text("Automatic").tag("")
+                    ForEach(
+                        model.providerInstances.values.filter { $0.driver == "claudeAgent" }
+                            .sorted { $0.id < $1.id }, id: \.id
+                    ) { Text($0.name).tag($0.id) }
+                }
+                .disabled(!model.settings.alwaysShowStatus)
                 Toggle(
                     "Open the agents panel when hovering the island",
                     isOn: $model.settings.openAgentsOnHover)
@@ -120,23 +128,6 @@ struct SettingsView: View {
                         Text(minutes < 60 ? "\(minutes) minutes" : "\(minutes / 60) h").tag(minutes)
                     }
                 }
-            }
-            Section("Usage Estimates") {
-                TextField(
-                    "Daily warning (USD)",
-                    value: Binding(
-                        get: { model.settings.dailySpendLimit },
-                        set: { model.settings.dailySpendLimit = UsageBudget($0).limit }),
-                    format: .number.precision(.fractionLength(0...2)))
-                TextField(
-                    "Five-hour warning (USD)",
-                    value: Binding(
-                        get: { model.settings.windowSpendLimit },
-                        set: { model.settings.windowSpendLimit = UsageBudget($0).limit }),
-                    format: .number.precision(.fractionLength(0...2)))
-                Text("Based on estimated Claude Code API costs. Set a warning to 0 to turn it off.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
             Section("Agent Hooks") {
                 Toggle(isOn: $model.settings.showT3) {

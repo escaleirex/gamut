@@ -34,8 +34,6 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var alertWhenNeeded = true
     /// The delay before a looked-at request pulses once more, or zero to disable reminders.
     public var waitReminderSeconds = 30
-    public var dailySpendLimit = 0.0
-    public var windowSpendLimit = 0.0
     /// Flash a checkmark when a task finishes.
     public var flashWhenDone = true
     /// Let Claude Code permission requests be allowed or denied from the island.
@@ -46,6 +44,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var showT3 = true
     /// Keep the agent counts on the notch ears when nothing else is going on.
     public var alwaysShowStatus = true
+    /// The account whose 5-hour limit the resting island rings; empty picks one on its own.
+    public var statusAccount = ""
     /// Open the agents panel after hovering the island for a moment, not only with ⌘⌘.
     public var openAgentsOnHover = true
     /// Cider's external-app token (Cider → Settings → Connectivity). Empty turns Cider off.
@@ -93,12 +93,6 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         waitReminderSeconds =
             try container.decodeIfPresent(Int.self, forKey: .waitReminderSeconds)
             ?? defaults.waitReminderSeconds
-        dailySpendLimit =
-            try container.decodeIfPresent(Double.self, forKey: .dailySpendLimit)
-            ?? defaults.dailySpendLimit
-        windowSpendLimit =
-            try container.decodeIfPresent(Double.self, forKey: .windowSpendLimit)
-            ?? defaults.windowSpendLimit
         flashWhenDone =
             try container.decodeIfPresent(Bool.self, forKey: .flashWhenDone)
             ?? defaults.flashWhenDone
@@ -108,6 +102,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         showLyrics =
             try container.decodeIfPresent(Bool.self, forKey: .showLyrics) ?? defaults.showLyrics
         showT3 = try container.decodeIfPresent(Bool.self, forKey: .showT3) ?? defaults.showT3
+        statusAccount =
+            try container.decodeIfPresent(String.self, forKey: .statusAccount)
+            ?? defaults.statusAccount
         alwaysShowStatus =
             try container.decodeIfPresent(Bool.self, forKey: .alwaysShowStatus)
             ?? defaults.alwaysShowStatus

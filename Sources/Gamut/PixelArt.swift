@@ -170,6 +170,15 @@ struct AgentAvatar: View {
     var style: GamutSettings.CharacterStyle = .clawd
 
     var body: some View {
+        // A T3 Code thread is told apart by its project, not by a mascot.
+        if session.provider == .t3 {
+            ProjectBadge(name: session.project, icon: session.projectIcon)
+        } else {
+            face
+        }
+    }
+
+    private var face: some View {
         Canvas { context, size in
             let pixel = size.width / 11
             let canvas = PixelCanvas(
@@ -207,5 +216,49 @@ struct AgentAvatar: View {
 extension ClawdLook {
     static func accessoryIndex(_ session: AgentSession) -> Int {
         Int((session.appearanceSeed >> 24) % UInt64(accessories.count))
+    }
+}
+
+/// A project's own icon, as T3 Code shows it: the favicon from its folder. A project without
+/// one gets a plain folder, and threads outside any project the dashed outline T3 draws.
+struct ProjectBadge: View {
+    /// nil for threads outside any project.
+    let name: String?
+    var icon: URL?
+    var size: CGFloat = 30
+
+    private var isLoose: Bool { name == nil || name == "No project" }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+        Group {
+            if let image = icon.flatMap(Self.image) {
+                Image(nsImage: image).resizable().aspectRatio(contentMode: .fit).padding(size * 0.1)
+            } else if isLoose {
+                Color.clear.overlay {
+                    shape.strokeBorder(
+                        .white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3]))
+                }
+            } else {
+                Image(systemName: "folder.fill")
+                    .font(.system(size: size * 0.42))
+                    .foregroundStyle(.white.opacity(0.45))
+            }
+        }
+        .frame(width: size, height: size)
+        .background(
+            shape.fill(icon == nil ? .white.opacity(isLoose ? 0 : 0.08) : .white.opacity(0.06))
+        )
+        .clipShape(shape)
+    }
+
+    /// Rows redraw often; each icon file is read once.
+    @MainActor private static var cache: [URL: NSImage?] = [:]
+
+    @MainActor private static func image(_ url: URL) -> NSImage? {
+        if let cached = cache[url] { return cached }
+        let image = NSImage(contentsOf: url)
+        cache[url] = .some(image)
+        return image
     }
 }

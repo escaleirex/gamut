@@ -19,6 +19,16 @@ public struct AgentSession: Identifiable, Equatable, Sendable {
     public var terminalTab: TerminalTab?
     /// Where the agent's own app shows this session, when it has a link for it.
     public var link: URL?
+    /// The project the agent's own app files this session under, such as a T3 Code project.
+    public var project: String?
+    /// That project's icon file, when its folder has one.
+    public var projectIcon: URL?
+    /// The computer the session runs on, when the agent's app tracks several.
+    public var environment: String?
+    /// The account the session runs on, such as T3 Code's `claudeAgent` instance.
+    public var providerInstance: String?
+    /// The model in words, such as "Sonnet 5.5".
+    public var model: String?
     public var activity: AgentActivity
     /// A permission request the island can answer, while the hook still waits for it.
     public var permission: PermissionPrompt?

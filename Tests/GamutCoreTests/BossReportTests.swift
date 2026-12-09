@@ -179,10 +179,3 @@ private func date(_ text: String) -> Date {
     #expect(report.sessionCosts.values.first == report.todayCost)
     #expect(report.todayCost > 0)
 }
-
-@Test func estimatedUsageBudgetDoesNotTriggerWhenDisabled() {
-    #expect(!UsageBudget(0).reached(by: 10))
-    #expect(!UsageBudget(.infinity).reached(by: 10))
-    #expect(!UsageBudget(10).reached(by: 9.99))
-    #expect(UsageBudget(10).reached(by: 10))
-}
