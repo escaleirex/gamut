@@ -69,7 +69,7 @@ extension PreviewRenderer {
                 for item in items { model.clipboard.add(item) }
             }
         }
-        let tourSize = CGSize(width: 816, height: 470)
+        let tourSize = CGSize(width: 840, height: 470)
         try writeGIF(
             [home, playing] + sessions + files + clipboard, size: tourSize,
             to: directory.appending(path: "tour.gif"))
@@ -86,14 +86,14 @@ extension PreviewRenderer {
                 name: "", sessions: t3Sessions, agentsOpen: true, t3Chat: true, live: true),
             seconds: 0)
         try writePNG(
-            image(chat, size: CGSize(width: 816, height: 392)),
+            image(chat, size: CGSize(width: 840, height: 392)),
             to: directory.appending(path: "agents-conversation.png"))
         let usage = Step(
             scene: Scene(
                 name: "", tab: .usage, sessions: t3Sessions, agentsOpen: true, usage: true),
             seconds: 0)
         try writePNG(
-            image(usage, size: CGSize(width: 816, height: 470)),
+            image(usage, size: CGSize(width: 840, height: 470)),
             to: directory.appending(path: "agents-usage.png"))
 
         let compact = Step(
@@ -110,7 +110,7 @@ extension PreviewRenderer {
             model.nowPlaying?.sampledAt = Date()
         }
         try writeGIF(
-            [compact, expanded], size: CGSize(width: 520, height: 190),
+            [compact, expanded], size: CGSize(width: 544, height: 190),
             to: directory.appending(path: "music.gif"))
 
         // Dictation: the words show up as they are spoken, then the local model tidies them.
@@ -138,7 +138,7 @@ extension PreviewRenderer {
                     "So the thing I want to change is how the island opens when I hold the key, and the words show up while I am still talking."
             ), seconds: 2.2, fade: true)
         try writeGIF(
-            [talking, cleaning, typed], size: CGSize(width: 560, height: 170),
+            [talking, cleaning, typed], size: CGSize(width: 584, height: 170),
             to: directory.appending(path: "dictation.gif"))
 
         let waiting = t3Thread(
@@ -158,7 +158,7 @@ extension PreviewRenderer {
                 fade: true),
         ]
         try writeGIF(
-            signals, size: CGSize(width: 520, height: 70),
+            signals, size: CGSize(width: 544, height: 70),
             to: directory.appending(path: "signals.gif"))
     }
 

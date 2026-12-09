@@ -47,8 +47,10 @@ private func line(
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let now = Date()
-        let stamp = ISO8601DateFormatter().string(from: now)
-        let older = ISO8601DateFormatter().string(from: now.addingTimeInterval(-3600))
+        // T3's logs carry milliseconds, which the parser requires.
+        let format = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+        let stamp = now.formatted(format)
+        let older = now.addingTimeInterval(-3600).formatted(format)
         try [
             line(five: 0.2, week: 0.1, at: older), "{\"unrelated\":true}",
             line(five: 0.4, week: 0.1, at: stamp),

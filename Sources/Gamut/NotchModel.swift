@@ -660,11 +660,11 @@ enum NotchLayout {
 
     static func bottomRadius(for mode: NotchMode, dictationRows: Int = 0) -> CGFloat {
         switch mode {
-        case .hidden, .compact, .status, .attention, .done: 10
+        case .hidden, .compact, .status, .attention, .done: 14
         // The dictating island starts as a notch band, so it starts with a notch's corners.
-        case .dictating: dictationRows == 0 ? 10 : dictationRows < 0 ? 18 : 22
-        case .expanded, .permission: 28
-        case .agents: 32
+        case .dictating: dictationRows == 0 ? 14 : dictationRows < 0 ? 22 : 26
+        case .expanded, .permission: 34
+        case .agents: 38
         }
     }
 

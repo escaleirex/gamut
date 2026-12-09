@@ -11,23 +11,26 @@ struct NotchRootView: View {
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
             dictationRows: model.dictationRows, agentsBody: model.agentsBody)
     }
-    private var shape: UnevenRoundedRectangle {
+    /// How far the island's top corners flare out into the screen edge, like a notch's shoulders.
+    private var flare: CGFloat {
+        model.geometry.hasHardwareNotch && mode != .hidden ? NotchShape.flare : 0
+    }
+    private var shape: NotchShape {
         let radius = NotchLayout.bottomRadius(for: mode, dictationRows: model.dictationRows)
-        let top = model.geometry.hasHardwareNotch ? 0 : radius
-        return UnevenRoundedRectangle(
-            topLeadingRadius: top, bottomLeadingRadius: radius, bottomTrailingRadius: radius,
-            topTrailingRadius: top)
+        return NotchShape(
+            radius: radius, flare: flare, topRadius: model.geometry.hasHardwareNotch ? 0 : radius)
     }
 
     var body: some View {
         ZStack(alignment: .top) {
             shape.fill(.black)
             content
+                .padding(.horizontal, flare)
                 .transition(
                     model.renderingStill
                         ? .identity : .opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
         }
-        .frame(width: size.width, height: size.height)
+        .frame(width: size.width + 2 * flare, height: size.height)
         .clipShape(shape)
         .shadow(
             color: .black.opacity(
@@ -94,5 +97,55 @@ private struct PrivacyPanel: View {
         }
         .foregroundStyle(.white.opacity(0.8))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The island: a rounded body whose top corners flare outward, so it grows out of the screen
+/// edge instead of hanging from it. Without a notch the top corners are plain and round.
+struct NotchShape: Shape {
+    static let flare: CGFloat = 12
+
+    var radius: CGFloat
+    var flare: CGFloat
+    var topRadius: CGFloat = 0
+
+    var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
+        get { .init(radius, .init(flare, topRadius)) }
+        set {
+            (radius, flare, topRadius) = (
+                newValue.first, newValue.second.first, newValue.second.second
+            )
+        }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        let f = min(flare, h / 2)
+        let r = max(0, min(radius, (w - 2 * f) / 2, h - f))
+        let t = min(topRadius, r)
+        var path = Path()
+        if f > 0 {
+            path.move(to: .zero)
+            path.addArc(
+                tangent1End: CGPoint(x: f, y: 0), tangent2End: CGPoint(x: f, y: f), radius: f)
+        } else {
+            path.move(to: CGPoint(x: t, y: 0))
+            path.addArc(tangent1End: .zero, tangent2End: CGPoint(x: 0, y: t), radius: t)
+        }
+        path.addArc(
+            tangent1End: CGPoint(x: f, y: h), tangent2End: CGPoint(x: f + r, y: h), radius: r)
+        path.addArc(
+            tangent1End: CGPoint(x: w - f, y: h), tangent2End: CGPoint(x: w - f, y: h - r),
+            radius: r)
+        if f > 0 {
+            path.addArc(
+                tangent1End: CGPoint(x: w - f, y: 0), tangent2End: CGPoint(x: w, y: 0), radius: f)
+        } else {
+            path.addArc(
+                tangent1End: CGPoint(x: w, y: 0), tangent2End: CGPoint(x: w - t, y: 0), radius: t)
+        }
+        path.closeSubpath()
+        return path
     }
 }

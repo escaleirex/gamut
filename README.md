@@ -14,7 +14,7 @@
 
 [**Download for Mac**](https://github.com/escaleirex/gamut/releases/latest) · [Install](#install) · [What it does](#what-it-does)
 
-<img src="docs/gifs/tour.gif" width="816" alt="Gamut's pages: Home, Playing, Sessions, Files and Clipboard">
+<img src="docs/gifs/tour.gif" width="840" alt="Gamut's pages: Home, Playing, Sessions, Files and Clipboard">
 
 </div>
 
@@ -54,9 +54,9 @@ terminal.
 - Works next to local **Claude Code**, **Codex**, **Cursor** and **GitHub Copilot** sessions, and
   **Claude app** chats.
 
-<img src="docs/screenshots/agents-sessions.png" width="816" alt="Threads grouped by project">
+<img src="docs/screenshots/agents-sessions.png" width="840" alt="Threads grouped by project">
 
-<img src="docs/screenshots/agents-conversation.png" width="816" alt="Reading and answering a thread">
+<img src="docs/screenshots/agents-conversation.png" width="840" alt="Reading and answering a thread">
 
 > **Connecting.** Choose **Full access** on T3's approval page. With less, T3 refuses to change a
 > thread's model or reasoning and Gamut says so; the **Reconnect** button next to the message
@@ -65,11 +65,11 @@ terminal.
 The **Usage** tab keeps today's agent work at a glance: time, tokens, what it would cost at API
 prices and the current five-hour window.
 
-<img src="docs/screenshots/agents-usage.png" width="816" alt="Usage">
+<img src="docs/screenshots/agents-usage.png" width="840" alt="Usage">
 
 ### Music
 
-<img src="docs/gifs/music.gif" width="520" alt="Compact live activity that expands into the player with synced lyrics">
+<img src="docs/gifs/music.gif" width="544" alt="Compact live activity that expands into the player with synced lyrics">
 
 - Invisible when idle. While music plays, a compact live activity shows the artwork and a waveform
   tinted by the cover.
@@ -84,7 +84,7 @@ Hold <kbd>Right ⌘</kbd>, talk, let go. The island opens, shows your words as y
 local model tidies them (punctuation and capitals) and they are typed into whatever
 app has focus.
 
-<img src="docs/gifs/dictation.gif" width="560" alt="Dictating: the words appear, then are cleaned up and typed">
+<img src="docs/gifs/dictation.gif" width="584" alt="Dictating: the words appear, then are cleaned up and typed">
 
 Speech and cleanup models run on your Mac, on loopback, only while you dictate. Nothing leaves
 the machine. Pick the speech and cleanup models in **Settings → Dictation**; they are downloaded
@@ -97,7 +97,7 @@ The island only calls you when it matters. A waiting agent blinks a small warnin
 shows a checkmark for three seconds. Hover the warning to read what the agent asks and allow or
 deny it from the island.
 
-<img src="docs/gifs/signals.gif" width="520" alt="Resting counts, a waiting agent, a finished task">
+<img src="docs/gifs/signals.gif" width="544" alt="Resting counts, a waiting agent, a finished task">
 
 **Hide Agent Details** before you share your screen: alerts are suppressed and approvals go back
 to the agent.
