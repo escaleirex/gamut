@@ -152,3 +152,27 @@ import Testing
         #expect(T3MCP.readable(failure: "boom") == "boom")
     }
 }
+
+@Suite struct UpdateTests {
+    @Test func comparesVersionsNumerically() {
+        #expect(Update.isNewer("v1.10.0", than: "1.9.3"))
+        #expect(Update.isNewer("1.1.1", than: "1.1"))
+        #expect(!Update.isNewer("1.1.0", than: "1.1.0"))
+        #expect(!Update.isNewer("v1.0.9", than: "1.1.0"))
+    }
+
+    @Test func picksTheZipOfAPublishedRelease() {
+        let json = """
+            {"tag_name":"v1.2.0","draft":false,"prerelease":false,"assets":[
+              {"name":"Gamut-1.2.0.dmg","browser_download_url":"https://example.com/a.dmg"},
+              {"name":"Gamut-1.2.0.zip","browser_download_url":"https://example.com/a.zip"}]}
+            """
+        let release = Update.release(fromLatest: Data(json.utf8))
+        #expect(
+            release == .init(version: "1.2.0", download: URL(string: "https://example.com/a.zip")!))
+        #expect(
+            Update.release(fromLatest: Data(#"{"tag_name":"v1","draft":true,"assets":[]}"#.utf8))
+                == nil)
+        #expect(Update.release(fromLatest: Data("nope".utf8)) == nil)
+    }
+}

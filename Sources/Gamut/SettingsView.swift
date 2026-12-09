@@ -121,6 +121,16 @@ struct SettingsView: View {
                 Text(error).font(.caption).foregroundStyle(.red)
             }
         }
+        Section("Updates") {
+            Toggle(isOn: $model.settings.autoUpdate) {
+                Text("Update automatically")
+                Text("Installs new releases from GitHub while the island is idle, then reopens.")
+            }
+            Button("Check for updates", action: model.onCheckForUpdates)
+            if let status = model.updateStatus {
+                Text(status).font(.caption).foregroundStyle(.secondary)
+            }
+        }
         Section("Privacy") {
             Toggle(isOn: $model.settings.privacyMode) {
                 Text("Hide agent details")

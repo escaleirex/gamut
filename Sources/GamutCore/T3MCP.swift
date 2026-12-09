@@ -34,11 +34,11 @@ public enum T3MCP {
 
     // MARK: Sign-in code
 
-    /// The arguments of `t3 auth pairing create` for a short-lived code that can only read and
-    /// operate threads. T3 Code's approval page asks for it when the browser has no session.
+    /// The arguments of `t3 auth pairing create` for a short-lived code. It keeps T3's standard
+    /// scopes: a code with fewer cannot grant Full access, and the code only picks the access
+    /// level on T3 Code's approval page, while the token Gamut gets stays orchestration-only.
     public static let signInCodeArguments = [
-        "auth", "pairing", "create", "--scope", "orchestration:read", "--scope",
-        "orchestration:operate", "--ttl", "5m", "--label", "Gamut", "--json",
+        "auth", "pairing", "create", "--ttl", "5m", "--label", "Gamut", "--json",
     ]
 
     public static func signInCode(fromPairing data: Data) -> String? {

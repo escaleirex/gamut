@@ -387,12 +387,12 @@ import Testing
 }
 
 @Suite struct SignInCodeTests {
-    @Test func readsTheCredentialAndAsksForNarrowScopes() {
+    @Test func readsTheCredentialAndKeepsTheStandardScopes() {
         let json = Data(#"{"id":"1","credential":"abc123","scopes":["orchestration:read"]}"#.utf8)
         #expect(T3MCP.signInCode(fromPairing: json) == "abc123")
         #expect(T3MCP.signInCode(fromPairing: Data("nope".utf8)) == nil)
-        #expect(T3MCP.signInCodeArguments.contains("orchestration:operate"))
-        #expect(!T3MCP.signInCodeArguments.contains("filesystem:write"))
+        // A code with narrower scopes cannot grant Full access on T3's approval page.
+        #expect(!T3MCP.signInCodeArguments.contains("--scope"))
     }
 }
 

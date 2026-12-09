@@ -215,9 +215,12 @@ final class NotchModel {
     var staged: [URL] = []
     var clipboard = ClipboardHistory()
     var clipQuery = ""
+    /// What the updater last said, for Settings.
+    var updateStatus: String?
     @ObservationIgnored private var countdownEnd: Timer?
     @ObservationIgnored var onClipboardSettingChange: () -> Void = {}
     @ObservationIgnored var onChooseFiles: () -> Void = {}
+    @ObservationIgnored var onCheckForUpdates: () -> Void = {}
     @ObservationIgnored var onPasteClip: (ClipItem) -> Void = { _ in }
 
     func startCountdown(_ seconds: TimeInterval) {

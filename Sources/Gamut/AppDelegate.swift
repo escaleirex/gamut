@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var boss: BossMonitor?
     private var home: HomeMonitor?
     private var clipboard: ClipboardMonitor?
+    private var updates: UpdateController?
     private var launcher: SessionLauncher?
     private var replies: ReplySender?
     private var settingsWindow: NSWindow?
@@ -145,6 +146,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onPasteClip = { [weak clipboard] in clipboard?.paste($0) }
         model.onClipboardSettingChange = { [weak clipboard] in clipboard?.update() }
         clipboard.update()
+        let updates = UpdateController(model: model)
+        model.onCheckForUpdates = { [weak updates] in updates?.check(manual: true) }
+        updates.start()
         let launcher = SessionLauncher(model: model)
         model.onChooseFiles = { [weak launcher] in launcher?.chooseFiles() }
         model.onStartSession = { [weak launcher, weak t3] agent, directory, prompt in
@@ -219,6 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.usage = usage
         self.home = home
         self.clipboard = clipboard
+        self.updates = updates
         usage.update()
         self.launcher = launcher
         self.replies = replies

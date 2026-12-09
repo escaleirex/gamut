@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
+### Added
+
+- Automatic updates from GitHub releases (Settings → Updates): checks at launch and every six
+  hours, installs while the island is idle and reopens.
+- The island is rounder, and its top corners flare out into the screen edge.
+
+### Fixed
+
+- Connecting T3 Code: the sign-in code Gamut makes now carries T3's standard scopes, so the
+  approval page can grant **Full access**. With the old narrower code, threads running in
+  full-access mode kept failing with "Reconnect with Full access".
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

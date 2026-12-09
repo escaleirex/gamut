@@ -64,6 +64,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var ciderToken = ""
     /// The clipboard page remembers what was copied, in memory only.
     public var keepClipboardHistory = true
+    /// Install new releases from GitHub on its own, while the island is idle.
+    public var autoUpdate = true
 
     public init() {}
 
@@ -149,6 +151,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         keepClipboardHistory =
             try container.decodeIfPresent(Bool.self, forKey: .keepClipboardHistory)
             ?? defaults.keepClipboardHistory
+        autoUpdate =
+            try container.decodeIfPresent(Bool.self, forKey: .autoUpdate) ?? defaults.autoUpdate
     }
 
     public static func load(from defaults: UserDefaults, key: String = "settings")

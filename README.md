@@ -108,18 +108,26 @@ to the agent.
    [latest release](https://github.com/escaleirex/gamut/releases/latest) and open it. (A `.zip` is
    attached too.)
 2. Drag **Gamut** onto **Applications**.
-3. Gamut is signed ad hoc, not notarized, so macOS blocks the first launch. Clear the quarantine
-   flag once:
+3. Gamut is signed ad hoc, not notarized by Apple, so macOS says "Gamut was not opened" the
+   first time. Either:
+   - open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next
+     to Gamut (right after the first attempt), or
+   - clear the quarantine flag once in Terminal:
 
-   ```sh
-   xattr -dr com.apple.quarantine /Applications/Gamut.app
-   ```
+     ```sh
+     xattr -dr com.apple.quarantine /Applications/Gamut.app
+     ```
 
 4. Open Gamut. It has no Dock icon: hover the notch, or double-tap <kbd>⌘</kbd>.
 5. Click the gear, then **Connect** T3 Code (choose Full access) and install the hooks for the
    agents you use.
 
 Requires macOS 14 or later, Apple silicon or Intel. A Mac without a notch gets a floating pill.
+
+**Updates** are automatic: Gamut checks GitHub releases at launch and every few hours, and when
+the island is idle it downloads the new version, swaps itself in `/Applications` and reopens.
+Turn it off, or check now, in **Settings → Updates**. (Because the app is signed ad hoc, macOS may
+ask for Accessibility again after an update.)
 
 <details>
 <summary>Build from source</summary>
@@ -129,7 +137,7 @@ Requires Swift 6 (Xcode or Command Line Tools).
 ```sh
 git clone https://github.com/escaleirex/gamut.git
 cd gamut
-scripts/bundle.sh 1.1.0      # dist/Gamut.app, Gamut-1.1.0.zip and Gamut-1.1.0.dmg
+scripts/bundle.sh 1.2.0      # dist/Gamut.app, Gamut-1.2.0.zip and Gamut-1.2.0.dmg
 ```
 
 </details>
@@ -157,6 +165,7 @@ The gear in the panel opens Settings, installs or removes the hooks and quits Ga
 | Setting | Default |
 | --- | --- |
 | Launch at login | On |
+| Update automatically from GitHub releases | On |
 | Keep agent counts on the resting island | On |
 | Open the panel when hovering the island | On |
 | Panel shortcut | Double-tap ⌘ |
