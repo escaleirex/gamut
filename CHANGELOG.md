@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
 
 - The Home page's System card has separate CPU and GPU history charts (smooth filled curves
   with the current load) and a memory bar, instead of one unlabeled line and two rings.
+- The Timer card is less empty: a bigger readout, a progress bar while it runs, and 5/15/25/45 minute
+  presets when idle. The Now card lists up to three events.
 
 ## [1.2.4] - 2026-12-09
 

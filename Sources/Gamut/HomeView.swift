@@ -166,21 +166,41 @@ private struct TimerCard: View {
         PageCard(title: "Timer", symbol: "timer") {
             TimelineView(.periodic(from: .now, by: 1)) { timeline in
                 let left = model.countdown.remaining(at: timeline.date)
-                HStack {
-                    Text(Countdown.format(left))
-                        .font(.system(size: 24, weight: .medium).monospacedDigit())
-                        .foregroundStyle(left == nil ? .white.opacity(0.4) : .white)
-                    Spacer()
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(Countdown.format(left))
+                            .font(.system(size: 34, weight: .light).monospacedDigit())
+                            .foregroundStyle(left == nil ? .white.opacity(0.35) : .white)
+                        Spacer()
+                        if !model.countdown.isIdle {
+                            icon(model.countdown.isPaused ? "play.fill" : "pause.fill") {
+                                model.toggleCountdownPause()
+                            }
+                            icon("xmark") { model.resetCountdown() }
+                        }
+                    }
                     if model.countdown.isIdle {
-                        ForEach([5, 15, 25], id: \.self) { minutes in
-                            chip("\(minutes)m") { model.startCountdown(Double(minutes) * 60) }
+                        HStack(spacing: 6) {
+                            ForEach([5, 15, 25, 45], id: \.self) { minutes in
+                                chip("\(minutes) min") {
+                                    model.startCountdown(Double(minutes) * 60)
+                                }
+                            }
                         }
                     } else {
-                        icon(model.countdown.isPaused ? "play.fill" : "pause.fill") {
-                            model.toggleCountdownPause()
+                        let length = max(model.countdown.length, 1)
+                        GeometryReader { proxy in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(.white.opacity(0.18))
+                                Capsule().fill(Brand.sky)
+                                    .frame(
+                                        width: proxy.size.width
+                                            * min(1, max(0, 1 - (left ?? 0) / length)))
+                            }
                         }
-                        icon("xmark") { model.resetCountdown() }
+                        .frame(height: 4)
                     }
+                    Spacer(minLength: 0)
                 }
             }
         }
@@ -189,7 +209,8 @@ private struct TimerCard: View {
     private func chip(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(.system(size: 11, weight: .semibold))
-                .padding(.horizontal, 8).padding(.vertical, 4)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
                 .background(Capsule().fill(.white.opacity(0.12)))
                 .contentShape(Capsule())
         }
