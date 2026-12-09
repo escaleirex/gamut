@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-09
+
+### Fixed
+
+- Releases are signed with one fixed certificate instead of ad hoc, so macOS keeps Gamut's
+  Accessibility permission across updates. Allow it once more after installing this version.
+- Dictation that cannot type (no Accessibility) says so, leaves the text on the pasteboard and
+  opens the permission prompt, instead of dropping the text silently.
+
 ## [1.2.3] - 2026-12-09
 
 ### Changed

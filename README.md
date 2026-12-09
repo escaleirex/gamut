@@ -126,8 +126,8 @@ Requires macOS 14 or later, Apple silicon or Intel. A Mac without a notch gets a
 
 **Updates** are automatic: Gamut checks GitHub releases at launch and every few hours, and when
 the island is idle it downloads the new version, swaps itself in `/Applications` and reopens.
-Turn it off, or check now, in **Settings → Updates**. (Because the app is signed ad hoc, macOS may
-ask for Accessibility again after an update.)
+Turn it off, or check now, in **Settings → Updates**. (Releases are signed with a fixed certificate, so macOS keeps
+Accessibility across updates; it is not an Apple Developer ID, so the first launch still needs the step above.)
 
 <details>
 <summary>Build from source</summary>
@@ -156,7 +156,7 @@ macOS asks the first time a feature needs one. Everything works without the ones
 | Automation → Safari / Chrome / QuickTime | Playback from those, when enabled |
 | Automation → Terminal | Starting Claude Code and focusing a session's tab |
 
-Gamut is signed ad hoc, so macOS may ask again after an update.
+Releases from 1.2.4 on are signed with a fixed certificate, so these stay granted across updates.
 
 ## Settings
 

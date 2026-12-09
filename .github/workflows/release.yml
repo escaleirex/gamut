@@ -26,6 +26,23 @@ jobs:
           fetch-depth: 0
       - name: Test
         run: swift test
+      # One certificate for every release keeps macOS permissions (Accessibility) across updates;
+      # without the secrets the app is signed ad hoc and macOS asks again after each update.
+      - name: Import signing certificate
+        env:
+          SIGNING_P12_BASE64: ${{ secrets.SIGNING_P12_BASE64 }}
+          SIGNING_P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+        run: |
+          [ -n "$SIGNING_P12_BASE64" ] || exit 0
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          security create-keychain -p ci "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p ci "$keychain"
+          echo "$SIGNING_P12_BASE64" | base64 -d > "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$SIGNING_P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k ci "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          echo "SIGN_IDENTITY=Gamut Release" >> "$GITHUB_ENV"
       - name: Bundle
         run: scripts/bundle.sh "${TAG#v}"
       - name: Upload

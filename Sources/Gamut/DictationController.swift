@@ -281,7 +281,10 @@ final class DictationController {
                     text = await engine.clean(text, using: cleanupModel) ?? text
                 }
                 // The text goes straight into the field: the island never shows the result.
-                if !text.isEmpty { Self.type(text) }
+                if !text.isEmpty, !Self.type(text) {
+                    flash("Copied. Allow Gamut in Privacy › Accessibility to type it.")
+                    return
+                }
                 reset()
             } catch {
                 flash(error.localizedDescription)
@@ -316,12 +319,19 @@ final class DictationController {
         }
     }
 
-    /// Puts the text on the pasteboard, presses ⌘V, and gives the old contents back.
-    private static func type(_ text: String) {
+    /// Puts the text on the pasteboard, presses ⌘V, and gives the old contents back. Without
+    /// Accessibility macOS drops the keystroke silently, so then the text stays on the
+    /// pasteboard for a manual ⌘V and the system's permission prompt opens; false says so.
+    private static func type(_ text: String) -> Bool {
         let board = NSPasteboard.general
         let previous = board.string(forType: .string)
         board.clearContents()
         board.setString(text, forType: .string)
+        guard AXIsProcessTrusted() else {
+            _ = AXIsProcessTrustedWithOptions(
+                ["AXTrustedCheckOptionPrompt" as CFString: true] as CFDictionary)
+            return false
+        }
         let source = CGEventSource(stateID: .combinedSessionState)
         for down in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: down)
@@ -332,5 +342,6 @@ final class DictationController {
             board.clearContents()
             if let previous { board.setString(previous, forType: .string) }
         }
+        return true
     }
 }
