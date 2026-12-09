@@ -262,6 +262,8 @@ final class LocalEngine {
                     [
                         "--model", path(of: model).path, "--host", "127.0.0.1", "--port",
                         "\(speechPort)", "--language", "auto", "--threads", "4",
+                        // Without it, long segments wrap mid-word and leave a stray space.
+                        "--max-len", "4096",
                     ],
                     port: speechPort, health: "/", name: "Speech engine")
             }
