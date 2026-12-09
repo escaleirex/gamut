@@ -83,15 +83,21 @@ struct CompactMusicView: View {
                         }
                     }
                 if model.compactExtraWidth > 0 {
-                    AgentCounts(model: model).padding(.leading, 8)
+                    // Agents joined: the music stays on the left, the agents take the right.
+                    WaveformView(
+                        isPlaying: model.nowPlaying?.isPlaying ?? false, color: model.accent,
+                        levels: model.waveformLevels, still: model.renderingStill
+                    )
+                    .padding(.leading, 8)
+                    Spacer(minLength: 0)
+                    AgentCounts(model: model)
+                    LimitGauge(model: model).padding(.leading, 8)
+                } else {
+                    Spacer(minLength: 0)
+                    WaveformView(
+                        isPlaying: model.nowPlaying?.isPlaying ?? false, color: model.accent,
+                        levels: model.waveformLevels, still: model.renderingStill)
                 }
-                Spacer(minLength: 0)
-                if model.compactExtraWidth > 0 {
-                    LimitGauge(model: model).padding(.trailing, 8)
-                }
-                WaveformView(
-                    isPlaying: model.nowPlaying?.isPlaying ?? false, color: model.accent,
-                    levels: model.waveformLevels, still: model.renderingStill)
             }
             .padding(.horizontal, 10)
             .frame(height: model.geometry.notch.height)

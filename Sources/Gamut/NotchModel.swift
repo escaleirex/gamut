@@ -181,12 +181,16 @@ final class NotchModel {
                 working: workingCount > 0, waiting: waitingCount > 0,
                 lastActivity: sessions.map(\.updatedAt).max(), now: Date())
     }
-    /// Extra width each ear of the music island gets to carry the agent counts and limit ring.
+    /// Extra width each ear of the music island gets when agents join: the music (artwork and
+    /// waveform) takes the left ear, the counts and limit ring the right one.
     var compactExtraWidth: CGFloat {
         guard agentsActive, !settings.privacyMode else { return 0 }
-        return max(
-            StatusLayout.countsWidth(working: workingCount, waiting: waitingCount, done: doneCount),
-            StatusLayout.limitWidth(percent: limitPercent)) + 8
+        let music: CGFloat = 80
+        let agents =
+            StatusLayout.countsWidth(working: workingCount, waiting: waitingCount, done: doneCount)
+            + StatusLayout.limitWidth(percent: limitPercent) + 30
+        let ear = (geometry.panel.size.width - geometry.notch.width) / 2
+        return max(0, max(music, agents) - ear)
     }
     private var limitPercent: Int? {
         statusRing.map { Int(($0.window.used(at: Date()) * 100).rounded()) }
