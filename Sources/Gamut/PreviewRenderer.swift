@@ -35,6 +35,7 @@ enum PreviewRenderer {
         let scenes = [
             Scene(name: "compact", music: true),
             Scene(name: "compact-pill", music: true, withoutNotch: true),
+            Scene(name: "compact-agents", sessions: t3Sessions, music: true, usage: true, quiet: true),
             Scene(name: "expanded", music: true, hovering: true),
             Scene(
                 name: "expanded-waiting",

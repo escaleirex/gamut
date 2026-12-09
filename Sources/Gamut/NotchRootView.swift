@@ -8,7 +8,7 @@ struct NotchRootView: View {
     private var size: CGSize {
         NotchLayout.size(
             for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
-            statusEar: model.statusEarWidth)
+            statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth)
     }
     private var shape: UnevenRoundedRectangle {
         let radius = NotchLayout.bottomRadius(for: mode)
@@ -43,7 +43,7 @@ struct NotchRootView: View {
         )
         .animation(
             model.renderingStill ? nil : .spring(response: 0.3, dampingFraction: 0.82),
-            value: model.statusEarWidth)
+            value: model.statusEarWidth + model.compactExtraWidth)
     }
 
     @ViewBuilder private var content: some View {

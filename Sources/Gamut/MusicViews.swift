@@ -82,7 +82,13 @@ struct CompactMusicView: View {
                                 .offset(x: 6, y: 6)
                         }
                     }
+                if model.compactExtraWidth > 0 {
+                    AgentCounts(model: model).padding(.leading, 8)
+                }
                 Spacer(minLength: 0)
+                if model.compactExtraWidth > 0 {
+                    LimitGauge(model: model).padding(.trailing, 8)
+                }
                 WaveformView(
                     isPlaying: model.nowPlaying?.isPlaying ?? false, color: model.accent,
                     levels: model.waveformLevels, still: model.renderingStill)

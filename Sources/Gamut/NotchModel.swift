@@ -174,11 +174,28 @@ final class NotchModel {
     var doneCount: Int {
         sessions.filter { $0.activity == .idle || $0.activity == .finished }.count
     }
+    /// Agents worth showing: working, waiting, or active in the last ten minutes.
+    var agentsActive: Bool {
+        !sessions.isEmpty
+            && StatusLayout.agentsActive(
+                working: workingCount > 0, waiting: waitingCount > 0,
+                lastActivity: sessions.map(\.updatedAt).max(), now: Date())
+    }
+    /// Extra width each ear of the music island gets to carry the agent counts and limit ring.
+    var compactExtraWidth: CGFloat {
+        guard agentsActive, !settings.privacyMode else { return 0 }
+        return max(
+            StatusLayout.countsWidth(working: workingCount, waiting: waitingCount, done: doneCount),
+            StatusLayout.limitWidth(percent: limitPercent)) + 8
+    }
+    private var limitPercent: Int? {
+        statusRing.map { Int(($0.window.used(at: Date()) * 100).rounded()) }
+    }
     /// Width of each ear of the resting island, so it grows only as far as its content needs.
     var statusEarWidth: CGFloat {
         StatusLayout.earWidth(
             working: workingCount, waiting: waitingCount, done: doneCount,
-            percent: statusRing.map { Int(($0.window.used(at: Date()) * 100).rounded()) },
+            percent: limitPercent,
             privacy: settings.privacyMode)
     }
     var statusRing: (instance: ProviderInstance, window: UsageWindow)? {
@@ -438,7 +455,7 @@ final class NotchModel {
             isHovering: isHovering,
             agentsOpen: agentsOpen,
             signal: current,
-            showStatus: settings.alwaysShowStatus
+            showStatus: settings.alwaysShowStatus && agentsActive
         )
         onWaveformActivity(next == .compact && settings.liveWaveform)
         guard next != mode else { return }
@@ -480,12 +497,15 @@ enum NotchLayout {
 
     static func size(
         for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
-        statusEar: CGFloat = StatusLayout.minEar
+        statusEar: CGFloat = StatusLayout.minEar, compactExtra: CGFloat = 0
     ) -> CGSize {
         let notch = geometry.notch.size
         switch mode {
         case .hidden: return notch
-        case .compact: return geometry.panel.size
+        case .compact:
+            return CGSize(
+                width: geometry.panel.size.width + compactExtra * 2,
+                height: geometry.panel.size.height)
         case .status: return CGSize(width: notch.width + statusEar * 2, height: notch.height)
         case .expanded:
             return CGSize(
@@ -522,9 +542,11 @@ enum NotchLayout {
     /// Visible island in screen coordinates.
     static func visibleRect(
         for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
-        statusEar: CGFloat = StatusLayout.minEar
+        statusEar: CGFloat = StatusLayout.minEar, compactExtra: CGFloat = 0
     ) -> CGRect {
-        let size = size(for: mode, geometry: geometry, lyrics: lyrics, statusEar: statusEar)
+        let size = size(
+            for: mode, geometry: geometry, lyrics: lyrics, statusEar: statusEar,
+            compactExtra: compactExtra)
         return CGRect(
             x: geometry.notch.midX - size.width / 2, y: geometry.notch.maxY - size.height,
             width: size.width, height: size.height)

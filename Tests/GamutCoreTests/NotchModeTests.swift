@@ -123,3 +123,28 @@ import Testing
         #expect(ear == StatusLayout.minEar)
     }
 }
+
+@Suite struct AgentsActiveTests {
+    private let now = Date(timeIntervalSince1970: 1_000_000)
+
+    @Test func workingOrWaitingAlwaysCounts() {
+        #expect(
+            StatusLayout.agentsActive(working: true, waiting: false, lastActivity: nil, now: now))
+        #expect(
+            StatusLayout.agentsActive(
+                working: false, waiting: true, lastActivity: now.addingTimeInterval(-9999),
+                now: now))
+    }
+
+    @Test func quietForTooLongHidesThem() {
+        let recent = now.addingTimeInterval(-60)
+        let old = now.addingTimeInterval(-3600)
+        #expect(
+            StatusLayout.agentsActive(
+                working: false, waiting: false, lastActivity: recent, now: now))
+        #expect(
+            !StatusLayout.agentsActive(working: false, waiting: false, lastActivity: old, now: now))
+        #expect(
+            !StatusLayout.agentsActive(working: false, waiting: false, lastActivity: nil, now: now))
+    }
+}

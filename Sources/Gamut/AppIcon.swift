@@ -39,7 +39,7 @@ struct AppIcon: View {
                 .mask { letter }
                 .frame(width: 256, height: 256)
                 .scaleEffect(size / 256 * 0.74)
-                
+
             }
             .padding(size * 0.08)
         }

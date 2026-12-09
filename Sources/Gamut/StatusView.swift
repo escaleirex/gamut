@@ -7,10 +7,6 @@ import SwiftUI
 struct StatusView: View {
     let model: NotchModel
 
-    private var working: Int { model.workingCount }
-    private var waiting: Int { model.waitingCount }
-    private var done: Int { model.doneCount }
-
     var body: some View {
         HStack(spacing: 0) {
             // Counts are agent details too, so privacy mode shows only that the island is alive.
@@ -19,42 +15,40 @@ struct StatusView: View {
                     .frame(width: model.statusEarWidth)
                 Spacer()
             } else {
-                HStack(spacing: 6) {
-                    badge(working, color: T3Status.working, symbol: "circle.fill", size: 5)
-                        .help("Working")
-                    if waiting > 0 {
-                        badge(
-                            waiting, color: T3Status.waiting,
-                            symbol: "exclamationmark.triangle.fill", size: 8
-                        )
-                        .help("Waiting for you")
-                    }
-                    if done > 0 {
-                        badge(done, color: T3Status.done, symbol: "checkmark.circle.fill", size: 8)
-                            .help("Done")
-                    }
-                }
-                .padding(.leading, 10)
-                .frame(width: model.statusEarWidth, alignment: .leading)
+                AgentCounts(model: model)
+                    .padding(.leading, 10)
+                    .frame(width: model.statusEarWidth, alignment: .leading)
                 Spacer(minLength: 0)
-                ring
+                LimitGauge(model: model)
                     .padding(.trailing, 10)
                     .frame(width: model.statusEarWidth, alignment: .trailing)
             }
         }
         .frame(height: model.geometry.notch.height)
     }
+}
 
-    @ViewBuilder private var ring: some View {
-        if let ring = model.statusRing {
-            let used = ring.window.used(at: Date())
-            HStack(spacing: 4) {
-                Text(used.formatted(.percent.precision(.fractionLength(0))))
-                    .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.9))
-                UsageRing(used: used, tint: ring.instance.tint)
+/// Working, waiting and done counts, in T3 Code's colours.
+struct AgentCounts: View {
+    let model: NotchModel
+
+    var body: some View {
+        HStack(spacing: 6) {
+            badge(model.workingCount, color: T3Status.working, symbol: "circle.fill", size: 5)
+                .help("Working")
+            if model.waitingCount > 0 {
+                badge(
+                    model.waitingCount, color: T3Status.waiting,
+                    symbol: "exclamationmark.triangle.fill", size: 8
+                )
+                .help("Waiting for you")
             }
-            .help("\(ring.instance.name): \(ring.window.title) limit")
+            if model.doneCount > 0 {
+                badge(
+                    model.doneCount, color: T3Status.done, symbol: "checkmark.circle.fill", size: 8
+                )
+                .help("Done")
+            }
         }
     }
 
@@ -68,6 +62,24 @@ struct StatusView: View {
                 .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
                 .fixedSize()
                 .foregroundStyle(count > 0 ? .white.opacity(0.9) : .white.opacity(0.35))
+        }
+    }
+}
+
+/// How much of the chosen account's 5-hour limit is used: the percentage and a ring.
+struct LimitGauge: View {
+    let model: NotchModel
+
+    var body: some View {
+        if let ring = model.statusRing {
+            let used = ring.window.used(at: Date())
+            HStack(spacing: 4) {
+                Text(used.formatted(.percent.precision(.fractionLength(0))))
+                    .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.9))
+                UsageRing(used: used, tint: ring.instance.tint)
+            }
+            .help("\(ring.instance.name): \(ring.window.title) limit")
         }
     }
 }
