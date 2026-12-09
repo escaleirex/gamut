@@ -70,6 +70,11 @@ public enum T3Providers {
         known[id] ?? ProviderInstance(id: id, driver: id)
     }
 
+    /// How T3 Code names an effort in its pickers: `xhigh` reads "Extra High".
+    public static func effortLabel(_ effort: String) -> String {
+        effort == "xhigh" ? "Extra High" : effort.capitalized
+    }
+
     /// The effort in a run's model options (`[{"id":"effort","value":"high"}]`), if it set one.
     /// Providers name it differently (`effort`, `reasoningEffort`), so any option that says so counts.
     public static func effort(fromOptions json: String) -> String? {

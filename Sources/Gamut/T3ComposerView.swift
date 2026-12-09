@@ -8,6 +8,7 @@ struct T3ComposerView: View {
     @Bindable var model: NotchModel
     let session: AgentSession
     @FocusState private var focused: Bool
+    @State private var showPicker = false
 
     private var threadID: String? { T3Threads.threadID(of: session) }
     private var running: Bool { session.activity.isWorking }
@@ -67,6 +68,17 @@ struct T3ComposerView: View {
             .padding(.leading, 12)
         }
         .onAppear { if let id = threadID { model.t3Control?.loadSelection(threadID: id) } }
+        .overlay(alignment: .bottomLeading) {
+            if showPicker {
+                ModelPickerView(
+                    providers: model.t3Providers, selection: selection, onPick: pick,
+                    onClose: { showPicker = false }
+                )
+                .offset(y: -32)
+                .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .bottomLeading)))
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: showPicker)
     }
 
     private var placeholder: String {
@@ -128,22 +140,8 @@ struct T3ComposerView: View {
     }
 
     private var modelMenu: some View {
-        Menu {
-            ForEach(model.t3Providers) { provider in
-                Section(provider.name) {
-                    ForEach(provider.models) { choice in
-                        if choice.efforts.isEmpty {
-                            Button(choice.label) { pick(provider, choice, nil) }
-                        } else {
-                            Menu(choice.label) {
-                                ForEach(choice.efforts, id: \.self) { effort in
-                                    Button(effort.capitalized) { pick(provider, choice, effort) }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        Button {
+            showPicker.toggle()
         } label: {
             HStack(spacing: 4) {
                 ProviderMark(driver: currentDriver, tint: nil, size: 10)
@@ -153,9 +151,7 @@ struct T3ComposerView: View {
             .font(.system(size: 11))
             .foregroundStyle(.white.opacity(0.6))
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
+        .buttonStyle(.plain)
         .disabled(model.t3Providers.isEmpty)
     }
 
@@ -168,7 +164,7 @@ struct T3ComposerView: View {
         let name =
             model.t3Providers.first { $0.id == selection.provider }?.models
             .first { $0.id == selection.model }?.label ?? T3Providers.modelName(selection.model)
-        return selection.effort.map { "\(name) · \($0.capitalized)" } ?? name
+        return selection.effort.map { "\(name) · \(T3Providers.effortLabel($0))" } ?? name
     }
 
     private func pick(_ provider: T3ProviderChoice, _ choice: T3ModelChoice, _ effort: String?) {

@@ -391,7 +391,7 @@ private struct SessionRow: View {
         return HStack(spacing: 4) {
             ProviderMark(
                 driver: instance?.driver ?? "claudeAgent", tint: instance?.tint, size: 10)
-            Text(session.effort.map { "\(model) · \($0.capitalized)" } ?? model)
+            Text(session.effort.map { "\(model) · \(T3Providers.effortLabel($0))" } ?? model)
             // Only worth the room when the user named the account.
             if let name = instance?.displayName { Text("· \(name)") }
         }

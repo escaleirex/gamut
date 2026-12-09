@@ -174,6 +174,29 @@ enum PreviewRenderer {
                 try write(view, to: directory.appending(path: "\(scene.name).png"))
             }
         }
+        let claude = [
+            "claude-opus-5-5": "Claude Opus 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5",
+            "claude-fable-5-2": "Claude Fable 5.2", "claude-haiku-5-5": "Claude Haiku 5.5",
+        ]
+        let picker = ModelPickerView(
+            providers: [
+                T3ProviderChoice(
+                    id: "claudeAgent", name: "Claude", driver: "claudeAgent",
+                    models: claude.sorted { $0.key < $1.key }.map {
+                        T3ModelChoice(
+                            id: $0.key, label: $0.value,
+                            efforts: ["low", "medium", "high", "xhigh", "max"],
+                            defaultEffort: "high")
+                    })
+            ],
+            selection: T3Selection(
+                provider: "claudeAgent", model: "claude-sonnet-5-5", effort: "high"),
+            onPick: { _, _, _ in }, onClose: {}
+        )
+        .padding(20).background(Color(hex: 0x14131A))
+        try writeLive(
+            picker, size: CGSize(width: 520, height: 280),
+            to: directory.appending(path: "model-picker.png"))
     }
 
     /// Made-up cover art: a synthwave sunset.

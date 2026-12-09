@@ -39,7 +39,9 @@ struct ConversationView: View {
                         if let modelName = session.model {
                             Text(
                                 "· "
-                                    + (session.effort.map { "\(modelName) · \($0.capitalized)" }
+                                    + (session.effort.map {
+                                        "\(modelName) · \(T3Providers.effortLabel($0))"
+                                    }
                                         ?? modelName)
                             )
                             .font(.system(size: 11))
@@ -528,8 +530,11 @@ private struct SubagentList: View {
                             Text(agent.title).lineLimit(1)
                             Spacer(minLength: 0)
                             if let model = agent.model {
-                                Text(agent.effort.map { "\(model) · \($0.capitalized)" } ?? model)
-                                    .foregroundStyle(.white.opacity(0.4))
+                                Text(
+                                    agent.effort.map { "\(model) · \(T3Providers.effortLabel($0))" }
+                                        ?? model
+                                )
+                                .foregroundStyle(.white.opacity(0.4))
                             }
                             Image(
                                 systemName: open.contains(agent.id) ? "chevron.up" : "chevron.down"
