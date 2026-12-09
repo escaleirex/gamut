@@ -5,7 +5,7 @@ import Security
 
 /// Drives T3 Code over its local MCP server, which the `t3` CLI can't: stop a run, steer it,
 /// send attachments, switch models. T3 Code only accepts OAuth there, so the first use asks the
-/// user to approve Gamut in T3 Code; the token then lives in the Keychain.
+/// user to approve Gamut in T3 Code; the token then lives in a private file.
 actor T3API {
     enum Failure: Error, LocalizedError {
         case notConnected, denied, unreachable
@@ -20,7 +20,6 @@ actor T3API {
         }
     }
 
-    private static let service = "Gamut T3 Code token"
     private static let ports: ClosedRange<UInt16> = 53682...53690
     private var session: String?
     private var nextID = 10
@@ -144,32 +143,34 @@ actor T3API {
         return (data, http)
     }
 
-    // MARK: Keychain
+    // MARK: Token file
 
-    private static func query() -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
+    /// A file only this user can read, not the Keychain: a self-signed app has no stable access
+    /// to the Keychain, and macOS then asks for the login password again and again.
+    private static var tokenFile: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appending(
+            path: "Library/Application Support/Gamut/t3-token")
     }
 
     private static func keychainRead() -> String? {
-        var query = query()
-        query[kSecReturnData as String] = true
-        var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-            let data = item as? Data
-        else { return nil }
-        return String(data: data, encoding: .utf8)
+        try? String(contentsOf: tokenFile, encoding: .utf8)
     }
 
     private static func keychainWrite(_ value: String) {
-        keychainDelete()
-        var query = query()
-        query[kSecValueData as String] = Data(value.utf8)
-        if SecItemAdd(query as CFDictionary, nil) != errSecSuccess {
+        let manager = FileManager.default
+        do {
+            try manager.createDirectory(
+                at: tokenFile.deletingLastPathComponent(), withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700])
+            manager.createFile(
+                atPath: tokenFile.path, contents: Data(value.utf8),
+                attributes: [.posixPermissions: 0o600])
+        } catch {
             log.error("could not store the T3 Code token")
         }
     }
 
-    private static func keychainDelete() { SecItemDelete(query() as CFDictionary) }
+    private static func keychainDelete() { try? FileManager.default.removeItem(at: tokenFile) }
 }
 
 /// A one-shot web server on the loopback interface that catches OAuth's redirect.
