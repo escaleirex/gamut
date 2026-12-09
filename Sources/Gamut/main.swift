@@ -105,10 +105,12 @@ case "transcribe":
     Task { @MainActor in
         let engine = LocalEngine()
         do {
-            try await engine.prepare { print($0) }
-            let raw = try await engine.transcribe(samples)
+            let speech = SpeechModel.named(arguments.dropFirst(2).first ?? SpeechModel.defaultID)
+            let cleanup = CleanupModel.named(arguments.dropFirst(3).first ?? CleanupModel.defaultID)
+            try await engine.prepare(speech: speech, cleanup: cleanup) { print($0) }
+            let raw = try await engine.transcribe(samples, using: speech)
             print("raw:     \(raw)")
-            print("cleaned: \(await engine.clean(raw) ?? "(unavailable)")")
+            print("cleaned: \(await engine.clean(raw, using: cleanup) ?? "(unavailable)")")
         } catch {
             print("failed: \(error.localizedDescription)")
         }

@@ -3,11 +3,13 @@ import Foundation
 import GamutCore
 import ObjectiveC
 
-/// The speech and cleanup servers OpenWhispr ships (Parakeet on the Neural Engine, and a small
-/// llama model), run on loopback and only while dictation needs them. Gamut copies them out of
-/// OpenWhispr once, so OpenWhispr can be uninstalled; the models stay in `~/.cache/openwhispr`.
+/// The local speech and cleanup servers (Parakeet on the Neural Engine, Whisper, and a small
+/// llama model), run on loopback and only while dictation needs them. The engines come from
+/// OpenWhispr's app, copied once; the models are downloaded here or copied from its cache.
 @MainActor
 final class LocalEngine {
+    typealias Progress = @MainActor @Sendable (String) -> Void
+
     enum Failure: LocalizedError {
         case missing(String)
         case notReady(String)
@@ -16,7 +18,7 @@ final class LocalEngine {
             switch self {
             case .missing(let what):
                 "\(what) not found. Install OpenWhispr once so Gamut can copy it."
-            case .notReady(let what): "\(what) did not start."
+            case .notReady(let what): "\(what) did not work."
             }
         }
     }
@@ -33,106 +35,170 @@ final class LocalEngine {
     private let speechPort = 6091
     private let cleanupPort = 6092
     private var speech: Process?
+    private var speechID: String?
     private var cleanup: Process?
+    private var cleanupID: String?
     private var speechStart: Task<Void, Error>?
     private var cleanupStart: Task<Void, Error>?
     private var idleStop: Task<Void, Never>?
 
-    private static let speechArchive = URL(
-        string:
-            "https://huggingface.co/OpenWhispr/ribbon-1/resolve/ba14e13d579ab6c5966abcd178a82bf4487cad90/coreml/openwhispr-ribbon-1-coreml.zip"
-    )!
-    private static let cleanupFile = "openwhispr-text-edit-2b-v1-Q4_K_M.gguf"
-    private static let cleanupURL = URL(
-        string:
-            "https://huggingface.co/OpenWhispr/openwhispr-text-edit-2b-GGUF/resolve/main/openwhispr-text-edit-2b-v1-Q4_K_M.gguf"
-    )!
+    init() {
+        reapOrphans()
+        migrateOldLayout()
+    }
 
-    init() { reapOrphans() }
-
-    // MARK: Setup
-
-    private var speechDirectory: URL { models.appending(path: "speech") }
-    private var cleanupPath: URL { models.appending(path: "cleanup/\(Self.cleanupFile)") }
+    // MARK: Where things are
 
     private func has(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
-    /// True when dictation can start without downloading anything.
-    var isReady: Bool {
-        has(root.appending(path: "parakeet-coreml-darwin-arm64"))
-            && has(speechDirectory.appending(path: "Preprocessor.mlmodelc"))
+    private func path(of model: SpeechModel) -> URL {
+        switch model.engine {
+        case .parakeet: models.appending(path: "speech/\(model.id)")
+        case .whisper(let file, _): models.appending(path: "speech/\(file)")
+        }
     }
 
-    /// Copies the engines out of OpenWhispr the first time, and gets the models: from
-    /// OpenWhispr's cache if they are there, else downloaded (about 0.6 GB for speech and
-    /// 1.3 GB for cleanup). `progress` reports what is happening.
-    func prepare(progress: @escaping @MainActor @Sendable (String) -> Void) async throws {
+    private func path(of model: CleanupModel) -> URL {
+        models.appending(path: "cleanup/\(model.file)")
+    }
+
+    func isDownloaded(_ model: SpeechModel) -> Bool {
+        switch model.engine {
+        case .parakeet(_, _, let entries):
+            entries.allSatisfy { has(path(of: model).appending(path: $0)) }
+        case .whisper: has(path(of: model))
+        }
+    }
+
+    func isDownloaded(_ model: CleanupModel) -> Bool { has(path(of: model)) }
+
+    /// Before models had their own folders, the one speech model lived in `speech` itself.
+    private func migrateOldLayout() {
+        let old = models.appending(path: "speech")
+        guard has(old.appending(path: "Preprocessor.mlmodelc")) else { return }
+        let manager = FileManager.default
+        let staging = models.appending(path: "speech-old")
+        try? manager.moveItem(at: old, to: staging)
+        try? manager.createDirectory(at: old, withIntermediateDirectories: true)
+        try? manager.moveItem(at: staging, to: old.appending(path: SpeechModel.defaultID))
+    }
+
+    // MARK: Setup
+
+    /// Copies the engines out of OpenWhispr the first time.
+    func installEngines() throws {
         let manager = FileManager.default
         try manager.createDirectory(at: root, withIntermediateDirectories: true)
-        for name in ["parakeet-coreml-darwin-arm64", "llama"] {
+        for name in ["parakeet-coreml-darwin-arm64", "whisper-server-darwin-arm64", "llama"] {
             let destination = root.appending(path: name)
             guard !has(destination) else { continue }
             let origin = source.appending(path: name)
             guard has(origin) else { throw Failure.missing("The speech engine (\(name))") }
             try manager.copyItem(at: origin, to: destination)
         }
-        if !has(speechDirectory.appending(path: "Preprocessor.mlmodelc")) {
-            try manager.createDirectory(at: models, withIntermediateDirectories: true)
-            let cached = legacySpeechModel
-            if let cached {
-                try manager.copyItem(at: cached, to: speechDirectory)
-            } else {
-                let archive = models.appending(path: "speech.zip")
-                try await download(Self.speechArchive, to: archive, label: "speech model", progress)
-                let scratch = models.appending(path: "unpacking")
-                try? manager.removeItem(at: scratch)
-                try await unzip(archive, into: scratch)
-                let unpacked = scratch.appending(path: "openwhispr-ribbon-1-coreml")
-                try manager.moveItem(at: unpacked, to: speechDirectory)
-                try? manager.removeItem(at: scratch)
-                try? manager.removeItem(at: archive)
+    }
+
+    /// Everything a dictation with these models needs, downloaded if it is not there yet.
+    /// Cleanup is optional: without it the raw transcript is typed.
+    func prepare(speech: SpeechModel, cleanup: CleanupModel?, progress: @escaping Progress)
+        async throws
+    {
+        try installEngines()
+        try await download(speech, progress: progress)
+        if let cleanup { try? await download(cleanup, progress: progress) }
+    }
+
+    func download(_ model: SpeechModel, progress: @escaping Progress) async throws {
+        guard !isDownloaded(model) else { return }
+        let manager = FileManager.default
+        try manager.createDirectory(
+            at: models.appending(path: "speech"), withIntermediateDirectories: true)
+        let destination = path(of: model)
+        switch model.engine {
+        case .whisper(_, let url):
+            try await fetch(url, to: destination) {
+                Self.say(progress, "Downloading \(model.name) \($0)%")
             }
-        }
-        guard has(speechDirectory.appending(path: "Preprocessor.mlmodelc")) else {
-            throw Failure.missing("The speech model")
-        }
-        if !has(cleanupPath) {
-            try manager.createDirectory(
-                at: cleanupPath.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let cached = legacy.appending(path: "models/\(Self.cleanupFile)")
+        case .parakeet(_, .zip(let url, let root), _):
+            let cached = legacy.appending(path: "parakeet-models/\(model.id)/coreml")
             if has(cached) {
-                try? manager.copyItem(at: cached, to: cleanupPath)
-            } else {
-                // Cleanup is optional: without it the raw transcript is typed.
-                try? await download(
-                    Self.cleanupURL, to: cleanupPath, label: "cleanup model", progress)
+                try manager.copyItem(at: cached, to: destination)
+                return
+            }
+            let archive = models.appending(path: "speech.zip")
+            try await fetch(url, to: archive) {
+                Self.say(progress, "Downloading \(model.name) \($0)%")
+            }
+            let scratch = models.appending(path: "unpacking")
+            try? manager.removeItem(at: scratch)
+            try await unzip(archive, into: scratch)
+            try manager.moveItem(at: scratch.appending(path: root), to: destination)
+            try? manager.removeItem(at: scratch)
+            try? manager.removeItem(at: archive)
+        case .parakeet(_, .tree(let repo), let entries):
+            try await downloadTree(
+                repo: repo, entries: entries, into: destination,
+                progress: { Self.say(progress, "Downloading \(model.name) \($0)%") })
+        }
+        guard isDownloaded(model) else { throw Failure.notReady("The \(model.name) download") }
+    }
+
+    func download(_ model: CleanupModel, progress: @escaping Progress) async throws {
+        guard !isDownloaded(model) else { return }
+        let destination = path(of: model)
+        try FileManager.default.createDirectory(
+            at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let cached = legacy.appending(path: "models/\(model.file)")
+        if has(cached) {
+            try FileManager.default.copyItem(at: cached, to: destination)
+        } else {
+            try await fetch(model.url, to: destination) {
+                Self.say(progress, "Downloading \(model.name) \($0)%")
             }
         }
     }
 
-    private var legacySpeechModel: URL? {
-        let base = legacy.appending(path: "parakeet-models")
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: base.path)) ?? []
-        return names.map { base.appending(path: $0).appending(path: "coreml") }
-            .first { has($0.appending(path: "Preprocessor.mlmodelc")) }
-    }
-
-    private var speechModel: URL? {
-        has(speechDirectory.appending(path: "Preprocessor.mlmodelc")) ? speechDirectory : nil
-    }
-
-    private var cleanupModel: URL? { has(cleanupPath) ? cleanupPath : nil }
-
-    private func download(
-        _ url: URL, to destination: URL, label: String,
-        _ progress: @escaping @MainActor @Sendable (String) -> Void
+    /// Fetches only the files of a Hugging Face repository that belong to the model.
+    private func downloadTree(
+        repo: String, entries: [String], into destination: URL,
+        progress: @escaping @Sendable (Int) -> Void
     ) async throws {
+        let listing = URL(
+            string: "https://huggingface.co/api/models/\(repo)/tree/main?recursive=true")!
+        let (data, _) = try await URLSession.shared.data(from: listing)
+        let items = (try JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
+        let files = items.compactMap { item -> (path: String, size: Double)? in
+            guard item["type"] as? String == "file", let path = item["path"] as? String,
+                entries.contains(where: { path == $0 || path.hasPrefix($0 + "/") })
+            else { return nil }
+            return (path, (item["size"] as? Double) ?? 1)
+        }
+        guard !files.isEmpty else { throw Failure.notReady("The model list") }
+        let total = files.reduce(0) { $0 + $1.size }
+        var done = 0.0
+        for file in files {
+            let url = URL(string: "https://huggingface.co/\(repo)/resolve/main")!.appending(
+                path: file.path)
+            let base = done
+            try await fetch(url, to: destination.appending(path: file.path)) { percent in
+                progress(Int((base + file.size * Double(percent) / 100) / total * 100))
+            }
+            done += file.size
+        }
+    }
+
+    /// Downloads one file, reporting whole percentages, and moves it into place.
+    private func fetch(
+        _ url: URL, to destination: URL, progress: @escaping @Sendable (Int) -> Void
+    ) async throws {
+        try FileManager.default.createDirectory(
+            at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
             let task = URLSession.shared.downloadTask(with: url) { temporary, response, error in
                 // The file is deleted when this returns, so it moves here.
                 do {
                     guard let temporary, (response as? HTTPURLResponse)?.statusCode == 200 else {
-                        throw error ?? Failure.notReady("The \(label) download")
+                        throw error ?? Failure.notReady("The download of \(url.lastPathComponent)")
                     }
                     try? FileManager.default.removeItem(at: destination)
                     try FileManager.default.moveItem(at: temporary, to: destination)
@@ -144,10 +210,9 @@ final class LocalEngine {
             let last = Counter()
             let observation = task.progress.observe(\.fractionCompleted) { value, _ in
                 let percent = Int(value.fractionCompleted * 100)
-                guard last.advance(to: percent) else { return }
-                Task { @MainActor in progress("Downloading \(label) \(percent)%") }
+                if last.advance(to: percent) { progress(percent) }
             }
-            // Keeps the observation alive until the task is gone.
+            // Keeps the observation alive as long as the task.
             objc_setAssociatedObject(
                 task, &Self.observationKey, observation, .OBJC_ASSOCIATION_RETAIN)
             task.resume()
@@ -155,6 +220,11 @@ final class LocalEngine {
     }
 
     nonisolated(unsafe) private static var observationKey = 0
+
+    /// Progress arrives on a background queue; the callback belongs to the main actor.
+    private nonisolated static func say(_ progress: @escaping Progress, _ text: String) {
+        Task { @MainActor in progress(text) }
+    }
 
     private func unzip(_ archive: URL, into directory: URL) async throws {
         let process = Process()
@@ -165,53 +235,68 @@ final class LocalEngine {
         guard process.terminationStatus == 0 else { throw Failure.notReady("Unpacking the model") }
     }
 
-    var canClean: Bool { cleanupModel != nil }
-
     // MARK: Servers
 
-    func ensureSpeech() async throws {
+    private func ensureSpeech(_ model: SpeechModel) async throws {
         touch()
-        if let speech, speech.isRunning {
+        if let speech, speech.isRunning, speechID == model.id {
             try await speechStart?.value
             return
         }
-        guard let model = speechModel else { throw Failure.missing("A Parakeet speech model") }
-        let task = Task {
-            speech = try await launch(
-                root.appending(path: "parakeet-coreml-darwin-arm64"),
-                [
-                    "--model-dir", model.path, "--version", "v3", "--precision", "int8",
-                    "--port", "\(speechPort)",
-                ],
-                port: speechPort, name: "Speech engine")
+        stopSpeech()
+        try installEngines()
+        guard isDownloaded(model) else { throw Failure.missing("The \(model.name) model") }
+        let task = Task { () throws -> Void in
+            switch model.engine {
+            case .parakeet(let version, _, _):
+                speech = try await launch(
+                    root.appending(path: "parakeet-coreml-darwin-arm64"),
+                    [
+                        "--model-dir", path(of: model).path, "--version", version, "--precision",
+                        "int8", "--port", "\(speechPort)",
+                    ],
+                    port: speechPort, health: "/health", name: "Speech engine")
+            case .whisper:
+                speech = try await launch(
+                    root.appending(path: "whisper-server-darwin-arm64"),
+                    [
+                        "--model", path(of: model).path, "--host", "127.0.0.1", "--port",
+                        "\(speechPort)", "--language", "auto", "--threads", "4",
+                    ],
+                    port: speechPort, health: "/", name: "Speech engine")
+            }
+            speechID = model.id
         }
         speechStart = task
         try await task.value
     }
 
-    private func ensureCleanup() async throws {
+    private func ensureCleanup(_ model: CleanupModel) async throws {
         touch()
-        if let cleanup, cleanup.isRunning {
+        if let cleanup, cleanup.isRunning, cleanupID == model.id {
             try await cleanupStart?.value
             return
         }
-        guard let model = cleanupModel else { throw Failure.missing("A cleanup model") }
-        let task = Task {
+        stopCleanup()
+        guard isDownloaded(model) else { throw Failure.missing("The \(model.name) model") }
+        let task = Task { () throws -> Void in
             cleanup = try await launch(
                 root.appending(path: "llama/llama-server-darwin-arm64"),
                 [
-                    "--model", model.path, "--host", "127.0.0.1", "--port", "\(cleanupPort)",
-                    "--threads", "4", "--ctx-size", "4096", "--jinja", "--n-gpu-layers", "99",
+                    "--model", path(of: model).path, "--host", "127.0.0.1", "--port",
+                    "\(cleanupPort)", "--threads", "4", "--ctx-size", "4096", "--jinja",
+                    "--n-gpu-layers", "99",
                 ],
-                port: cleanupPort, name: "Cleanup model")
+                port: cleanupPort, health: "/health", name: "Cleanup model")
+            cleanupID = model.id
         }
         cleanupStart = task
         try await task.value
     }
 
-    private func launch(_ binary: URL, _ arguments: [String], port: Int, name: String)
-        async throws -> Process
-    {
+    private func launch(
+        _ binary: URL, _ arguments: [String], port: Int, health: String, name: String
+    ) async throws -> Process {
         let process = Process()
         process.executableURL = binary
         process.arguments = arguments
@@ -219,10 +304,10 @@ final class LocalEngine {
         process.standardError = FileHandle.nullDevice
         try process.run()
         remember(process.processIdentifier)
-        let health = URL(string: "http://127.0.0.1:\(port)/health")!
-        for _ in 0..<600 {
+        let url = URL(string: "http://127.0.0.1:\(port)\(health)")!
+        for _ in 0..<1200 {
             guard process.isRunning else { throw Failure.notReady(name) }
-            if let (_, response) = try? await URLSession.shared.data(from: health),
+            if let (_, response) = try? await URLSession.shared.data(from: url),
                 (response as? HTTPURLResponse)?.statusCode == 200
             {
                 return process
@@ -236,17 +321,27 @@ final class LocalEngine {
     // MARK: Work
 
     /// Transcribes 16 kHz mono samples; long recordings go in minute-long pieces.
-    func transcribe(_ samples: [Float]) async throws -> String {
-        try await ensureSpeech()
+    func transcribe(_ samples: [Float], using model: SpeechModel) async throws -> String {
+        try await ensureSpeech(model)
         let piece = 16_000 * 60
         var parts: [String] = []
         for start in stride(from: 0, to: samples.count, by: piece) {
             let chunk = Array(samples[start..<min(start + piece, samples.count)])
             var request = URLRequest(
-                url: Dictation.transcribeURL(port: speechPort), timeoutInterval: 60)
+                url: Dictation.transcribeURL(port: speechPort), timeoutInterval: 120)
             request.httpMethod = "POST"
-            request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-            let body = chunk.withUnsafeBufferPointer { Data(buffer: $0) }
+            let body: Data
+            if model.isWhisper {
+                request.url = URL(string: "http://127.0.0.1:\(speechPort)/inference")
+                let multipart = Dictation.whisperBody(wav: Dictation.wav(from: chunk))
+                request.setValue(
+                    "multipart/form-data; boundary=\(multipart.boundary)",
+                    forHTTPHeaderField: "Content-Type")
+                body = multipart.body
+            } else {
+                request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+                body = chunk.withUnsafeBufferPointer { Data(buffer: $0) }
+            }
             let (data, _) = try await URLSession.shared.upload(for: request, from: body)
             if let text = Dictation.text(fromTranscription: data), !text.isEmpty {
                 parts.append(text)
@@ -256,12 +351,12 @@ final class LocalEngine {
     }
 
     /// The text tidied by the small local model, or nil if it is not available or not trusted.
-    func clean(_ raw: String) async -> String? {
+    func clean(_ raw: String, using model: CleanupModel) async -> String? {
         do {
-            try await ensureCleanup()
+            try await ensureCleanup(model)
             var request = URLRequest(
                 url: URL(string: "http://127.0.0.1:\(cleanupPort)/v1/chat/completions")!,
-                timeoutInterval: 20)
+                timeoutInterval: 30)
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             let (data, _) = try await URLSession.shared.upload(
@@ -274,7 +369,7 @@ final class LocalEngine {
 
     // MARK: Lifetime
 
-    /// Both servers hold hundreds of MB, so they go away after a few quiet minutes.
+    /// The servers hold hundreds of MB, so they go away after a few quiet minutes.
     private func touch() {
         idleStop?.cancel()
         idleStop = Task {
@@ -284,10 +379,21 @@ final class LocalEngine {
         }
     }
 
-    func stop() {
-        for process in [speech, cleanup] { process?.terminate() }
+    private func stopSpeech() {
+        speech?.terminate()
         speech = nil
+        speechID = nil
+    }
+
+    private func stopCleanup() {
+        cleanup?.terminate()
         cleanup = nil
+        cleanupID = nil
+    }
+
+    func stop() {
+        stopSpeech()
+        stopCleanup()
         try? FileManager.default.removeItem(at: pidFile)
     }
 

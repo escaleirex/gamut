@@ -9,10 +9,10 @@ struct NotchRootView: View {
         NotchLayout.size(
             for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
-            dictationText: model.dictationHasText)
+            dictationRows: model.dictationRows)
     }
     private var shape: UnevenRoundedRectangle {
-        let radius = NotchLayout.bottomRadius(for: mode)
+        let radius = NotchLayout.bottomRadius(for: mode, dictationRows: model.dictationRows)
         let top = model.geometry.hasHardwareNotch ? 0 : radius
         return UnevenRoundedRectangle(
             topLeadingRadius: top, bottomLeadingRadius: radius, bottomTrailingRadius: radius,
@@ -44,7 +44,12 @@ struct NotchRootView: View {
         )
         .animation(
             model.renderingStill ? nil : .spring(response: 0.3, dampingFraction: 0.82),
-            value: model.statusEarWidth + model.compactExtraWidth)
+            value: model.statusEarWidth + model.compactExtraWidth
+        )
+        // The island opens downward as the words arrive, and settles when they are done.
+        .animation(
+            model.renderingStill ? nil : .spring(response: 0.34, dampingFraction: 0.86),
+            value: model.dictationRows)
     }
 
     @ViewBuilder private var content: some View {

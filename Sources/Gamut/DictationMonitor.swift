@@ -57,13 +57,10 @@ final class DictationMonitor {
 struct DictationView: View {
     let model: NotchModel
 
-    private var message: String {
-        model.dictationStatus ?? Dictation.tail(of: model.dictationText)
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             HStack {
+                // While the words are being finished there is nothing left to listen to.
                 Image(systemName: "mic.fill")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(T3Status.waiting)
@@ -73,18 +70,26 @@ struct DictationView: View {
             }
             .padding(.horizontal, 3)
             .frame(height: model.geometry.notch.height)
-            if model.dictationHasText {
-                Text(message)
+            .opacity(model.dictationStatus == nil ? 1 : 0)
+            if let status = model.dictationStatus {
+                Text(status)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.65))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+            } else if !model.dictationText.isEmpty {
+                Text(Dictation.tail(of: model.dictationText))
                     .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(model.dictationStatus == nil ? 0.92 : 0.55))
+                    .foregroundStyle(.white.opacity(0.92))
                     .lineLimit(3)
                     .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                     .padding(.horizontal, 22)
                     .padding(.top, 4)
-                    .padding(.bottom, 16)
                     .transition(.opacity)
             }
+            Spacer(minLength: 0)
         }
     }
 

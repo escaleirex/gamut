@@ -129,6 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let localDictation = DictationController(model: model)
         localDictation.start()
         self.localDictation = localDictation
+        model.dictationControl = localDictation
         let transcripts = TranscriptMonitor(model: model)
         let boss = BossMonitor(model: model)
         let usage = SubscriptionUsageMonitor(model: model)
@@ -275,7 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let rect = NotchLayout.visibleRect(
             for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
-            dictationText: model.dictationHasText)
+            dictationRows: model.dictationRows)
         let rate = PointerPollRate.resolve(pointer: pointer, island: rect, previous: hoverRate)
         guard hoverRate != rate else { return }
         hoverTimer?.invalidate()
@@ -302,7 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let rect = NotchLayout.visibleRect(
             for: model.mode, geometry: model.geometry, lyrics: model.lyrics != nil,
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
-            dictationText: model.dictationHasText)
+            dictationRows: model.dictationRows)
         let hovering = rect.insetBy(dx: -2, dy: -2).contains(pointer)
         if model.isHovering != hovering { model.isHovering = hovering }
         // A half-typed reply keeps the panel open even if the pointer drifts away.

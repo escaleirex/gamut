@@ -42,7 +42,9 @@ public enum Dictation {
 
     public static func text(fromTranscription data: Data) -> String? {
         let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        return (object?["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Whisper breaks its text into lines at pauses; a dictation is one run of text.
+        return (object?["text"] as? String)?
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     /// An OpenAI-style chat request for the local model, cold: same text in, same text out.
@@ -93,5 +95,112 @@ public enum Dictation {
         guard !samples.isEmpty else { return 0 }
         let mean = samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)
         return min(1, mean.squareRoot() * 6)
+    }
+}
+
+/// The key held to dictate: a lone modifier (Right ⌘) or a key with modifiers (⌃⌥Space).
+public struct DictationKey: Codable, Equatable, Sendable {
+    public var keyCode: UInt16
+    /// True for a modifier pressed on its own; false for a key combination.
+    public var modifierOnly: Bool
+    /// Modifier bits for a combination (`DictationKey.command` and friends).
+    public var modifiers: UInt
+    public var name: String
+
+    public static let command: UInt = 0x10_0000
+    public static let option: UInt = 0x8_0000
+    public static let control: UInt = 0x4_0000
+    public static let shift: UInt = 0x2_0000
+    public static let function: UInt = 0x80_0000
+    /// Command, option, control, shift: the bits that tell a combination apart.
+    public static let mask: UInt = command | option | control | shift
+
+    public static let rightCommand = DictationKey(
+        keyCode: 54, modifierOnly: true, modifiers: 0, name: "Right ⌘")
+
+    public init(keyCode: UInt16, modifierOnly: Bool, modifiers: UInt, name: String) {
+        self.keyCode = keyCode
+        self.modifierOnly = modifierOnly
+        self.modifiers = modifiers
+        self.name = name
+    }
+
+    /// The modifier flag a modifier key sets while it is down, and how it reads.
+    public static func modifier(forKeyCode code: UInt16) -> (flag: UInt, name: String)? {
+        switch code {
+        case 54: (command, "Right ⌘")
+        case 55: (command, "Left ⌘")
+        case 58: (option, "Left ⌥")
+        case 61: (option, "Right ⌥")
+        case 59: (control, "Left ⌃")
+        case 62: (control, "Right ⌃")
+        case 56: (shift, "Left ⇧")
+        case 60: (shift, "Right ⇧")
+        case 63: (function, "Fn")
+        default: nil
+        }
+    }
+
+    /// "⌃⌥" for the modifier bits, in the order macOS writes them.
+    public static func symbols(for bits: UInt) -> String {
+        (bits & control != 0 ? "⌃" : "") + (bits & option != 0 ? "⌥" : "")
+            + (bits & shift != 0 ? "⇧" : "") + (bits & command != 0 ? "⌘" : "")
+    }
+}
+
+extension Dictation {
+    /// A 16-bit mono WAV, which is what Whisper's server takes.
+    public static func wav(from samples: [Float], sampleRate: Int = 16_000) -> Data {
+        var data = Data()
+        func put<T: FixedWidthInteger>(_ value: T) {
+            withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
+        }
+        let bytes = samples.count * 2
+        data.append(contentsOf: Array("RIFF".utf8))
+        put(UInt32(36 + bytes))
+        data.append(contentsOf: Array("WAVEfmt ".utf8))
+        put(UInt32(16))
+        put(UInt16(1))
+        put(UInt16(1))
+        put(UInt32(sampleRate))
+        put(UInt32(sampleRate * 2))
+        put(UInt16(2))
+        put(UInt16(16))
+        data.append(contentsOf: Array("data".utf8))
+        put(UInt32(bytes))
+        for sample in samples { put(Int16(max(-1, min(1, sample)) * 32_767)) }
+        return data
+    }
+
+    /// The multipart body Whisper's `/inference` expects, and the boundary to announce.
+    public static func whisperBody(wav: Data, language: String = "auto") -> (
+        body: Data, boundary: String
+    ) {
+        let boundary = "GamutBoundary\(UInt32.random(in: 0...UInt32.max))"
+        var body = Data()
+        func field(_ name: String, _ value: String) {
+            body.append(
+                Data(
+                    "--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n"
+                        .utf8))
+        }
+        body.append(
+            Data(
+                "--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
+                    .utf8))
+        body.append(wav)
+        body.append(Data("\r\n".utf8))
+        field("language", language)
+        field("response_format", "json")
+        body.append(Data("--\(boundary)--\r\n".utf8))
+        return (body, boundary)
+    }
+
+    /// How tall the dictating island is: 0 only the notch band, -1 a centred status, otherwise
+    /// the number of lines of text (up to three).
+    public static func rows(text: String, hasStatus: Bool) -> Int {
+        if hasStatus { return -1 }
+        guard !text.isEmpty else { return 0 }
+        return min(3, max(1, (min(text.count, 170) + 53) / 54))
     }
 }

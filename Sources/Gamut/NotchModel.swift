@@ -126,7 +126,14 @@ final class NotchModel {
     var dictationStatus: String?
     /// Loudness of the last moments of the microphone, 0...1, for the bars.
     var dictationLevels: [Float] = []
-    var dictationHasText: Bool { !dictationText.isEmpty || dictationStatus != nil }
+    var dictationRows: Int {
+        Dictation.rows(text: dictationText, hasStatus: dictationStatus != nil)
+    }
+    /// Progress of a model download started from the settings.
+    var dictationProgress: String?
+    /// The key recorder in the settings is waiting for a key, so dictation must not react.
+    var capturingDictationKey = false
+    @ObservationIgnored var dictationControl: DictationController?
     var t3Providers: [T3ProviderChoice] = []
     /// The open T3 thread's provider, model and effort.
     var t3Selection: T3Selection?
@@ -525,7 +532,9 @@ enum NotchLayout {
     static let permissionSize = CGSize(width: 440, height: 96)
     /// The dictating island is a notch band; the words open it downward.
     static let dictatingEar: CGFloat = 58
-    static let dictatingTextSize = CGSize(width: 440, height: 86)
+    static let dictatingTextWidth: CGFloat = 440
+    static let dictatingStatusWidth: CGFloat = 280
+    static let lineHeight: CGFloat = 19
     /// Signals stay quiet: each ear only fits a small status icon next to the hardware notch.
     static let signalEarWidth: CGFloat = 30
     /// The resting island carries three counts and a percentage, so its ears are wider.
@@ -536,7 +545,7 @@ enum NotchLayout {
     static func size(
         for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
         statusEar: CGFloat = StatusLayout.minEar, compactExtra: CGFloat = 0,
-        dictationText: Bool = false
+        dictationRows: Int = 0
     ) -> CGSize {
         let notch = geometry.notch.size
         switch mode {
@@ -558,18 +567,24 @@ enum NotchLayout {
             return CGSize(
                 width: permissionSize.width, height: notch.height + permissionSize.height)
         case .dictating:
-            guard dictationText else {
+            if dictationRows == 0 {
                 return CGSize(width: notch.width + dictatingEar * 2, height: notch.height)
             }
+            if dictationRows < 0 {
+                return CGSize(width: dictatingStatusWidth, height: notch.height + 40)
+            }
             return CGSize(
-                width: dictatingTextSize.width, height: notch.height + dictatingTextSize.height)
+                width: dictatingTextWidth,
+                height: notch.height + 28 + CGFloat(dictationRows) * lineHeight)
         }
     }
 
-    static func bottomRadius(for mode: NotchMode) -> CGFloat {
+    static func bottomRadius(for mode: NotchMode, dictationRows: Int = 0) -> CGFloat {
         switch mode {
         case .hidden, .compact, .status, .attention, .done: 10
-        case .expanded, .permission, .dictating: 28
+        // The dictating island starts as a notch band, so it starts with a notch's corners.
+        case .dictating: dictationRows == 0 ? 10 : dictationRows < 0 ? 18 : 22
+        case .expanded, .permission: 28
         case .agents: 32
         }
     }
@@ -588,11 +603,11 @@ enum NotchLayout {
     static func visibleRect(
         for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
         statusEar: CGFloat = StatusLayout.minEar, compactExtra: CGFloat = 0,
-        dictationText: Bool = false
+        dictationRows: Int = 0
     ) -> CGRect {
         let size = size(
             for: mode, geometry: geometry, lyrics: lyrics, statusEar: statusEar,
-            compactExtra: compactExtra, dictationText: dictationText)
+            compactExtra: compactExtra, dictationRows: dictationRows)
         return CGRect(
             x: geometry.notch.midX - size.width / 2, y: geometry.notch.maxY - size.height,
             width: size.width, height: size.height)

@@ -68,24 +68,27 @@ final class DictationController {
     private var live: Task<Void, Never>?
     private var ticker: Timer?
     private var monitors: [Any] = []
-    private static let rightCommand: UInt16 = 54
 
     init(model: NotchModel) {
         self.model = model
     }
 
+    private var speechModel: SpeechModel { SpeechModel.named(model.settings.speechModel) }
+    private var cleanupModel: CleanupModel { CleanupModel.named(model.settings.cleanupModel) }
+
     func start() {
-        if model.settings.localDictation, !engine.isReady { Task { await prepare() } }
+        if model.settings.localDictation, !engine.isDownloaded(speechModel) {
+            Task { await prepare(inIsland: true) }
+        }
         let handler: (NSEvent) -> Void = { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
         }
-        if let global = NSEvent.addGlobalMonitorForEvents(
-            matching: [.flagsChanged, .keyDown], handler: handler)
-        {
+        let kinds: NSEvent.EventTypeMask = [.flagsChanged, .keyDown, .keyUp]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: kinds, handler: handler) {
             monitors.append(global)
         }
         if let local = NSEvent.addLocalMonitorForEvents(
-            matching: [.flagsChanged, .keyDown],
+            matching: kinds,
             handler: { event in
                 handler(event)
                 return event
@@ -98,18 +101,34 @@ final class DictationController {
     // MARK: Key
 
     private func handle(_ event: NSEvent) {
-        guard model.settings.localDictation else { return }
-        if event.type == .keyDown {
-            // Right ⌘ with another key is a shortcut, not a dictation.
-            if held && !recording { starter?.cancel() }
-            return
+        guard model.settings.localDictation, !model.capturingDictationKey else { return }
+        let key = model.settings.dictationKey
+        if key.modifierOnly {
+            if event.type == .keyDown {
+                // The modifier with another key is a shortcut, not a dictation.
+                if held && !recording { starter?.cancel() }
+                return
+            }
+            guard event.type == .flagsChanged, event.keyCode == key.keyCode,
+                let flag = DictationKey.modifier(forKeyCode: key.keyCode)?.flag
+            else { return }
+            press(event.modifierFlags.rawValue & flag != 0, delay: 250)
+        } else if event.keyCode == key.keyCode {
+            if event.type == .keyDown, !event.isARepeat,
+                event.modifierFlags.rawValue & DictationKey.mask == key.modifiers
+            {
+                press(true, delay: 0)
+            } else if event.type == .keyUp {
+                press(false, delay: 0)
+            }
         }
-        guard event.keyCode == Self.rightCommand else { return }
-        let down = event.modifierFlags.contains(.command)
+    }
+
+    private func press(_ down: Bool, delay: Int) {
         if down && !held {
             held = true
             starter = Task {
-                try? await Task.sleep(for: .milliseconds(250))
+                if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
                 guard !Task.isCancelled, held else { return }
                 await begin()
             }
@@ -122,24 +141,62 @@ final class DictationController {
 
     // MARK: Setup
 
-    /// Gets the engine and models ready, with the progress in the island. Dictation starts
-    /// once they are there; nothing is recorded while they download.
-    func prepare() async {
+    /// Gets the engine and the chosen models ready, with the progress in the island or, when
+    /// started from the settings, in the settings. Nothing is recorded meanwhile.
+    func prepare(inIsland: Bool) async {
         guard !preparing else { return }
         preparing = true
         defer { preparing = false }
-        model.dictating = true
-        model.dictationText = ""
-        model.dictationStatus = "Getting the speech model ready…"
+        let report: LocalEngine.Progress = { [model] message in
+            if inIsland {
+                model.dictationStatus = message
+            } else {
+                model.dictationProgress = message
+            }
+        }
+        if inIsland {
+            model.dictating = true
+            model.dictationText = ""
+        }
+        report("Getting the models ready…")
         do {
-            try await engine.prepare { [model] message in model.dictationStatus = message }
-            model.dictationStatus = "Ready: hold Right ⌘ and talk."
-            try? await Task.sleep(for: .seconds(2))
-            reset()
+            try await engine.prepare(
+                speech: speechModel, cleanup: model.settings.cleanupDictation ? cleanupModel : nil,
+                progress: report)
+            if inIsland {
+                model.dictationStatus = "Ready: hold \(model.settings.dictationKey.name) and talk."
+                try? await Task.sleep(for: .seconds(2))
+                reset()
+            }
+            model.dictationProgress = nil
         } catch {
-            flash(error.localizedDescription)
+            model.dictationProgress = error.localizedDescription
+            if inIsland { flash(error.localizedDescription) }
         }
     }
+
+    /// Downloads one model picked in the settings.
+    func download(speech: SpeechModel) {
+        Task {
+            do {
+                try engine.installEngines()
+                try await engine.download(speech) { [model] in model.dictationProgress = $0 }
+                model.dictationProgress = nil
+            } catch { model.dictationProgress = error.localizedDescription }
+        }
+    }
+
+    func download(cleanup: CleanupModel) {
+        Task {
+            do {
+                try await engine.download(cleanup) { [model] in model.dictationProgress = $0 }
+                model.dictationProgress = nil
+            } catch { model.dictationProgress = error.localizedDescription }
+        }
+    }
+
+    func isDownloaded(_ speech: SpeechModel) -> Bool { engine.isDownloaded(speech) }
+    func isDownloaded(_ cleanup: CleanupModel) -> Bool { engine.isDownloaded(cleanup) }
 
     // MARK: Recording
 
@@ -155,7 +212,7 @@ final class DictationController {
             return flash("Allow the microphone for Gamut in System Settings → Privacy.")
         }
         guard held else { return }
-        guard engine.isReady else { return await prepare() }
+        guard engine.isDownloaded(speechModel) else { return await prepare(inIsland: true) }
         let recorder = Recorder()
         do { try recorder.start() } catch { return flash("The microphone could not start.") }
         self.recorder = recorder
@@ -167,7 +224,6 @@ final class DictationController {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
-        Task { try? await engine.ensureSpeech() }
         live = Task { await liveLoop(recorder) }
     }
 
@@ -182,7 +238,7 @@ final class DictationController {
             try? await Task.sleep(for: .milliseconds(700))
             let samples = Array(recorder.snapshot.suffix(16_000 * 25))
             guard recording, samples.count > 8_000,
-                let text = try? await engine.transcribe(samples), recording
+                let text = try? await engine.transcribe(samples, using: speechModel), recording
             else { continue }
             model.dictationText = text
         }
@@ -199,11 +255,12 @@ final class DictationController {
         model.dictationStatus = "Transcribing…"
         Task {
             do {
-                var text = try await engine.transcribe(samples)
-                if model.settings.cleanupDictation, engine.canClean, !text.isEmpty {
+                var text = try await engine.transcribe(samples, using: speechModel)
+                if model.settings.cleanupDictation, engine.isDownloaded(cleanupModel), !text.isEmpty
+                {
                     model.dictationText = text
                     model.dictationStatus = "Cleaning up…"
-                    text = await engine.clean(text) ?? text
+                    text = await engine.clean(text, using: cleanupModel) ?? text
                 }
                 model.dictationText = text
                 model.dictationStatus = nil

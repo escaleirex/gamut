@@ -30,6 +30,7 @@ struct SettingsView: View {
                     Text(error).font(.caption).foregroundStyle(.red)
                 }
             }
+            DictationSettingsSection(model: model)
             Section("Notch") {
                 Toggle("Show music while it plays", isOn: $model.settings.showMusic)
                 Toggle(isOn: $model.settings.showExtraPlayers) {
@@ -72,14 +73,6 @@ struct SettingsView: View {
                     isOn: $model.settings.showDictation
                 )
                 .disabled(model.settings.localDictation)
-                Toggle(
-                    "Dictate with Gamut: hold Right ⌘ (replaces OpenWhispr, quit it first)",
-                    isOn: $model.settings.localDictation)
-                Toggle(
-                    "Tidy dictated text with a local model",
-                    isOn: $model.settings.cleanupDictation
-                )
-                .disabled(!model.settings.localDictation)
                 Toggle(
                     "Trackpad haptics when the island opens and closes",
                     isOn: $model.settings.haptics)

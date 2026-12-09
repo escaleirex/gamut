@@ -54,6 +54,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var localDictation = false
     /// Tidy the dictated text with a small local model before it is typed.
     public var cleanupDictation = true
+    public var dictationKey = DictationKey.rightCommand
+    public var speechModel = SpeechModel.defaultID
+    public var cleanupModel = CleanupModel.defaultID
     /// Cider's external-app token (Cider → Settings → Connectivity). Empty turns Cider off.
     public var ciderToken = ""
 
@@ -126,6 +129,15 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         cleanupDictation =
             try container.decodeIfPresent(Bool.self, forKey: .cleanupDictation)
             ?? defaults.cleanupDictation
+        dictationKey =
+            (try? container.decodeIfPresent(DictationKey.self, forKey: .dictationKey))
+            ?? defaults.dictationKey
+        speechModel =
+            try container.decodeIfPresent(String.self, forKey: .speechModel)
+            ?? defaults.speechModel
+        cleanupModel =
+            try container.decodeIfPresent(String.self, forKey: .cleanupModel)
+            ?? defaults.cleanupModel
         ciderToken =
             try container.decodeIfPresent(String.self, forKey: .ciderToken) ?? defaults.ciderToken
     }

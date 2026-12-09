@@ -435,3 +435,39 @@ import Testing
         #expect(Dictation.level(of: [Float](repeating: 0, count: 100)) == 0)
     }
 }
+
+@Suite struct DictationModelsTests {
+    @Test func theCatalogsHaveUniqueIDsAndADefault() {
+        #expect(Set(SpeechModel.all.map(\.id)).count == SpeechModel.all.count)
+        #expect(Set(CleanupModel.all.map(\.id)).count == CleanupModel.all.count)
+        #expect(SpeechModel.named("nope").id == SpeechModel.defaultID)
+        #expect(CleanupModel.named("nope").id == CleanupModel.defaultID)
+        #expect(
+            SpeechModel.all.contains { $0.isWhisper } && SpeechModel.all.contains { !$0.isWhisper })
+    }
+
+    @Test func writesAValidWAVAndWhisperBody() {
+        let wav = Dictation.wav(from: [0, 1, -1])
+        #expect(wav.count == 44 + 6 && String(decoding: wav.prefix(4), as: UTF8.self) == "RIFF")
+        let (body, boundary) = Dictation.whisperBody(wav: wav)
+        let text = String(decoding: body, as: UTF8.self)
+        #expect(
+            text.contains("name=\"language\"\r\n\r\nauto") && text.hasSuffix("--\(boundary)--\r\n"))
+    }
+
+    @Test func namesModifiersAndSizesTheIsland() {
+        #expect(DictationKey.modifier(forKeyCode: 54)?.name == "Right ⌘")
+        #expect(DictationKey.modifier(forKeyCode: 0) == nil)
+        #expect(DictationKey.symbols(for: DictationKey.command | DictationKey.control) == "⌃⌘")
+        #expect(Dictation.rows(text: "", hasStatus: false) == 0)
+        #expect(Dictation.rows(text: "hi", hasStatus: false) == 1)
+        #expect(Dictation.rows(text: String(repeating: "a", count: 500), hasStatus: false) == 3)
+        #expect(Dictation.rows(text: "anything", hasStatus: true) == -1)
+    }
+
+    @Test func oldSettingsGetTheDefaultKeyAndModels() throws {
+        let settings = try JSONDecoder().decode(GamutSettings.self, from: Data("{}".utf8))
+        #expect(
+            settings.dictationKey == .rightCommand && settings.speechModel == SpeechModel.defaultID)
+    }
+}

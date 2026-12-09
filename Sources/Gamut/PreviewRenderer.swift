@@ -17,6 +17,8 @@ enum PreviewRenderer {
         var conversation = false
         var t3Chat = false
         var dictating = false
+        var dictationText = ""
+        var dictationStatus: String?
         /// Rendered through AppKit, which draws the selectable text views `ImageRenderer` can't.
         var live = false
         var hour = 14
@@ -71,7 +73,14 @@ enum PreviewRenderer {
                 name: "agents-conversation", sessions: listSessions, agentsOpen: true,
                 conversation: true),
             Scene(name: "agents-t3-chat", sessions: t3Sessions, agentsOpen: true, t3Chat: true),
-            Scene(name: "dictating", dictating: true),
+            Scene(
+                name: "dictating", dictating: true,
+                dictationText:
+                    "So the thing I want to change is how the island opens when I hold the key, and the words show up while I am still talking"
+            ),
+            Scene(name: "dictating-start", dictating: true),
+            Scene(name: "dictating-short", dictating: true, dictationText: "Send me the report"),
+            Scene(name: "dictating-status", dictating: true, dictationStatus: "Cleaning up…"),
             Scene(
                 name: "agents-live-t3", sessions: t3Sessions, agentsOpen: true, t3Chat: true,
                 live: true),
@@ -123,8 +132,8 @@ enum PreviewRenderer {
             if scene.quiet { model.settings.alertWhenNeeded = false }
             if scene.dictating {
                 model.dictating = true
-                model.dictationText =
-                    "So the thing I want to change is how the island opens when I hold the key, and the words show up while I am still talking"
+                model.dictationText = scene.dictationText
+                model.dictationStatus = scene.dictationStatus
                 model.dictationLevels = [0.2, 0.5, 0.9, 0.6, 0.8, 0.3, 0.5]
             }
             if scene.live {
@@ -179,6 +188,12 @@ enum PreviewRenderer {
                 try write(view, to: directory.appending(path: "\(scene.name).png"))
             }
         }
+        let settings = NotchModel(geometry: geometry)
+        settings.settings.localDictation = true
+        try writeLive(
+            SettingsView(model: settings).background(Color(nsColor: .windowBackgroundColor)),
+            size: CGSize(width: 460, height: 760),
+            to: directory.appending(path: "settings.png"))
         let claude = [
             "claude-opus-5-5": "Claude Opus 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5",
             "claude-fable-5-2": "Claude Fable 5.2", "claude-haiku-5-5": "Claude Haiku 5.5",
