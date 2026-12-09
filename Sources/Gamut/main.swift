@@ -105,7 +105,7 @@ case "transcribe":
     Task { @MainActor in
         let engine = LocalEngine()
         do {
-            try engine.prepare()
+            try await engine.prepare { print($0) }
             let raw = try await engine.transcribe(samples)
             print("raw:     \(raw)")
             print("cleaned: \(await engine.clean(raw) ?? "(unavailable)")")

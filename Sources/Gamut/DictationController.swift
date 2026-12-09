@@ -63,6 +63,7 @@ final class DictationController {
     private var recorder: Recorder?
     private var held = false
     private var recording = false
+    private var preparing = false
     private var starter: Task<Void, Never>?
     private var live: Task<Void, Never>?
     private var ticker: Timer?
@@ -74,6 +75,7 @@ final class DictationController {
     }
 
     func start() {
+        if model.settings.localDictation, !engine.isReady { Task { await prepare() } }
         let handler: (NSEvent) -> Void = { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
         }
@@ -118,6 +120,27 @@ final class DictationController {
         }
     }
 
+    // MARK: Setup
+
+    /// Gets the engine and models ready, with the progress in the island. Dictation starts
+    /// once they are there; nothing is recorded while they download.
+    func prepare() async {
+        guard !preparing else { return }
+        preparing = true
+        defer { preparing = false }
+        model.dictating = true
+        model.dictationText = ""
+        model.dictationStatus = "Getting the speech model ready…"
+        do {
+            try await engine.prepare { [model] message in model.dictationStatus = message }
+            model.dictationStatus = "Ready: hold Right ⌘ and talk."
+            try? await Task.sleep(for: .seconds(2))
+            reset()
+        } catch {
+            flash(error.localizedDescription)
+        }
+    }
+
     // MARK: Recording
 
     private func begin() async {
@@ -132,7 +155,7 @@ final class DictationController {
             return flash("Allow the microphone for Gamut in System Settings → Privacy.")
         }
         guard held else { return }
-        do { try engine.prepare() } catch { return flash(error.localizedDescription) }
+        guard engine.isReady else { return await prepare() }
         let recorder = Recorder()
         do { try recorder.start() } catch { return flash("The microphone could not start.") }
         self.recorder = recorder
