@@ -331,8 +331,6 @@ enum PreviewRenderer {
                 id: "1", title: "Design review", start: now - 14 * 60, end: now + 46 * 60,
                 meeting: URL(string: "https://meet.google.com/abc-defg-hij")),
             AgendaEvent(id: "2", title: "1:1 with Sam", start: now + 20 * 60, end: now + 50 * 60),
-            AgendaEvent(
-                id: "3", title: "Launch sync", start: now + 95 * 60, end: now + 125 * 60),
         ]
         model.cpuLoad = 0.76
         model.gpuLoad = 0.38

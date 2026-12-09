@@ -179,28 +179,26 @@ private struct TimerCard: View {
                             icon("xmark") { model.resetCountdown() }
                         }
                     }
-                    if model.countdown.isIdle {
-                        HStack(spacing: 6) {
-                            ForEach([5, 15, 25, 45], id: \.self) { minutes in
-                                chip("\(minutes) min") {
-                                    model.startCountdown(Double(minutes) * 60)
-                                }
-                            }
+                    let length = max(model.countdown.length, 1)
+                    GeometryReader { proxy in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(.white.opacity(0.18))
+                            Capsule().fill(Brand.sky)
+                                .frame(
+                                    width: proxy.size.width
+                                        * (model.countdown.isIdle
+                                            ? 0 : min(1, max(0, 1 - (left ?? 0) / length))))
                         }
-                    } else {
-                        let length = max(model.countdown.length, 1)
-                        GeometryReader { proxy in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(.white.opacity(0.18))
-                                Capsule().fill(Brand.sky)
-                                    .frame(
-                                        width: proxy.size.width
-                                            * min(1, max(0, 1 - (left ?? 0) / length)))
-                            }
-                        }
-                        .frame(height: 4)
                     }
+                    .frame(height: 4)
                     Spacer(minLength: 0)
+                    HStack(spacing: 6) {
+                        ForEach([5, 15, 25, 45], id: \.self) { minutes in
+                            chip("\(minutes) min") {
+                                model.startCountdown(Double(minutes) * 60)
+                            }
+                        }
+                    }
                 }
             }
         }

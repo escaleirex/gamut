@@ -104,7 +104,7 @@ final class HomeMonitor: NSObject, CLLocationManagerDelegate {
                 start: $0.startDate, end: $0.endDate,
                 meeting: Agenda.meetingLink(in: [$0.url?.absoluteString, $0.location, $0.notes]))
         }
-        model.agenda = Agenda.upcoming(found, now: now, limit: 3)
+        model.agenda = Agenda.upcoming(found, now: now, limit: 2)
     }
 
     // MARK: Weather
