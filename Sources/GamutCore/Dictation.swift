@@ -79,7 +79,12 @@ public enum Dictation {
     public static func tail(of text: String, limit: Int = 170) -> String {
         guard text.count > limit else { return text }
         let cut = String(text.suffix(limit))
-        let start = cut.firstIndex(of: " ").map { cut.index(after: $0) } ?? cut.startIndex
+        // Start at a word: skip the partial one, unless the cut already begins a word.
+        let atWord = text[text.index(text.endIndex, offsetBy: -limit - 1)] == " "
+        let start =
+            atWord
+            ? cut.startIndex
+            : cut.firstIndex(of: " ").map { cut.index(after: $0) } ?? cut.startIndex
         return "…" + cut[start...]
     }
 
