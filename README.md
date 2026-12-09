@@ -87,9 +87,9 @@ app has focus.
 <img src="docs/gifs/dictation.gif" width="584" alt="Dictating: the words appear, then are cleaned up and typed">
 
 Speech and cleanup models run on your Mac, on loopback, only while you dictate. Nothing leaves
-the machine. Pick the speech and cleanup models in **Settings → Dictation**; they are downloaded
-the first time. Gamut borrows its speech engine from [OpenWhispr](https://openwhispr.com): install
-that app once so Gamut can copy it.
+the machine. Pick the speech and cleanup models in **Settings → Dictation** (**Dictate with
+Gamut** on); the engine (about 38 MB) and the models are downloaded the first time, and
+[OpenWhispr](https://openwhispr.com) is not needed. Apple silicon only.
 
 ### Signals
 

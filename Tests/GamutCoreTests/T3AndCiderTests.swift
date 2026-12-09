@@ -160,7 +160,7 @@ import Testing
         let track = try #require(
             CiderPlayback.parse(nowPlaying: info, isPlaying: true, sampledAt: .now))
         #expect(track.title == "Shotta's." && track.artist == "Season 25")
-        #expect(track.duration == 142.613 && track.elapsed == 85.03)
+        #expect(track.duration == 142.613 && abs(track.elapsed - 85.53) < 0.001)
         #expect(track.isPlaying && track.canSkipTracks)
         #expect(track.bundleID == CiderPlayback.bundleID && track.trackURI == "1719861213")
         #expect(track.artworkURL?.host == "is1-ssl.mzstatic.com")

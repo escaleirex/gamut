@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-09
+
+### Fixed
+
+- Dictation no longer needs OpenWhispr: Gamut downloads its own speech engine. A failed download
+  also left the Download buttons greyed out for good.
+- Cider's play/pause, next and previous work (Cider answered 415 to commands without a JSON body).
+- Synced lyrics keep up with Cider: it is now polled every two seconds, since it sends no
+  notifications, and its whole-second clock is compensated.
+- Hovering the notch opens the panel even when no agent is running.
+- With music playing, hover on the left half of the island opens the player and hover on the
+  right half opens the agents.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

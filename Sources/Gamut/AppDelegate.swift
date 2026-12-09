@@ -32,6 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hoverTimer: Timer?
     private var hoverRate: PointerPollRate?
     private var scrollMonitor: Any?
+    private var notchHoverMonitor: Any?
+    private var notchDwell: Timer?
     private var swipe = SwipeDetector()
 
     private func configureHooks(for model: NotchModel) {
@@ -192,6 +194,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return event
         }
 
+        // A hidden island polls nothing, so the notch itself is watched by events: moving the
+        // pointer onto it opens the panel, with or without agents running.
+        notchHoverMonitor = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) {
+            [weak self] _ in
+            MainActor.assumeIsolated { self?.pointerMovedWhileHidden() }
+        }
+
         model.onModeChange = { [weak self] mode in
             if mode != .agents, mode != .permission, self?.panel?.isKeyWindow == true {
                 self?.panel?.resignKey()
@@ -318,6 +327,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hoverRate = rate
     }
 
+    private func pointerMovedWhileHidden() {
+        guard let model, model.mode == .hidden, model.settings.openAgentsOnHover,
+            !model.settings.privacyMode, notchDwell == nil,
+            model.geometry.notch.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
+        else { return }
+        notchDwell = Timer.scheduledTimer(withTimeInterval: HoverDwell.delay, repeats: false) {
+            [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let model = self.model else { return }
+                self.notchDwell = nil
+                if model.mode == .hidden,
+                    model.geometry.notch.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
+                {
+                    model.agentsOpen = true
+                }
+            }
+        }
+    }
+
     /// Polls the pointer instead of using tracking areas: the panel ignores mouse events while
     /// compact so clicks reach the menu bar underneath.
     private func tick(at pointer: CGPoint) {
@@ -327,17 +355,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
             dictationRows: model.dictationRows, agentsBody: model.agentsBody)
         let hovering = rect.insetBy(dx: -2, dy: -2).contains(pointer)
-        if model.isHovering != hovering { model.isHovering = hovering }
+        let agentsOnHover = model.settings.openAgentsOnHover && !model.settings.privacyMode
+        // With music playing the island splits in two: the left half opens the player, the right
+        // half the agents. A resting island opens the agents from anywhere.
+        let agentsSide =
+            model.mode == .compact && agentsOnHover && pointer.x > model.geometry.notch.midX
+        let playerHover = hovering && !agentsSide
+        if model.isHovering != playerHover { model.isHovering = playerHover }
         // A half-typed reply keeps the panel open even if the pointer drifts away.
         let open = model.mode == .agents && model.replyDraft.isEmpty && model.chatReplyDraft.isEmpty
         if dismissal.update(isOpen: open, isInside: hovering) {
             model.agentsOpen = false
         }
-        // Only the resting island opens by hover; with music playing, hover belongs to the player.
-        let dwelled = dwell.update(isInside: hovering && model.mode == .status, now: Date())
-        if dwelled, model.settings.openAgentsOnHover, !model.settings.privacyMode {
-            model.agentsOpen = true
-        }
+        let dwelled = dwell.update(
+            isInside: hovering && (model.mode == .status || agentsSide), now: Date())
+        if dwelled, agentsOnHover { model.agentsOpen = true }
         let interactive = model.mode.capturesClicks(pointerOverIsland: hovering)
         if panel.ignoresMouseEvents == interactive { panel.ignoresMouseEvents = !interactive }
     }

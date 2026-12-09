@@ -87,16 +87,35 @@ final class LocalEngine {
 
     // MARK: Setup
 
-    /// Copies the engines out of OpenWhispr the first time.
-    func installEngines() throws {
+    private static let engineArchive = URL(
+        string:
+            "https://github.com/escaleirex/gamut/releases/download/engine-1/gamut-engine-arm64.zip")!
+    private static let engineNames = [
+        "parakeet-coreml-darwin-arm64", "whisper-server-darwin-arm64", "llama",
+    ]
+
+    /// The speech and cleanup engines, the first time: copied from OpenWhispr when it is
+    /// installed, otherwise downloaded from Gamut's own `engine-1` release.
+    func installEngines(progress: @escaping Progress = { _ in }) async throws {
         let manager = FileManager.default
+        guard !Self.engineNames.allSatisfy({ has(root.appending(path: $0)) }) else { return }
         try manager.createDirectory(at: root, withIntermediateDirectories: true)
-        for name in ["parakeet-coreml-darwin-arm64", "whisper-server-darwin-arm64", "llama"] {
-            let destination = root.appending(path: name)
-            guard !has(destination) else { continue }
-            let origin = source.appending(path: name)
-            guard has(origin) else { throw Failure.missing("The speech engine (\(name))") }
-            try manager.copyItem(at: origin, to: destination)
+        if Self.engineNames.allSatisfy({ has(source.appending(path: $0)) }) {
+            for name in Self.engineNames where !has(root.appending(path: name)) {
+                try manager.copyItem(
+                    at: source.appending(path: name), to: root.appending(path: name))
+            }
+            return
+        }
+        let archive = models.appending(path: "engine.zip")
+        try manager.createDirectory(at: models, withIntermediateDirectories: true)
+        defer { try? manager.removeItem(at: archive) }
+        try await fetch(Self.engineArchive, to: archive) {
+            Self.say(progress, "Downloading the speech engine \($0)%")
+        }
+        try await unzip(archive, into: root)
+        guard Self.engineNames.allSatisfy({ has(root.appending(path: $0)) }) else {
+            throw Failure.notReady("The speech engine download")
         }
     }
 
@@ -105,7 +124,7 @@ final class LocalEngine {
     func prepare(speech: SpeechModel, cleanup: CleanupModel?, progress: @escaping Progress)
         async throws
     {
-        try installEngines()
+        try await installEngines(progress: progress)
         try await download(speech, progress: progress)
         if let cleanup { try? await download(cleanup, progress: progress) }
     }
@@ -257,7 +276,7 @@ final class LocalEngine {
             _ = try? await previous?.value
             await Self.terminate(speech)
             speech = nil
-            try installEngines()
+            try await installEngines()
             switch model.engine {
             case .parakeet(let version, _, _):
                 speech = try await launch(

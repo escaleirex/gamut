@@ -11,6 +11,11 @@ public enum CiderPlayback {
         var request = URLRequest(url: url, timeoutInterval: 2)
         request.httpMethod = post ? "POST" : "GET"
         request.setValue(token, forHTTPHeaderField: "apptoken")
+        if post {
+            // Without a JSON body Cider answers 415 and ignores the command.
+            request.setValue("application/json", forHTTPHeaderField: "content-type")
+            request.httpBody = Data("{}".utf8)
+        }
         return request
     }
 
@@ -37,7 +42,9 @@ public enum CiderPlayback {
         else { return nil }
         return NowPlaying(
             title: info.name, artist: info.artistName ?? "", album: info.albumName ?? "",
-            duration: (info.durationInMillis ?? 0) / 1000, elapsed: info.currentPlaybackTime ?? 0,
+            duration: (info.durationInMillis ?? 0) / 1000,
+            // Cider reports whole-second ticks, so the true position is half a second ahead on average.
+            elapsed: info.currentPlaybackTime.map { $0 + 0.5 } ?? 0,
             sampledAt: sampledAt, isPlaying: isPlaying, bundleID: bundleID,
             artworkURL: info.artwork?.url.flatMap(URL.init(string:)).flatMap {
                 $0.scheme == "https" ? $0 : nil

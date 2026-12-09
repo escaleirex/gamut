@@ -178,6 +178,7 @@ final class DictationController {
             }
             model.dictationProgress = nil
         } catch {
+            model.dictationFailed = true
             model.dictationProgress = error.localizedDescription
             if inIsland { flash(error.localizedDescription) }
         }
@@ -186,20 +187,27 @@ final class DictationController {
     /// Downloads one model picked in the settings.
     func download(speech: SpeechModel) {
         Task {
+            model.dictationFailed = false
             do {
-                try engine.installEngines()
+                try await engine.installEngines { [model] in model.dictationProgress = $0 }
                 try await engine.download(speech) { [model] in model.dictationProgress = $0 }
                 model.dictationProgress = nil
-            } catch { model.dictationProgress = error.localizedDescription }
+            } catch { fail(error) }
         }
+    }
+
+    private func fail(_ error: Error) {
+        model.dictationFailed = true
+        model.dictationProgress = error.localizedDescription
     }
 
     func download(cleanup: CleanupModel) {
         Task {
+            model.dictationFailed = false
             do {
                 try await engine.download(cleanup) { [model] in model.dictationProgress = $0 }
                 model.dictationProgress = nil
-            } catch { model.dictationProgress = error.localizedDescription }
+            } catch { fail(error) }
         }
     }
 

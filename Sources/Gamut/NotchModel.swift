@@ -138,6 +138,8 @@ final class NotchModel {
     }
     /// Progress of a model download started from the settings.
     var dictationProgress: String?
+    /// `dictationProgress` is an error, not a download underway: nothing is busy.
+    var dictationFailed = false
     /// The key recorder in the settings is waiting for a key, so dictation must not react.
     var capturingDictationKey = false
     @ObservationIgnored var dictationControl: DictationController?

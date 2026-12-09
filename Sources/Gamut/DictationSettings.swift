@@ -187,7 +187,7 @@ struct DictationSettingsSection: View {
                     .font(.caption).foregroundStyle(.green)
             } else if canDownload {
                 Button("Download \(size)", action: download)
-                    .disabled(model.dictationProgress != nil)
+                    .disabled(model.dictationProgress != nil && !model.dictationFailed)
             }
         }
     }

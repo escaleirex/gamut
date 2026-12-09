@@ -281,7 +281,9 @@ final class NowPlayingMonitor {
             schedulePoll(
                 PlaybackPollRate.resolve(
                     nativePlaying: nativePlaying, nativePaused: nativePaused,
-                    extraSourcesRunning: model.settings.showExtraPlayers && extraRunning))
+                    extraSourcesRunning: model.settings.showExtraPlayers && extraRunning,
+                    ciderRunning: !model.settings.ciderToken.isEmpty
+                        && Self.isRunning(CiderPlayback.bundleID)))
             let previous = model.nowPlaying
             apply(
                 tracks.first(where: \.isPlaying)
