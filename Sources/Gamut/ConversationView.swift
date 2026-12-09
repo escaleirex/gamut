@@ -120,9 +120,42 @@ struct ConversationView: View {
         }
     }
 
+    /// Consecutive tool calls fold into one block, as in T3 Code's work log.
+    private struct Block: Identifiable {
+        let id: String
+        let message: TranscriptMessage
+        var tools: [TranscriptMessage] = []
+    }
+
+    private var blocks: [Block] {
+        var blocks: [Block] = []
+        for message in messages {
+            if message.role == .tool {
+                if var last = blocks.last, !last.tools.isEmpty {
+                    last.tools.append(message)
+                    blocks[blocks.count - 1] = last
+                } else {
+                    blocks.append(
+                        Block(id: "tools:" + message.id, message: message, tools: [message]))
+                }
+            } else {
+                blocks.append(Block(id: message.id, message: message))
+            }
+        }
+        return blocks
+    }
+
     private var bubbles: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(messages) { MessageBubble(message: $0) }
+            ForEach(blocks) { block in
+                if block.tools.isEmpty {
+                    MessageBubble(message: block.message)
+                } else {
+                    ToolGroup(
+                        tools: block.tools,
+                        active: block.id == blocks.last?.id && session.activity.isWorking)
+                }
+            }
         }
         .padding(.vertical, 4)
     }
@@ -194,6 +227,44 @@ struct ConversationView: View {
     private func send() {
         guard let prompt = AgentReply.normalizedPrompt(model.replyDraft) else { return }
         model.onReply(prompt, session)
+    }
+}
+
+/// A run of tool calls: open while the agent is still using tools, folded to one line once it
+/// moves on, like T3 Code's work log. Tapping the header opens it either way.
+private struct ToolGroup: View {
+    let tools: [TranscriptMessage]
+    let active: Bool
+    @State private var toggled = false
+
+    private var open: Bool { active != toggled }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button {
+                toggled.toggle()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: open ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 8, weight: .bold))
+                        .frame(width: 12)
+                    Text(
+                        active
+                            ? "Working…" : "Used \(tools.count) tool\(tools.count == 1 ? "" : "s")"
+                    )
+                    .font(.system(size: 11, weight: .medium))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(.white.opacity(0.5))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if open {
+                ForEach(tools) { MessageBubble(message: $0) }
+                    .padding(.leading, 18)
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: open)
     }
 }
 
