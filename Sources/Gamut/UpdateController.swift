@@ -56,8 +56,8 @@ final class UpdateController {
                     if manual { model.updateStatus = "Gamut \(installed) is up to date." }
                     return
                 }
-                // An automatic update waits until the island is idle; the next check retries.
-                guard manual || model.mode == .hidden else { return }
+                // An automatic update waits until the island is at rest (not open, not dictating).
+                guard manual || [.hidden, .status, .compact].contains(model.mode) else { return }
                 try await install(release)
             } catch {
                 log.error("update failed: \(error)")

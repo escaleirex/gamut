@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-09
+
+### Fixed
+
+- Automatic updates also install while music plays or the resting counts show, not only when
+  the island is fully hidden.
+
 ## [1.2.1] - 2026-12-09
 
 ### Fixed
