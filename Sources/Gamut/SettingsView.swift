@@ -149,6 +149,22 @@ struct SettingsView: View {
                 Text("Double-tap ⌘").tag(GamutSettings.Shortcut.doubleCommand)
                 Text("Double-tap ⌥").tag(GamutSettings.Shortcut.doubleOption)
                 Text("Double-tap ⌃").tag(GamutSettings.Shortcut.doubleControl)
+                Text("Custom combination").tag(GamutSettings.Shortcut.custom)
+            }
+            if model.settings.shortcut == .custom {
+                LabeledContent("Combination") {
+                    KeyRecorder(
+                        model: model,
+                        key: Binding(
+                            get: {
+                                model.settings.customShortcut
+                                    ?? DictationKey(
+                                        keyCode: 0, modifierOnly: false, modifiers: 0,
+                                        name: "Click to record")
+                            },
+                            set: { model.settings.customShortcut = $0 }))
+                }
+                Text(KeyRecorder.hint).font(.caption).foregroundStyle(.secondary)
             }
             Toggle(
                 "Open it when hovering the island", isOn: $model.settings.openAgentsOnHover)

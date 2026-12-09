@@ -158,6 +158,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let shortcuts = ShortcutMonitor(
             modifier: { [weak model] in model?.settings.shortcut ?? .doubleCommand },
+            custom: { [weak model] in
+                model?.capturingDictationKey == true ? nil : model?.settings.customShortcut
+            },
             onDoubleTap: { [weak self] in self?.toggleAgentsPanel() },
             onEscape: { [weak model] in model?.agentsOpen = false },
             onLocalKey: { [weak self] event in self?.handlePanelKey(event) ?? false },

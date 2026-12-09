@@ -2,14 +2,18 @@ import AppKit
 import GamutCore
 import SwiftUI
 
-/// Waits for the next key or combination and makes it the dictation key.
+/// Waits for the next key or combination and hands it over: a modifier on its own, several
+/// modifiers together (⌃⌥), or a key with modifiers (⌃⌥Space).
 @MainActor
 final class KeyCapture {
     private var monitor: Any?
-    private var pending: (code: UInt16, flag: UInt, name: String)?
+    private var peak: UInt = 0
+    private var lastCode: UInt16 = 0
+    private var apply: ((DictationKey) -> Void)?
 
-    func begin(_ model: NotchModel) {
+    func begin(_ model: NotchModel, apply: @escaping (DictationKey) -> Void) {
         end(model)
+        self.apply = apply
         model.capturingDictationKey = true
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) {
             [weak self, weak model] event in
@@ -22,8 +26,14 @@ final class KeyCapture {
     func end(_ model: NotchModel) {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
-        pending = nil
+        peak = 0
+        apply = nil
         model.capturingDictationKey = false
+    }
+
+    private func finish(_ key: DictationKey, _ model: NotchModel) {
+        apply?(key)
+        end(model)
     }
 
     /// Returns true when the event was used up.
@@ -31,12 +41,34 @@ final class KeyCapture {
         let bits = UInt(event.modifierFlags.rawValue)
         if event.type == .flagsChanged {
             guard let info = DictationKey.modifier(forKeyCode: event.keyCode) else { return true }
-            if bits & info.flag != 0 {
-                pending = (event.keyCode, info.flag, info.name)
-            } else if let pending, pending.code == event.keyCode {
-                model.settings.dictationKey = DictationKey(
-                    keyCode: pending.code, modifierOnly: true, modifiers: 0, name: pending.name)
-                end(model)
+            if info.flag == DictationKey.function {
+                // Fn works alone only.
+                if bits & info.flag != 0 {
+                    peak = info.flag
+                    lastCode = event.keyCode
+                } else if peak == info.flag {
+                    finish(
+                        DictationKey(
+                            keyCode: 63, modifierOnly: true, modifiers: 0, name: info.name), model)
+                }
+                return true
+            }
+            let held = bits & DictationKey.mask
+            if held != 0 {
+                peak |= held
+                if bits & info.flag != 0 { lastCode = event.keyCode }
+            } else if peak != 0 {
+                // Everything is up: one modifier is that very key, several are a chord.
+                if peak.nonzeroBitCount == 1,
+                    let single = DictationKey.modifier(forKeyCode: lastCode)
+                {
+                    finish(
+                        DictationKey(
+                            keyCode: lastCode, modifierOnly: true, modifiers: 0, name: single.name),
+                        model)
+                } else {
+                    finish(.chord(peak), model)
+                }
             }
             return true
         }
@@ -48,11 +80,11 @@ final class KeyCapture {
         let modifiers = bits & DictationKey.mask
         // A plain letter would be typed all the time, so a combination needs a modifier.
         guard modifiers != 0 || function != nil else { return true }
-        pending = nil
-        model.settings.dictationKey = DictationKey(
-            keyCode: event.keyCode, modifierOnly: false, modifiers: modifiers,
-            name: DictationKey.symbols(for: modifiers) + Self.name(of: event, function))
-        end(model)
+        finish(
+            DictationKey(
+                keyCode: event.keyCode, modifierOnly: false, modifiers: modifiers,
+                name: DictationKey.symbols(for: modifiers) + Self.name(of: event, function)),
+            model)
         return true
     }
 
@@ -80,7 +112,6 @@ final class KeyCapture {
 /// is and whether it is on this Mac yet.
 struct DictationSettingsSection: View {
     @Bindable var model: NotchModel
-    @State private var capture = KeyCapture()
 
     private var speech: SpeechModel { SpeechModel.named(model.settings.speechModel) }
     private var cleanup: CleanupModel { CleanupModel.named(model.settings.cleanupModel) }
@@ -94,16 +125,7 @@ struct DictationSettingsSection: View {
             }
             LabeledContent("Hold to dictate") {
                 HStack {
-                    Button(
-                        model.capturingDictationKey
-                            ? "Press a key…" : model.settings.dictationKey.name
-                    ) {
-                        if model.capturingDictationKey {
-                            capture.end(model)
-                        } else {
-                            capture.begin(model)
-                        }
-                    }
+                    KeyRecorder(model: model, key: $model.settings.dictationKey)
                     if model.settings.dictationKey != .rightCommand {
                         Button("Reset") { model.settings.dictationKey = .rightCommand }
                     }
@@ -163,5 +185,33 @@ struct DictationSettingsSection: View {
                     .disabled(model.dictationProgress != nil)
             }
         }
+    }
+}
+
+/// A button that records a shortcut: press the keys, then let go. Esc cancels.
+struct KeyRecorder: View {
+    static let hint =
+        "Press the keys, then let go: a modifier (⌘ ⌥ ⌃ ⇧ Fn), several together (⌃⌥) or a key with modifiers (⌃⌥Space). Esc cancels."
+
+    let model: NotchModel
+    @Binding var key: DictationKey
+    @State private var capture = KeyCapture()
+    @State private var recording = false
+
+    var body: some View {
+        Button(recording ? "Press keys…" : key.name) {
+            if recording {
+                capture.end(model)
+                recording = false
+            } else {
+                recording = true
+                capture.begin(model) { recorded in
+                    key = recorded
+                    recording = false
+                }
+            }
+        }
+        // Esc or a click elsewhere ends the capture without a result.
+        .onChange(of: model.capturingDictationKey) { _, now in if !now { recording = false } }
     }
 }

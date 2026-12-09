@@ -103,7 +103,15 @@ final class DictationController {
     private func handle(_ event: NSEvent) {
         guard model.settings.localDictation, !model.capturingDictationKey else { return }
         let key = model.settings.dictationKey
-        if key.modifierOnly {
+        if key.isChord {
+            if event.type == .keyDown {
+                if held && !recording { starter?.cancel() }
+                return
+            }
+            guard event.type == .flagsChanged else { return }
+            let bits = UInt(event.modifierFlags.rawValue) & DictationKey.mask
+            press(bits == key.modifiers, delay: 250)
+        } else if key.modifierOnly {
             if event.type == .keyDown {
                 // The modifier with another key is a shortcut, not a dictation.
                 if held && !recording { starter?.cancel() }

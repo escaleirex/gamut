@@ -484,3 +484,23 @@ import Testing
         #expect(MemoryFit.comfortable.note.isEmpty)
     }
 }
+
+@Suite struct KeyChordTests {
+    @Test func chordsAreModifiersHeldTogether() {
+        let chord = DictationKey.chord(DictationKey.control | DictationKey.option)
+        #expect(chord.isChord && chord.modifierOnly && chord.name == "⌃⌥")
+        #expect(!DictationKey.rightCommand.isChord)
+    }
+
+    @Test func aCustomPanelShortcutSurvivesSaving() throws {
+        var settings = GamutSettings()
+        settings.shortcut = .custom
+        settings.customShortcut = .chord(DictationKey.command | DictationKey.shift)
+        let copy = try JSONDecoder().decode(
+            GamutSettings.self, from: JSONEncoder().encode(settings))
+        #expect(copy.shortcut == .custom && copy.customShortcut == settings.customShortcut)
+        #expect(
+            try JSONDecoder().decode(GamutSettings.self, from: Data("{}".utf8)).customShortcut
+                == nil)
+    }
+}

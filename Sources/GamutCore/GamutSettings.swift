@@ -6,6 +6,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         case doubleCommand
         case doubleOption
         case doubleControl
+        /// Any key combination, recorded in the settings (`customShortcut`).
+        case custom
     }
 
     public enum CharacterStyle: String, Codable, CaseIterable, Sendable {
@@ -22,6 +24,7 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     /// How long a Claude app chat stays listed after it was last open.
     public var chatRetentionMinutes = 15
     public var shortcut: Shortcut = .doubleCommand
+    public var customShortcut: DictationKey?
     public var haptics = true
     /// Code agents that stay quiet this long leave the office without a SessionEnd.
     public var staleAgentMinutes = 60
@@ -83,6 +86,7 @@ public struct GamutSettings: Codable, Equatable, Sendable {
             ?? defaults.chatRetentionMinutes
         shortcut =
             (try? container.decodeIfPresent(Shortcut.self, forKey: .shortcut)) ?? defaults.shortcut
+        customShortcut = try? container.decodeIfPresent(DictationKey.self, forKey: .customShortcut)
         haptics = try container.decodeIfPresent(Bool.self, forKey: .haptics) ?? defaults.haptics
         staleAgentMinutes =
             try container.decodeIfPresent(Int.self, forKey: .staleAgentMinutes)

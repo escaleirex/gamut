@@ -117,6 +117,17 @@ public struct DictationKey: Codable, Equatable, Sendable {
     /// Command, option, control, shift: the bits that tell a combination apart.
     public static let mask: UInt = command | option | control | shift
 
+    /// Stand-in key code for several modifiers held together (⌃⌥).
+    public static let chordCode: UInt16 = 0xFFFF
+
+    /// True for modifiers held together, such as ⌃⌥, with no other key.
+    public var isChord: Bool { modifierOnly && keyCode == Self.chordCode }
+
+    public static func chord(_ bits: UInt) -> DictationKey {
+        DictationKey(
+            keyCode: chordCode, modifierOnly: true, modifiers: bits, name: symbols(for: bits))
+    }
+
     public static let rightCommand = DictationKey(
         keyCode: 54, modifierOnly: true, modifiers: 0, name: "Right ⌘")
 
