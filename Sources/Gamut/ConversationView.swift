@@ -109,29 +109,43 @@ struct ConversationView: View {
                     .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             }
 
-            if showSubagents, session.provider == .t3 {
-                ScrollView { SubagentList(subagents: model.t3Subagents) }
-                    .scrollIndicators(.never)
-            } else if messages.isEmpty {
-                Text(emptyConversation)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollViewReader { proxy in
-                    // A short conversation sits still; a long one scrolls, pinned to the bottom.
-                    ViewThatFits(in: .vertical) {
+            Group {
+                if showSubagents, session.provider == .t3 {
+                    ScrollView { SubagentList(subagents: model.t3Subagents) }
+                        .scrollIndicators(.never)
+                } else if messages.isEmpty {
+                    Text(emptyConversation)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    if model.renderingStill {
                         bubbles.frame(maxHeight: .infinity, alignment: .top)
-                        ScrollView { bubbles }
-                            .defaultScrollAnchor(.bottom)
-                    }
-                    .scrollIndicators(.never)
-                    .onAppear { proxy.scrollTo(messages.last?.id, anchor: .bottom) }
-                    .onChange(of: messages.last?.id) { _, last in
-                        withAnimation { proxy.scrollTo(last, anchor: .bottom) }
+                    } else {
+                        // One scroll view for every length: switching between two views would rebuild
+                        // the text views and drop the user's selection. A short conversation stays at
+                        // the top; a long one opens pinned to the bottom.
+                        GeometryReader { proxy in
+                            ScrollViewReader { reader in
+                                ScrollView {
+                                    VStack(spacing: 0) {
+                                        bubbles
+                                        Color.clear.frame(height: 1).id("bottom")
+                                    }
+                                    .frame(minHeight: proxy.size.height, alignment: .top)
+                                }
+                                .defaultScrollAnchor(.bottom)
+                                .scrollIndicators(.never)
+                                .onChange(of: messages.last?.id) { _, _ in
+                                    withAnimation { reader.scrollTo("bottom", anchor: .bottom) }
+                                }
+                            }
+                        }
                     }
                 }
+
             }
+            .overlay(alignment: .bottomTrailing) { quotePill }
 
             if model.settings.replyFromPanel, session.provider == .claude || session.provider == .t3
             {
@@ -260,22 +274,30 @@ struct ConversationView: View {
             }
             .padding(10)
             .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
-        } else if let selection = model.quote.selection {
-            HStack {
-                Spacer()
-                Button {
-                    model.quote.composing = selection
-                    model.quote.note = ""
-                } label: {
-                    Label("Quote", systemImage: "quote.opening")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(.white.opacity(0.92)))
-                }
-                .buttonStyle(.plain)
+        }
+    }
+
+    /// Floats over the conversation instead of taking room: making space for it would shift the
+    /// text under the pointer in the middle of a drag-selection.
+    @ViewBuilder private var quotePill: some View {
+        if let selection = model.quote.selection, model.quote.composing == nil,
+            model.quote.attached == nil
+        {
+            Button {
+                model.quote.composing = selection
+                model.quote.note = ""
+            } label: {
+                Label("Quote", systemImage: "quote.opening")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(.white.opacity(0.92)))
+                    .shadow(color: .black.opacity(0.4), radius: 6)
             }
+            .buttonStyle(.plain)
+            .padding(8)
+            .transition(.opacity)
         }
     }
 
@@ -415,7 +437,7 @@ private struct MessageBubble: View {
         case .user:
             HStack {
                 Spacer(minLength: 80)
-                MarkdownText(text: message.text)
+                Text(Markdown.attributed(message.text))
                     .font(.system(size: 12))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)

@@ -7,12 +7,18 @@ struct MarkdownText: View {
     @Environment(\.onTextSelection) private var onSelection
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(Markdown.blocks(text).enumerated()), id: \.offset) { _, block in
-                view(for: block)
+        if let onSelection {
+            // One text view for the whole message, so a selection can span paragraphs.
+            SelectableText(markdown: text, onSelection: onSelection)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(Markdown.blocks(text).enumerated()), id: \.offset) { _, block in
+                    view(for: block)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -23,7 +29,7 @@ struct MarkdownText: View {
                 .font(.system(size: level == 1 ? 14 : 13, weight: .semibold))
                 .padding(.top, 2)
         case .paragraph(let text):
-            prose(text)
+            Text(Markdown.attributed(text))
         case .bullet(let indent, let text):
             item("•", text, indent: indent)
         case .numbered(let number, let indent, let text):
@@ -46,20 +52,10 @@ struct MarkdownText: View {
         }
     }
 
-    /// Selectable (and quotable) when the surrounding view listens for selections.
-    @ViewBuilder
-    private func prose(_ text: String) -> some View {
-        if let onSelection {
-            SelectableText(markdown: text, onSelection: onSelection)
-        } else {
-            Text(Markdown.attributed(text))
-        }
-    }
-
     private func item(_ marker: String, _ text: String, indent: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             Text(marker).foregroundStyle(.white.opacity(0.55))
-            prose(text)
+            Text(Markdown.attributed(text))
         }
         .padding(.leading, CGFloat(indent) * 12)
     }

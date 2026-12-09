@@ -17,6 +17,8 @@ enum PreviewRenderer {
         var conversation = false
         var t3Chat = false
         var dictating = false
+        /// Rendered through AppKit, which draws the selectable text views `ImageRenderer` can't.
+        var live = false
         var hour = 14
         var usage = false
         /// Alerts off, so a waiting agent shows in the counts instead of blinking.
@@ -70,6 +72,7 @@ enum PreviewRenderer {
                 conversation: true),
             Scene(name: "agents-t3-chat", sessions: t3Sessions, agentsOpen: true, t3Chat: true),
             Scene(name: "dictating", dictating: true),
+            Scene(name: "agents-live-chat", sessions: listSessions, agentsOpen: true, live: true),
             Scene(name: "agents-new-session", agentsOpen: true, newSession: true),
             Scene(
                 name: "agents-usage", tab: .usage, sessions: listSessions, agentsOpen: true,
@@ -116,6 +119,12 @@ enum PreviewRenderer {
             ]
             if scene.quiet { model.settings.alertWhenNeeded = false }
             if scene.dictating { model.dictating = true }
+            if scene.live {
+                model.renderingStill = false
+                model.selectedSessionID = "a"
+                model.transcript = liveTranscript
+                model.quote.selection = "The daily endpoint is called once per row"
+            }
             if scene.t3Chat {
                 model.selectedSessionID = "t3:a"
                 model.transcript = sampleTranscript
@@ -155,7 +164,12 @@ enum PreviewRenderer {
                     LinearGradient(
                         colors: [Color(hex: 0x3A2E6E), Color(hex: 0x1F4E79), Color(hex: 0x0F2A3F)],
                         startPoint: .topLeading, endPoint: .bottomTrailing))
-            try write(view, to: directory.appending(path: "\(scene.name).png"))
+            if scene.live {
+                try writeLive(
+                    view, size: frame.size, to: directory.appending(path: "\(scene.name).png"))
+            } else {
+                try write(view, to: directory.appending(path: "\(scene.name).png"))
+            }
         }
     }
 
@@ -186,6 +200,35 @@ enum PreviewRenderer {
         renderer.scale = 2
         return renderer.nsImage
     }
+
+    private static func writeLive(_ view: some View, size: CGSize, to url: URL) throws {
+        let host = NSHostingView(rootView: view)
+        host.frame = CGRect(origin: .zero, size: size)
+        let window = NSWindow(
+            contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        host.layoutSubtreeIfNeeded()
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        guard let png = rep.representation(using: .png, properties: [:]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        try png.write(to: url)
+        print(url.path)
+    }
+
+    private static let liveTranscript: [TranscriptMessage] = [
+        .init(id: "1", role: .user, text: "Why is the forecast screen slow?"),
+        .init(
+            id: "2", role: .assistant,
+            text:
+                "Two things stand out:\n\n- The **daily endpoint** is called once per row, not once per screen.\n- Images are decoded on the main thread.\n\nFix the first with `async let`:\n\n```\nasync let days = api.daily()\n```\n\nThen measure again. A second paragraph that is long enough to wrap onto more than one line in the panel, so the wrapping can be checked."
+        ),
+    ]
 
     private static func write(_ view: some View, to url: URL) throws {
         let renderer = ImageRenderer(content: view)
