@@ -50,6 +50,10 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var openAgentsOnHover = true
     /// Open the island downward while OpenWhispr is recording.
     public var showDictation = true
+    /// Dictate with Gamut itself (hold Right ⌘), instead of leaving it to OpenWhispr.
+    public var localDictation = false
+    /// Tidy the dictated text with a small local model before it is typed.
+    public var cleanupDictation = true
     /// Cider's external-app token (Cider → Settings → Connectivity). Empty turns Cider off.
     public var ciderToken = ""
 
@@ -116,6 +120,12 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         showDictation =
             try container.decodeIfPresent(Bool.self, forKey: .showDictation)
             ?? defaults.showDictation
+        localDictation =
+            try container.decodeIfPresent(Bool.self, forKey: .localDictation)
+            ?? defaults.localDictation
+        cleanupDictation =
+            try container.decodeIfPresent(Bool.self, forKey: .cleanupDictation)
+            ?? defaults.cleanupDictation
         ciderToken =
             try container.decodeIfPresent(String.self, forKey: .ciderToken) ?? defaults.ciderToken
     }

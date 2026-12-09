@@ -121,7 +121,12 @@ enum PreviewRenderer {
                     accentColor: "#3b82f6"),
             ]
             if scene.quiet { model.settings.alertWhenNeeded = false }
-            if scene.dictating { model.dictating = true }
+            if scene.dictating {
+                model.dictating = true
+                model.dictationText =
+                    "So the thing I want to change is how the island opens when I hold the key, and the words show up while I am still talking"
+                model.dictationLevels = [0.2, 0.5, 0.9, 0.6, 0.8, 0.3, 0.5]
+            }
             if scene.live {
                 model.renderingStill = false
                 model.selectedSessionID = "a"

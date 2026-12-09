@@ -395,3 +395,43 @@ import Testing
         #expect(!T3MCP.signInCodeArguments.contains("filesystem:write"))
     }
 }
+
+@Suite struct DictationTests {
+    @Test func buildsTheSpeechRequestAndReadsTheAnswer() {
+        #expect(
+            Dictation.transcribeURL(port: 6091, language: "pt").absoluteString
+                == "http://127.0.0.1:6091/transcribe?language=pt")
+        #expect(
+            Dictation.text(fromTranscription: Data(#"{"text":" olá ","processingMs":4}"#.utf8))
+                == "olá")
+        #expect(Dictation.text(fromTranscription: Data("no".utf8)) == nil)
+    }
+
+    @Test func trustsACleanedAnswerOnlyWhenItStillLooksLikeTheTranscript() {
+        func answer(_ text: String) -> Data {
+            Data(#"{"choices":[{"message":{"content":"\#(text)"}}]}"#.utf8)
+        }
+        let raw = "um send me the report by friday"
+        #expect(
+            Dictation.cleaned(fromResponse: answer("Send me the report by Friday."), raw: raw)
+                != nil)
+        #expect(Dictation.cleaned(fromResponse: answer(""), raw: raw) == nil)
+        #expect(
+            Dictation.cleaned(fromResponse: answer(String(repeating: "x", count: 300)), raw: raw)
+                == nil)
+        #expect(
+            Dictation.cleaned(fromResponse: answer("<transcript>Hi.</transcript>"), raw: "hi")
+                == "Hi.")
+    }
+
+    @Test func showsTheNewestWords() {
+        #expect(Dictation.tail(of: "short") == "short")
+        #expect(Dictation.tail(of: "one two three four", limit: 10) == "…three four")
+    }
+
+    @Test func measuresLoudness() {
+        #expect(Dictation.level(of: []) == 0)
+        #expect(Dictation.level(of: [Float](repeating: 0.5, count: 100)) == 1)
+        #expect(Dictation.level(of: [Float](repeating: 0, count: 100)) == 0)
+    }
+}

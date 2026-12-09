@@ -26,6 +26,8 @@
     <true/>
     <key>NSAppleEventsUsageDescription</key>
     <string>Gamut reads and controls playback in your music apps and enabled browsers and opens or focuses agent sessions in Terminal.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Gamut listens while you hold the dictation key, transcribes on this Mac and types the text. Audio is not saved or sent anywhere.</string>
     <key>NSAudioCaptureUsageDescription</key>
     <string>Gamut measures system audio levels to animate the waveform. It does not save audio.</string>
 </dict>

@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var chats: ClaudeChatMonitor?
     private var t3: T3Monitor?
     private var dictation: DictationMonitor?
+    private var localDictation: DictationController?
     private var usage: SubscriptionUsageMonitor?
     private var transcripts: TranscriptMonitor?
     private var boss: BossMonitor?
@@ -125,6 +126,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let dictation = DictationMonitor(model: model)
         dictation.start()
         self.dictation = dictation
+        let localDictation = DictationController(model: model)
+        localDictation.start()
+        self.localDictation = localDictation
         let transcripts = TranscriptMonitor(model: model)
         let boss = BossMonitor(model: model)
         let usage = SubscriptionUsageMonitor(model: model)
@@ -206,6 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         waveform?.setActive(false)
         agents?.stop()
+        localDictation?.engine.stop()
     }
 
     func applicationDidChangeScreenParameters(_ notification: Notification) {
@@ -269,7 +274,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let model else { return }
         let rect = NotchLayout.visibleRect(
             for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
-            statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth)
+            statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
+            dictationText: model.dictationHasText)
         let rate = PointerPollRate.resolve(pointer: pointer, island: rect, previous: hoverRate)
         guard hoverRate != rate else { return }
         hoverTimer?.invalidate()
@@ -295,7 +301,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let model, let panel else { return }
         let rect = NotchLayout.visibleRect(
             for: model.mode, geometry: model.geometry, lyrics: model.lyrics != nil,
-            statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth)
+            statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
+            dictationText: model.dictationHasText)
         let hovering = rect.insetBy(dx: -2, dy: -2).contains(pointer)
         if model.isHovering != hovering { model.isHovering = hovering }
         // A half-typed reply keeps the panel open even if the pointer drifts away.

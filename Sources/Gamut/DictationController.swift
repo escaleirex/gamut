@@ -1,0 +1,240 @@
+import AVFoundation
+import AppKit
+import GamutCore
+
+/// Takes audio from the microphone for the length of one dictation.
+final class Recorder: @unchecked Sendable {
+    private let engine = AVAudioEngine()
+    private let lock = NSLock()
+    private var samples: [Float] = []
+    private var recent: Float = 0
+
+    func start() throws {
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard
+            let target = AVAudioFormat(
+                commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false
+            ),
+            let converter = AVAudioConverter(from: format, to: target)
+        else { throw CocoaError(.featureUnsupported) }
+        input.installTap(onBus: 0, bufferSize: 2048, format: format) { [self] buffer, _ in
+            let capacity =
+                AVAudioFrameCount(Double(buffer.frameLength) * 16_000 / format.sampleRate) + 32
+            guard let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else {
+                return
+            }
+            nonisolated(unsafe) var supplied = false
+            converter.convert(to: out, error: nil) { _, status in
+                if supplied {
+                    status.pointee = .noDataNow
+                    return nil
+                }
+                supplied = true
+                status.pointee = .haveData
+                return buffer
+            }
+            guard let data = out.floatChannelData else { return }
+            let block = Array(UnsafeBufferPointer(start: data[0], count: Int(out.frameLength)))
+            lock.lock()
+            samples += block
+            recent = Dictation.level(of: block)
+            lock.unlock()
+        }
+        try engine.start()
+    }
+
+    var snapshot: [Float] { lock.withLock { samples } }
+    var level: Float { lock.withLock { recent } }
+
+    func stop() -> [Float] {
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        return snapshot
+    }
+}
+
+/// Hold Right ⌘ to dictate: Gamut listens, shows the words as they come, tidies them with a
+/// local model and types them where the cursor is. Everything stays on this Mac.
+@MainActor
+final class DictationController {
+    private let model: NotchModel
+    let engine = LocalEngine()
+    private var recorder: Recorder?
+    private var held = false
+    private var recording = false
+    private var starter: Task<Void, Never>?
+    private var live: Task<Void, Never>?
+    private var ticker: Timer?
+    private var monitors: [Any] = []
+    private static let rightCommand: UInt16 = 54
+
+    init(model: NotchModel) {
+        self.model = model
+    }
+
+    func start() {
+        let handler: (NSEvent) -> Void = { [weak self] event in
+            MainActor.assumeIsolated { self?.handle(event) }
+        }
+        if let global = NSEvent.addGlobalMonitorForEvents(
+            matching: [.flagsChanged, .keyDown], handler: handler)
+        {
+            monitors.append(global)
+        }
+        if let local = NSEvent.addLocalMonitorForEvents(
+            matching: [.flagsChanged, .keyDown],
+            handler: { event in
+                handler(event)
+                return event
+            })
+        {
+            monitors.append(local)
+        }
+    }
+
+    // MARK: Key
+
+    private func handle(_ event: NSEvent) {
+        guard model.settings.localDictation else { return }
+        if event.type == .keyDown {
+            // Right ⌘ with another key is a shortcut, not a dictation.
+            if held && !recording { starter?.cancel() }
+            return
+        }
+        guard event.keyCode == Self.rightCommand else { return }
+        let down = event.modifierFlags.contains(.command)
+        if down && !held {
+            held = true
+            starter = Task {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled, held else { return }
+                await begin()
+            }
+        } else if !down && held {
+            held = false
+            starter?.cancel()
+            if recording { finish() }
+        }
+    }
+
+    // MARK: Recording
+
+    private func begin() async {
+        guard !recording else { return }
+        if !NSRunningApplication.runningApplications(
+            withBundleIdentifier: DictationMonitor.bundleID
+        )
+        .isEmpty {
+            return flash("Quit OpenWhispr: both would type the text.")
+        }
+        guard await microphoneAllowed() else {
+            return flash("Allow the microphone for Gamut in System Settings → Privacy.")
+        }
+        guard held else { return }
+        do { try engine.prepare() } catch { return flash(error.localizedDescription) }
+        let recorder = Recorder()
+        do { try recorder.start() } catch { return flash("The microphone could not start.") }
+        self.recorder = recorder
+        recording = true
+        model.dictationText = ""
+        model.dictationStatus = nil
+        model.dictationLevels = []
+        model.dictating = true
+        ticker = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        Task { try? await engine.ensureSpeech() }
+        live = Task { await liveLoop(recorder) }
+    }
+
+    private func tick() {
+        guard let recorder else { return }
+        model.dictationLevels = Array((model.dictationLevels + [recorder.level]).suffix(7))
+    }
+
+    /// Re-reads the last seconds of audio while the key is held, so the words show as they come.
+    private func liveLoop(_ recorder: Recorder) async {
+        while recording && !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(700))
+            let samples = Array(recorder.snapshot.suffix(16_000 * 25))
+            guard recording, samples.count > 8_000,
+                let text = try? await engine.transcribe(samples), recording
+            else { continue }
+            model.dictationText = text
+        }
+    }
+
+    private func finish() {
+        recording = false
+        ticker?.invalidate()
+        live?.cancel()
+        let samples = recorder?.stop() ?? []
+        recorder = nil
+        model.dictationLevels = []
+        guard samples.count > 4_800 else { return reset() }
+        model.dictationStatus = "Transcribing…"
+        Task {
+            do {
+                var text = try await engine.transcribe(samples)
+                if model.settings.cleanupDictation, engine.canClean, !text.isEmpty {
+                    model.dictationText = text
+                    model.dictationStatus = "Cleaning up…"
+                    text = await engine.clean(text) ?? text
+                }
+                model.dictationText = text
+                model.dictationStatus = nil
+                if !text.isEmpty { Self.type(text) }
+                try? await Task.sleep(for: .milliseconds(900))
+                reset()
+            } catch {
+                flash(error.localizedDescription)
+            }
+        }
+    }
+
+    private func reset() {
+        model.dictating = false
+        model.dictationText = ""
+        model.dictationStatus = nil
+        model.dictationLevels = []
+    }
+
+    /// Shows a short problem in the island, then closes it.
+    private func flash(_ message: String) {
+        recording = false
+        model.dictationText = ""
+        model.dictationStatus = message
+        model.dictating = true
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            if !recording { reset() }
+        }
+    }
+
+    private func microphoneAllowed() async -> Bool {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: true
+        case .notDetermined: await AVCaptureDevice.requestAccess(for: .audio)
+        default: false
+        }
+    }
+
+    /// Puts the text on the pasteboard, presses ⌘V, and gives the old contents back.
+    private static func type(_ text: String) {
+        let board = NSPasteboard.general
+        let previous = board.string(forType: .string)
+        board.clearContents()
+        board.setString(text, forType: .string)
+        let source = CGEventSource(stateID: .combinedSessionState)
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: down)
+            event?.flags = .maskCommand
+            event?.post(tap: .cgAnnotatedSessionEventTap)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            board.clearContents()
+            if let previous { board.setString(previous, forType: .string) }
+        }
+    }
+}

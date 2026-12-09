@@ -8,7 +8,8 @@ struct NotchRootView: View {
     private var size: CGSize {
         NotchLayout.size(
             for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
-            statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth)
+            statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
+            dictationText: model.dictationHasText)
     }
     private var shape: UnevenRoundedRectangle {
         let radius = NotchLayout.bottomRadius(for: mode)

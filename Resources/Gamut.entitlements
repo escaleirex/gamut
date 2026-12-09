@@ -5,5 +5,8 @@
     <!-- Hardened runtime blocks Apple Events without this; needed for Spotify and Music. -->
     <key>com.apple.security.automation.apple-events</key>
     <true/>
+    <!-- Dictation records the microphone. -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
 </dict>
 </plist>

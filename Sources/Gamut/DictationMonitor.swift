@@ -1,5 +1,6 @@
 import AppKit
 import CoreAudio
+import GamutCore
 import SwiftUI
 
 /// Notices when a dictation app is recording: it is running and the default microphone is in
@@ -23,6 +24,8 @@ final class DictationMonitor {
     }
 
     private func poll() {
+        // Gamut's own dictation drives the island itself.
+        guard !model.settings.localDictation else { return }
         let active =
             model.settings.showDictation
             && !NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID)
@@ -50,39 +53,62 @@ final class DictationMonitor {
     }
 }
 
-/// "Listening": the island opened downward, with live-looking bars.
+/// "Listening": mic and bars on the notch ears and, once words arrive, the text below.
 struct DictationView: View {
     let model: NotchModel
 
+    private var message: String {
+        model.dictationStatus ?? Dictation.tail(of: model.dictationText)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            Color.clear.frame(height: model.geometry.notch.height)
-            HStack(spacing: 10) {
+            HStack {
                 Image(systemName: "mic.fill")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(T3Status.waiting)
-                Text("Listening…")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                Spacer(minLength: 0)
-                TimelineView(.animation(minimumInterval: 1.0 / 20, paused: model.renderingStill)) {
-                    timeline in
-                    let time =
-                        model.renderingStill ? 1 : timeline.date.timeIntervalSinceReferenceDate
-                    HStack(spacing: 3) {
-                        ForEach(0..<7, id: \.self) { index in
-                            Capsule()
-                                .fill(T3Status.waiting)
-                                .frame(
-                                    width: 3,
-                                    height: 6 + 14 * abs(sin(time * 5 + Double(index) * 0.9)))
-                        }
-                    }
-                    .frame(height: 22)
+                    .frame(width: NotchLayout.dictatingEar - 6)
+                Spacer(minLength: model.geometry.notch.width)
+                bars.frame(width: NotchLayout.dictatingEar - 6)
+            }
+            .padding(.horizontal, 3)
+            .frame(height: model.geometry.notch.height)
+            if model.dictationHasText {
+                Text(message)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(model.dictationStatus == nil ? 0.92 : 0.55))
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .padding(.horizontal, 22)
+                    .padding(.top, 4)
+                    .padding(.bottom, 16)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    /// Follows the microphone for Gamut's own dictation, and sways on its own when the audio
+    /// belongs to another app.
+    private var bars: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: model.renderingStill)) {
+            timeline in
+            let time = model.renderingStill ? 1 : timeline.date.timeIntervalSinceReferenceDate
+            let levels = model.dictationLevels
+            HStack(spacing: 3) {
+                ForEach(0..<7, id: \.self) { index in
+                    let height: Double =
+                        levels.isEmpty
+                        ? 6 + 14 * abs(sin(time * 5 + Double(index) * 0.9))
+                        : 4 + 18
+                            * Double(
+                                levels[max(0, min(levels.count - 1, index - (7 - levels.count)))])
+                    Capsule()
+                        .fill(T3Status.waiting)
+                        .frame(width: 3, height: height)
                 }
             }
-            .padding(.horizontal, 20)
-            .frame(height: NotchLayout.dictatingSize.height)
+            .frame(height: 22)
         }
     }
 }

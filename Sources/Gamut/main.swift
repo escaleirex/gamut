@@ -94,6 +94,29 @@ case "preview-snapshots":
         }
     }
 
+case "transcribe":
+    // Gamut transcribe <16 kHz mono float32 .wav>: the local dictation pipeline without the key.
+    guard let path = arguments.dropFirst().first,
+        let wav = FileManager.default.contents(atPath: path),
+        let marker = wav.range(of: Data("data".utf8))
+    else { fail("usage: Gamut transcribe <file.wav>") }
+    let pcm = wav[(marker.upperBound + 4)...]
+    let samples = pcm.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+    Task { @MainActor in
+        let engine = LocalEngine()
+        do {
+            try engine.prepare()
+            let raw = try await engine.transcribe(samples)
+            print("raw:     \(raw)")
+            print("cleaned: \(await engine.clean(raw) ?? "(unavailable)")")
+        } catch {
+            print("failed: \(error.localizedDescription)")
+        }
+        engine.stop()
+        exit(0)
+    }
+    RunLoop.main.run()
+
 case "diag":
     guard arguments.count == 1 else { fail("usage: Gamut diag") }
     for provider in AgentProvider.hooked {
@@ -109,6 +132,13 @@ case "diag":
         print(
             "  T3 thread: \(session.activity.summary) – \(session.projectName)  messages: \(T3Threads.threadID(of: session).map { T3CLI.conversation(threadID: $0).messages.count } ?? -1)"
         )
+    }
+    var scanner = SubscriptionUsageScanner(
+        directory: FileManager.default.homeDirectoryForCurrentUser.appending(
+            path: ".t3/userdata/logs/provider"))
+    for account in scanner.scan() {
+        let windows = account.windows.map { "\($0.title) \(Int($0.utilization * 100))%" }
+        print("Usage \(account.id): \(windows.joined(separator: ", ")) as of \(account.asOf)")
     }
     print(
         "Launch at login: \(SMAppService.mainApp.status == .notFound ? (LoginAgent.isInstalled() ? "LaunchAgent installed" : "off") : "\(SMAppService.mainApp.status)")"
