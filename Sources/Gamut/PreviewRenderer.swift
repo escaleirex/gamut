@@ -17,6 +17,8 @@ enum PreviewRenderer {
         var conversation = false
         var hour = 14
         var usage = false
+        /// Alerts off, so a waiting agent shows in the counts instead of blinking.
+        var quiet = false
         var newSession = false
         /// Activities the sessions had a moment ago, to trigger the done checkmark.
         var before: [AgentSession]?
@@ -46,8 +48,9 @@ enum PreviewRenderer {
                 name: "status",
                 sessions: [
                     agent("w", "weather-app", .thinking), agent("m", "ml-pipeline", .thinking),
-                    agent("d", "docs-site", .idle),
-                ], usage: true),
+                    agent("d", "docs-site", .idle), agent("b", "billing-api", .waitingForUser),
+                    agent("x", "dotfiles", .idle),
+                ], usage: true, quiet: true),
             Scene(name: "attention", sessions: [agent("b", "billing-api", .waitingForUser)]),
             Scene(
                 name: "compact-attention", sessions: [agent("b", "billing-api", .waitingForUser)],
@@ -108,6 +111,7 @@ enum PreviewRenderer {
                     id: "claude_work", driver: "claudeAgent", displayName: "Work",
                     accentColor: "#3b82f6"),
             ]
+            if scene.quiet { model.settings.alertWhenNeeded = false }
             if scene.usage { model.subscriptionUsage = sampleUsage }
             if scene.newSession {
                 model.newSessionOpen = true

@@ -440,6 +440,8 @@ enum NotchLayout {
     static let permissionSize = CGSize(width: 440, height: 96)
     /// Signals stay quiet: each ear only fits a small status icon next to the hardware notch.
     static let signalEarWidth: CGFloat = 30
+    /// The resting island carries three counts and a percentage, so its ears are wider.
+    static let statusEarWidth: CGFloat = 86
 
     /// Extra height of the expanded player for the lyrics line.
     static let lyricsHeight: CGFloat = 24
@@ -450,7 +452,8 @@ enum NotchLayout {
         let notch = geometry.notch.size
         switch mode {
         case .hidden: return notch
-        case .compact, .status: return geometry.panel.size
+        case .compact: return geometry.panel.size
+        case .status: return CGSize(width: notch.width + statusEarWidth * 2, height: notch.height)
         case .expanded:
             return CGSize(
                 width: expandedSize.width,
