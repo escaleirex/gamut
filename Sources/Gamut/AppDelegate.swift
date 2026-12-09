@@ -167,6 +167,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onModeChange = { [weak self] mode in
             if mode != .agents, mode != .permission, self?.panel?.isKeyWindow == true {
                 self?.panel?.resignKey()
+                // Typing in the panel made Gamut frontmost; hand focus back to the user's app.
+                if NSApp.isActive, self?.settingsWindow?.isVisible != true { NSApp.deactivate() }
             }
             self?.updatePointerTracking(for: mode, at: NSEvent.mouseLocation)
         }

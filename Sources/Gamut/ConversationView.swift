@@ -1,3 +1,4 @@
+import AppKit
 import GamutCore
 import SwiftUI
 
@@ -7,6 +8,7 @@ struct ConversationView: View {
     let session: AgentSession
 
     private var messages: [TranscriptMessage] { model.transcript }
+    @FocusState private var replyFocused: Bool
     private var replying: Bool { model.replyingSessionIDs.contains(session.id) }
 
     var body: some View {
@@ -33,6 +35,15 @@ struct ConversationView: View {
                         Text(session.statusText)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.white.opacity(0.6))
+                        if let modelName = session.model {
+                            Text(
+                                "· "
+                                    + (session.effort.map { "\(modelName) · \($0.capitalized)" }
+                                        ?? modelName)
+                            )
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.4))
+                        }
                     }
                 }
                 Spacer()
@@ -96,6 +107,12 @@ struct ConversationView: View {
                 }
             }
 
+            if session.provider == .t3, !model.t3Subagents.isEmpty {
+                ScrollView { SubagentList(subagents: model.t3Subagents) }
+                    .scrollIndicators(.never)
+                    .frame(maxHeight: 110)
+            }
+
             if model.settings.replyFromPanel, session.provider == .claude || session.provider == .t3
             {
                 replyBar
@@ -104,7 +121,7 @@ struct ConversationView: View {
     }
 
     private var bubbles: some View {
-        VStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             ForEach(messages) { MessageBubble(message: $0) }
         }
         .padding(.vertical, 4)
@@ -142,6 +159,12 @@ struct ConversationView: View {
                         .foregroundStyle(.white)
                         .lineLimit(1...3)
                         .disabled(!canReply)
+                        .focused($replyFocused)
+                        // Dictation and paste tools type into the frontmost app, and the panel
+                        // alone never makes Gamut frontmost.
+                        .onChange(of: replyFocused) { _, focused in
+                            if focused { NSApp.activate() }
+                        }
                         .onSubmit(send)
                 }
                 Button(action: send) {
@@ -176,6 +199,7 @@ struct ConversationView: View {
 
 private struct MessageBubble: View {
     let message: TranscriptMessage
+    @State private var expanded = false
 
     var body: some View {
         switch message.role {
@@ -189,32 +213,116 @@ private struct MessageBubble: View {
                     .padding(.vertical, 6)
                     .background(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color(hex: 0x3E63DD)))
+                            .fill(.white.opacity(0.09)))
             }
         case .assistant:
-            HStack {
-                MarkdownText(text: message.text)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(.white.opacity(0.09)))
-                Spacer(minLength: 80)
-            }
+            // Like T3 Code: the answer is plain text on the page, not a bubble.
+            MarkdownText(text: message.text)
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.92))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 2)
         case .tool:
-            HStack(spacing: 6) {
-                Image(systemName: "chevron.right.2")
-                    .font(.system(size: 8, weight: .bold))
-                Text(message.text)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer()
+            VStack(alignment: .leading, spacing: 4) {
+                Button {
+                    if message.detail != nil { expanded.toggle() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: icon)
+                            .font(.system(size: 9, weight: .semibold))
+                            .frame(width: 12)
+                        Text(message.tool ?? "Tool").fontWeight(.semibold)
+                        Text(message.text).lineLimit(1).truncationMode(.middle)
+                        Spacer(minLength: 0)
+                        if message.detail != nil {
+                            Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 8, weight: .bold))
+                        }
+                    }
+                    .font(.system(size: 10.5, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if expanded, let detail = message.detail {
+                    Text(detail)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .textSelection(.enabled)
+                        .padding(8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)))
+                }
             }
-            .font(.system(size: 10, design: .monospaced))
-            .foregroundStyle(Color(hex: 0x4ADE80, opacity: 0.75))
-            .padding(.leading, 6)
+        }
+    }
+
+    private var icon: String {
+        switch message.tool {
+        case "Bash": "terminal"
+        case "Read": "doc.text"
+        case "Edit", "Write", "MultiEdit": "pencil"
+        case "Search", "WebSearch", "WebFetch": "globe"
+        case "Grep", "Glob": "magnifyingglass"
+        default: "wrench.and.screwdriver"
+        }
+    }
+}
+
+/// The subagents of a T3 Code thread: what each was asked and what it answered. Read-only,
+/// as in T3 Code itself.
+private struct SubagentList: View {
+    let subagents: [T3Subagent]
+    @State private var open: Set<String> = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Subagents")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.4))
+            ForEach(subagents) { agent in
+                VStack(alignment: .leading, spacing: 4) {
+                    Button {
+                        if open.contains(agent.id) {
+                            open.remove(agent.id)
+                        } else {
+                            open.insert(agent.id)
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(agent.isRunning ? T3Status.working : T3Status.done)
+                                .frame(width: 6, height: 6)
+                            Text(agent.title).lineLimit(1)
+                            Spacer(minLength: 0)
+                            if let model = agent.model {
+                                Text(agent.effort.map { "\(model) · \($0.capitalized)" } ?? model)
+                                    .foregroundStyle(.white.opacity(0.4))
+                            }
+                            Image(
+                                systemName: open.contains(agent.id) ? "chevron.up" : "chevron.down"
+                            )
+                            .font(.system(size: 8, weight: .bold))
+                        }
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    if open.contains(agent.id) {
+                        Text(
+                            agent.result ?? (agent.isRunning ? "Still working…" : "No answer yet.")
+                        )
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.65))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(8)
+                .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)))
+            }
         }
     }
 }

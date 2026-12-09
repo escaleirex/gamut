@@ -307,9 +307,9 @@ enum PreviewRenderer {
         .init(id: "1", role: .user, text: "Add a 7-day forecast screen"),
         .init(
             id: "2", role: .assistant, text: "I'll add a ForecastView fed by the daily endpoint."),
-        .init(id: "3", role: .tool, text: "Read: Sources/Weather/API.swift"),
-        .init(id: "4", role: .tool, text: "Write: Sources/Weather/ForecastView.swift"),
-        .init(id: "5", role: .tool, text: "Bash: swift test"),
+        .init(id: "3", role: .tool, text: "Sources/Weather/API.swift", tool: "Read"),
+        .init(id: "4", role: .tool, text: "Sources/Weather/ForecastView.swift", tool: "Write"),
+        .init(id: "5", role: .tool, text: "swift test", tool: "Bash"),
         .init(
             id: "6", role: .assistant,
             text: "Done: the forecast screen shows 7 days with highs, lows and icons. Tests pass."),

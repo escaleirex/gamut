@@ -12,11 +12,18 @@ public struct TranscriptMessage: Identifiable, Equatable, Sendable {
     public let id: String
     public let role: Role
     public let text: String
+    /// For a tool call: the tool's name, and what it printed.
+    public let tool: String?
+    public let detail: String?
 
-    public init(id: String, role: Role, text: String) {
+    public init(
+        id: String, role: Role, text: String, tool: String? = nil, detail: String? = nil
+    ) {
         self.id = id
         self.role = role
         self.text = text
+        self.tool = tool
+        self.detail = detail
     }
 }
 

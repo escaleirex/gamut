@@ -70,9 +70,36 @@ enum T3CLI {
         return (sessions, settled)
     }
 
-    static func conversation(threadID: String) -> [TranscriptMessage] {
-        run(["thread", "show", threadID, "--json", "--messages", "40"])
-            .map(T3Threads.messages(fromShow:)) ?? []
+    /// The thread's latest items with their tool calls, and its subagents, read-only from T3's
+    /// own database; falls back to the CLI's messages when the database can't be read.
+    static func conversation(threadID: String) -> (
+        messages: [TranscriptMessage], subagents: [T3Subagent]
+    ) {
+        // A thread id goes into the query text, so only plain ids are accepted.
+        guard threadID.allSatisfy({ $0.isLetter || $0.isNumber || "-_:".contains($0) }) else {
+            return ([], [])
+        }
+        func latest(_ eventType: String, limit: Int) -> [String] {
+            query(
+                """
+                SELECT payload_json, max(sequence) FROM orchestration_events
+                WHERE stream_id = '\(threadID)' AND event_type = '\(eventType)'
+                GROUP BY json_extract(payload_json, '$.id')
+                ORDER BY json_extract(payload_json, '$.ordinal') DESC, max(sequence) DESC
+                LIMIT \(limit)
+                """
+            ).compactMap(\.first)
+        }
+        var messages = latest("turn-item.updated", limit: 80).reversed()
+            .compactMap(T3Timeline.message(fromItem:))
+        if messages.isEmpty {
+            messages =
+                run(["thread", "show", threadID, "--json", "--messages", "40"])
+                .map(T3Threads.messages(fromShow:)) ?? []
+        }
+        let subagents = latest("subagent.updated", limit: 20).reversed()
+            .compactMap(T3Timeline.subagent(fromNode:))
+        return (messages, subagents)
     }
 
     /// Sends `text` as the thread's next message; returns why it failed, or nil on success.
@@ -265,15 +292,14 @@ final class T3Monitor {
         else { return }
         loadingConversation = true
         Task {
-            let messages = await Task.detached(priority: .userInitiated) {
+            let (messages, subagents) = await Task.detached(priority: .userInitiated) {
                 T3CLI.conversation(threadID: id)
             }.value
             loadingConversation = false
-            // The selection may have moved on while the CLI ran.
-            guard model.selectedSessionID == session.id, model.transcript != messages else {
-                return
-            }
-            model.transcript = messages
+            // The selection may have moved on while the query ran.
+            guard model.selectedSessionID == session.id else { return }
+            if model.transcript != messages { model.transcript = messages }
+            if model.t3Subagents != subagents { model.t3Subagents = subagents }
         }
     }
 

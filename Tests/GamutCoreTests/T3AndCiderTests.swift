@@ -272,3 +272,28 @@ import Testing
         #expect(Set(T3Threads.messages(fromShow: runs).map(\.id)).count == 2)
     }
 }
+
+@Suite struct T3TimelineTests {
+    @Test func readsMessagesAndToolCalls() throws {
+        let user = #"{"id":"u","type":"user_message","text":"Hi"}"#
+        #expect(T3Timeline.message(fromItem: user)?.role == .user)
+        let command =
+            #"{"id":"c","type":"command_execution","input":"ls -la\nmore","output":"total 0"}"#
+        let tool = try #require(T3Timeline.message(fromItem: command))
+        #expect(tool.role == .tool && tool.tool == "Bash" && tool.text == "ls -la")
+        #expect(tool.detail == "total 0")
+        #expect(T3Timeline.message(fromItem: #"{"id":"r","type":"reasoning","text":"hm"}"#) == nil)
+        #expect(T3Timeline.message(fromItem: "garbage") == nil)
+    }
+
+    @Test func readsASubagent() throws {
+        let node = """
+            {"id":"n","title":"Fetch docs","model":"claude-haiku-5-5","status":"completed",
+            "result":"done","modelSelection":{"instanceId":"claudeAgent","model":"claude-haiku-5-5",
+            "options":[{"id":"effort","value":"medium"}]}}
+            """
+        let agent = try #require(T3Timeline.subagent(fromNode: node))
+        #expect(agent.model == "Haiku 5.5" && agent.effort == "medium")
+        #expect(!agent.isRunning && agent.result == "done")
+    }
+}

@@ -78,6 +78,7 @@ final class NotchModel {
         didSet {
             guard selectedSessionID != oldValue else { return }
             transcript = []
+            t3Subagents = []
             replyError = nil
             chatReplyDraft = ""
             chatReplyError = nil
@@ -86,6 +87,8 @@ final class NotchModel {
         }
     }
     var transcript: [TranscriptMessage] = []
+    /// The open T3 thread's subagents, newest last.
+    var t3Subagents: [T3Subagent] = []
     var replyDraft = ""
     var replyError: String?
     var chatReplyDraft = ""

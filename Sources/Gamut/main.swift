@@ -107,7 +107,7 @@ case "diag":
     print("T3 Code settled threads: \(t3Snapshot.settled)")
     for session in t3Snapshot.sessions {
         print(
-            "  T3 thread: \(session.activity.summary) – \(session.projectName)  messages: \(T3Threads.threadID(of: session).map { T3CLI.conversation(threadID: $0).count } ?? -1)"
+            "  T3 thread: \(session.activity.summary) – \(session.projectName)  messages: \(T3Threads.threadID(of: session).map { T3CLI.conversation(threadID: $0).messages.count } ?? -1)"
         )
     }
     print(
