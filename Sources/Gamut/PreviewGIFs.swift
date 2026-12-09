@@ -33,12 +33,16 @@ extension PreviewRenderer {
 
     static func renderGIFs(to directory: URL) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let loads = [0.42, 0.55, 0.71, 0.63, 0.76, 0.7]
+        let samples = PreviewRenderer.loadSamples
         let home = Step(scene: page(.home), seconds: 3, moving: true) { model, p in
-            let shown = min(loads.count, 1 + Int(p * Double(loads.count)))
+            let shown = min(samples.count, 10 + Int(p * Double(samples.count - 10)))
             model.countdown.start(1500, now: Date().addingTimeInterval(-p * 25))
-            for load in loads.prefix(shown) { model.cpuHistory.add(load) }
-            model.cpuLoad = loads[shown - 1]
+            for (cpu, gpu) in samples.prefix(shown) {
+                model.cpuHistory.add(cpu)
+                model.gpuHistory.add(gpu)
+            }
+            model.cpuLoad = samples[shown - 1].0
+            model.gpuLoad = samples[shown - 1].1
         }
         let playing = Step(scene: page(.playing, music: true), seconds: 5, moving: true, fade: true)
         { model, p in

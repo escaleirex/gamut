@@ -213,6 +213,7 @@ final class NotchModel {
     var gpuLoad: Double?
     var memoryUsed: UInt64 = 0
     var cpuHistory = LoadHistory()
+    var gpuHistory = LoadHistory()
     /// Files dropped on the Files page; the files stay where they are.
     var staged: [URL] = []
     var clipboard = ClipboardHistory()

@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-09
+
+### Changed
+
+- The Home page's System card has separate CPU and GPU history charts (smooth filled curves
+  with the current load) and a memory bar, instead of one unlabeled line and two rings.
+
 ## [1.2.4] - 2026-12-09
 
 ### Fixed

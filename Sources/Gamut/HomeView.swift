@@ -216,64 +216,106 @@ private struct SystemCard: View {
 
     var body: some View {
         PageCard(title: "System", symbol: "gauge.with.dots.needle.50percent") {
-            Spacer(minLength: 0)
-            Sparkline(values: model.cpuHistory.values)
-                .stroke(Brand.lavender, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
-                .frame(height: 56)
-            HStack(alignment: .top, spacing: 14) {
-                gauge(
-                    model.cpuLoad, symbol: "cpu", color: Brand.amber, title: "CPU",
-                    detail: model.gpuLoad.map { "GPU \(Int(($0 * 100).rounded()))%" })
-                gauge(
-                    Double(model.memoryUsed) / Double(max(total, 1)), symbol: "memorychip",
-                    color: Brand.lavender, title: "Memory",
-                    detail: String(
-                        format: "%.1f / %.0f GB", Double(model.memoryUsed) / 1_073_741_824,
-                        Double(total) / 1_073_741_824))
-            }
+            LoadChart(
+                title: "CPU", value: model.cpuLoad, values: model.cpuHistory.values,
+                color: Brand.amber)
+            LoadChart(
+                title: "GPU", value: model.gpuLoad, values: model.gpuHistory.values,
+                color: Brand.lavender)
+            memory
         }
     }
 
-    private func gauge(
-        _ value: Double?, symbol: String, color: Color, title: String, detail: String?
-    )
-        -> some View
-    {
-        HStack(alignment: .top, spacing: 8) {
-            ZStack {
-                Circle().stroke(color.opacity(0.25), lineWidth: 5)
-                Circle().trim(from: 0, to: value ?? 0)
-                    .stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(color)
+    private var memory: some View {
+        let fraction = Double(model.memoryUsed) / Double(max(total, 1))
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Memory").foregroundStyle(.white.opacity(0.55))
+                Spacer()
+                Text(
+                    String(
+                        format: "%.1f / %.0f GB", Double(model.memoryUsed) / 1_073_741_824,
+                        Double(total) / 1_073_741_824)
+                )
+                .monospacedDigit()
             }
-            .frame(width: 38, height: 38)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(value.map { "\(Int(($0 * 100).rounded()))%" } ?? "–")
-                    .font(.system(size: 17, weight: .semibold).monospacedDigit())
-                Text(title).font(.system(size: 10)).foregroundStyle(.white.opacity(0.55))
-                if let detail {
-                    Text(detail).font(.system(size: 10).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.4))
-                }
+            .font(.system(size: 10))
+            GeometryReader { geo in
+                Capsule().fill(.white.opacity(0.12))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(Brand.sky)
+                            .frame(width: geo.size.width * min(1, max(0, fraction)))
+                    }
             }
+            .frame(height: 5)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-private struct Sparkline: Shape {
+/// One metric: its name and current percentage over a filled history curve.
+private struct LoadChart: View {
+    let title: String
+    let value: Double?
     let values: [Double]
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.system(size: 10)).foregroundStyle(.white.opacity(0.55))
+                Spacer()
+                Text(value.map { "\(Int(($0 * 100).rounded()))%" } ?? "–")
+                    .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(color)
+            }
+            ZStack {
+                Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+                LoadCurve(values: values, closed: true)
+                    .fill(
+                        LinearGradient(
+                            colors: [color.opacity(0.45), color.opacity(0)], startPoint: .top,
+                            endPoint: .bottom))
+                LoadCurve(values: values, closed: false)
+                    .stroke(
+                        color,
+                        style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+            }
+            .frame(maxWidth: .infinity, minHeight: 34, maxHeight: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .background(.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
+        }
+    }
+}
+
+/// A smoothed history line, right-aligned so new samples slide in from the edge.
+/// `closed` drops to the baseline so the area underneath can be filled.
+private struct LoadCurve: Shape {
+    let values: [Double]
+    let closed: Bool
 
     func path(in rect: CGRect) -> Path {
         var path = Path()
         guard values.count > 1 else { return path }
         let step = rect.width / CGFloat(LoadHistory.capacity - 1)
         let left = rect.width - step * CGFloat(values.count - 1)
-        for (index, value) in values.enumerated() {
-            let point = CGPoint(
-                x: left + step * CGFloat(index), y: rect.maxY - rect.height * CGFloat(value))
-            index == 0 ? path.move(to: point) : path.addLine(to: point)
+        let inset: CGFloat = 2
+        let points = values.enumerated().map { index, value in
+            CGPoint(
+                x: left + step * CGFloat(index),
+                y: rect.maxY - inset - (rect.height - 2 * inset) * CGFloat(value))
+        }
+        path.move(to: points[0])
+        for index in 1..<points.count {
+            let mid = CGPoint(
+                x: (points[index - 1].x + points[index].x) / 2,
+                y: (points[index - 1].y + points[index].y) / 2)
+            path.addQuadCurve(to: mid, control: points[index - 1])
+        }
+        path.addLine(to: points[points.count - 1])
+        if closed {
+            path.addLine(to: CGPoint(x: points[points.count - 1].x, y: rect.maxY))
+            path.addLine(to: CGPoint(x: points[0].x, y: rect.maxY))
+            path.closeSubpath()
         }
         return path
     }

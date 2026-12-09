@@ -62,6 +62,7 @@ final class HomeMonitor: NSObject, CLLocationManagerDelegate {
             ticks = now
         }
         model.gpuLoad = SystemSampler.gpuLoad()
+        if let gpu = model.gpuLoad { model.gpuHistory.add(gpu) }
         model.memoryUsed = SystemSampler.memoryUsed() ?? 0
     }
 
