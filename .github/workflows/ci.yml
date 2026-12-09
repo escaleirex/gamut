@@ -23,4 +23,4 @@ jobs:
       - name: Test
         run: swift test
       - name: Check preview snapshots
-        run: .build/debug/Spectrum preview-snapshots Tests/PreviewSnapshots.json
+        run: .build/debug/Gamut preview-snapshots Tests/PreviewSnapshots.json

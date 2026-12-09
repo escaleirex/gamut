@@ -7,7 +7,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 swift build
-.build/debug/Spectrum preview "$work" >/dev/null
+.build/debug/Gamut preview "$work" >/dev/null
 iconset="$work/AppIcon.iconset"
 mkdir -p "$iconset"
 for size in 16 32 128 256 512; do

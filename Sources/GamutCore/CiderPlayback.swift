@@ -1,0 +1,56 @@
+import Foundation
+
+/// Cider's local REST API (Settings → Connectivity): the playback calls Gamut uses.
+public enum CiderPlayback {
+    public static let bundleID = "sh.cider.genten.mac"
+    static let base = "http://localhost:10767/api/v1/playback"
+
+    /// The token goes in `apptoken`, with no `Bearer` prefix.
+    public static func request(_ path: String, token: String, post: Bool = false) -> URLRequest? {
+        guard !token.isEmpty, let url = URL(string: "\(base)/\(path)") else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 2)
+        request.httpMethod = post ? "POST" : "GET"
+        request.setValue(token, forHTTPHeaderField: "apptoken")
+        return request
+    }
+
+    private struct Response: Decodable {
+        struct Info: Decodable {
+            let name: String
+            let artistName: String?
+            let albumName: String?
+            let durationInMillis: Double?
+            let currentPlaybackTime: Double?
+            let artwork: Artwork?
+            let playParams: PlayParams?
+        }
+        struct Artwork: Decodable { let url: String? }
+        struct PlayParams: Decodable { let id: String? }
+        let info: Info?
+    }
+
+    /// The track from `/now-playing`; nil when Cider has no current item.
+    public static func parse(nowPlaying data: Data, isPlaying: Bool, sampledAt: Date) -> NowPlaying?
+    {
+        guard let info = (try? JSONDecoder().decode(Response.self, from: data))?.info,
+            !info.name.isEmpty
+        else { return nil }
+        return NowPlaying(
+            title: info.name, artist: info.artistName ?? "", album: info.albumName ?? "",
+            duration: (info.durationInMillis ?? 0) / 1000, elapsed: info.currentPlaybackTime ?? 0,
+            sampledAt: sampledAt, isPlaying: isPlaying, bundleID: bundleID,
+            artworkURL: info.artwork?.url.flatMap(URL.init(string:)).flatMap {
+                $0.scheme == "https" ? $0 : nil
+            },
+            trackURI: info.playParams?.id)
+    }
+
+    /// `/is-playing` answers `{"status": "ok", "is_playing": true}`.
+    public static func parse(isPlaying data: Data) -> Bool {
+        struct Response: Decodable {
+            let isPlaying: Bool?
+            enum CodingKeys: String, CodingKey { case isPlaying = "is_playing" }
+        }
+        return (try? JSONDecoder().decode(Response.self, from: data))?.isPlaying ?? false
+    }
+}

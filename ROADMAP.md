@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Now
-- [x] Universal `Spectrum.app` with `Info.plist` usage descriptions and an app icon; release workflow
+- [x] Universal `Gamut.app` with `Info.plist` usage descriptions and an app icon; release workflow
 - [x] Jump to the agent's original macOS Terminal tab from the sessions list
 - [x] Launch at login
 - [x] Allow or deny permission requests from the island (`PermissionRequest` hook)
@@ -35,14 +35,14 @@
 - [x] Pill fallback on displays without a notch
 - [x] Snapshot tests from `preview` renders
 - [x] Fuzz tests for the transcript, usage, now playing and chat parsers
-- [x] Test that `Spectrum hook` exits quickly when the app is down or stuck
+- [x] Test that `Gamut hook` exits quickly when the app is down or stuck
 
 ## Later
 - [x] Local Cursor and GitHub Copilot activity in the sessions list and office
 - [x] Reply to the open Claude app chat from the panel via Accessibility
 - [ ] Developer ID signing and notarization once an Apple Developer Program membership is available
 - [ ] Auto-update with Sparkle (after notarization)
-- [x] `Spectrum diag`: socket, hooks, accessibility and recent events
+- [x] `Gamut diag`: socket, hooks, accessibility and recent events
 
 ## Done in 1.0.0
 - [x] Dynamic Island behaviour: invisible when idle, compact live activity, expanded player on hover

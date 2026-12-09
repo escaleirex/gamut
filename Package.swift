@@ -2,14 +2,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "Spectrum",
+    name: "Gamut",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "Spectrum", targets: ["Spectrum"])
+        .executable(name: "Gamut", targets: ["Gamut"])
     ],
     targets: [
-        .target(name: "SpectrumCore"),
-        .executableTarget(name: "Spectrum", dependencies: ["SpectrumCore"]),
-        .testTarget(name: "SpectrumCoreTests", dependencies: ["SpectrumCore"]),
+        .target(name: "GamutCore"),
+        .executableTarget(name: "Gamut", dependencies: ["GamutCore"]),
+        .testTarget(name: "GamutCoreTests", dependencies: ["GamutCore"]),
     ]
 )

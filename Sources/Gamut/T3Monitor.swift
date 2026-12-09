@@ -1,0 +1,246 @@
+import AppKit
+import GamutCore
+import SQLite3
+
+/// Reads T3 Code's thread list through its own `t3` CLI, only while T3's server runs.
+///
+/// The CLI is T3's documented way to script a host without OAuth; its database layout is
+/// internal and changes between versions, so only the project folders are read from it.
+enum T3CLI {
+    static let executable = FileManager.default.homeDirectoryForCurrentUser.appending(
+        path: ".t3/bin/t3")
+    static let database = FileManager.default.homeDirectoryForCurrentUser.appending(
+        path: ".t3/userdata/statev2.sqlite")
+
+    static let runtimeFile = FileManager.default.homeDirectoryForCurrentUser.appending(
+        path: ".t3/userdata/server-runtime.json")
+
+    /// T3's server writes its pid here. It serves the desktop app and a headless `t3 serve` alike.
+    static func serverRunning() -> Bool {
+        struct Runtime: Decodable { let pid: Int32 }
+        guard let data = try? Data(contentsOf: runtimeFile),
+            let runtime = try? JSONDecoder().decode(Runtime.self, from: data)
+        else { return false }
+        return kill(runtime.pid, 0) == 0
+    }
+
+    static func sessions(staleAfter: TimeInterval) -> [AgentSession] {
+        projectRoots().flatMap { root -> [AgentSession] in
+            guard let data = run(["thread", "list", "--json", "--project", root]),
+                let listed = try? T3Threads.decode(data)
+            else { return [] }
+            // The list can't tell a thread waiting on an approval from one at work.
+            let threads = listed.map { thread -> T3Thread in
+                guard T3Threads.mayBeWaiting(thread),
+                    let shown = run(["thread", "show", thread.threadId, "--json"])
+                else { return thread }
+                var thread = thread
+                thread.pendingRequestCount = T3Threads.pendingRequests(fromShow: shown)
+                return thread
+            }
+            return T3Threads.sessions(threads, cwd: root, now: Date(), staleAfter: staleAfter)
+        }
+    }
+
+    static func conversation(threadID: String) -> [TranscriptMessage] {
+        run(["thread", "show", threadID, "--json", "--messages", "40"])
+            .map(T3Threads.messages(fromShow:)) ?? []
+    }
+
+    /// Sends `text` as the thread's next message; returns why it failed, or nil on success.
+    static func send(_ text: String, threadID: String) -> String? {
+        pipe(text, to: ["thread", "send", threadID, "-"])
+    }
+
+    /// Starts a thread in the project at `directory`; returns why it failed, or nil on success.
+    static func start(_ text: String, in directory: String) -> String? {
+        guard
+            let list = run(["thread", "list", "--json", "--project", directory]),
+            let latest = (try? T3Threads.decode(list))?.first,
+            let shown = run(["thread", "show", latest.threadId, "--json", "--messages", "1"]),
+            let selection = T3Threads.modelSelection(fromShow: shown)
+        else {
+            return
+                "Start one thread in this project from T3 Code first, so Gamut can reuse its model."
+        }
+        return pipe(
+            text,
+            to: [
+                "thread", "start", directory, "-", "--provider", selection.provider,
+                "--model", selection.model,
+            ])
+    }
+
+    /// The text goes through stdin, so no message can be read as a flag.
+    private static func pipe(_ text: String, to arguments: [String]) -> String? {
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments
+        let input = Pipe()
+        let errors = Pipe()
+        process.standardInput = input
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = errors
+        do { try process.run() } catch { return "Couldn't start t3: \(error.localizedDescription)" }
+        input.fileHandleForWriting.write(Data(text.utf8))
+        try? input.fileHandleForWriting.close()
+        let message = errors.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard process.terminationStatus != 0 else { return nil }
+        let reason = String(decoding: message, as: UTF8.self).split(separator: "\n").last
+        return reason.map(String.init) ?? "t3 exited with \(process.terminationStatus)"
+    }
+
+    private static func run(_ arguments: [String]) -> Data? {
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch { return nil }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return process.terminationStatus == 0 ? data : nil
+    }
+
+    /// Workspace folders of the projects T3 Code lists, read-only.
+    static func projectRoots() -> [String] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(database.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
+            sqlite3_close(db)
+            log.error("T3 Code database not readable at \(database.path)")
+            return []
+        }
+        defer { sqlite3_close(db) }
+        let sql =
+            "SELECT workspace_root FROM projection_projects WHERE deleted_at IS NULL AND archived_at IS NULL"
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
+            // T3 changed its schema: `t3` has no `project list`, so threads vanish until updated.
+            log.error("T3 Code projects query failed: \(String(cString: sqlite3_errmsg(db)))")
+            return []
+        }
+        defer { sqlite3_finalize(statement) }
+        var roots: [String] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            if let text = sqlite3_column_text(statement, 0) { roots.append(String(cString: text)) }
+        }
+        return roots
+    }
+}
+
+@MainActor
+final class T3Monitor {
+    /// The desktop app's id, with a suffix for builds such as `-dev`.
+    static let bundleIDPrefix = "com.t3tools.t3code"
+
+    private let model: NotchModel
+    private var timer: Timer?
+    private var polling = false
+    private var nextPoll = Date.distantPast
+    private var loadingConversation = false
+
+    init(model: NotchModel) {
+        self.model = model
+    }
+
+    func start() {
+        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        timer?.tolerance = 1
+        tick()
+    }
+
+    /// Hands the thread to the T3 Code app, not to whatever browser handles https.
+    func open(_ link: URL) {
+        let workspace = NSWorkspace.shared
+        let app =
+            workspace.runningApplications.first {
+                $0.bundleIdentifier?.hasPrefix(Self.bundleIDPrefix) == true
+            }?.bundleURL ?? workspace.urlForApplication(withBundleIdentifier: Self.bundleIDPrefix)
+        if let app {
+            workspace.open(
+                [link], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+        } else {
+            workspace.open(link)
+        }
+    }
+
+    /// Runs when the panel opens or its selection changes, so a conversation shows without a wait.
+    func update() {
+        tick()
+    }
+
+    func startThread(in directory: String, prompt: String) {
+        model.newSessionError = nil
+        Task {
+            let failure = await Task.detached(priority: .userInitiated) {
+                T3CLI.start(prompt, in: directory)
+            }.value
+            if let failure {
+                model.newSessionError = failure
+                return
+            }
+            model.newSessionPrompt = ""
+            model.newSessionOpen = false
+            tick()
+        }
+    }
+
+    func send(_ text: String, to session: AgentSession) {
+        guard let id = T3Threads.threadID(of: session) else { return }
+        model.replyError = nil
+        model.replyDraft = ""
+        Task {
+            let failure = await Task.detached(priority: .userInitiated) {
+                T3CLI.send(text, threadID: id)
+            }.value
+            if let failure, model.selectedSessionID == session.id { model.replyError = failure }
+            loadConversation()
+        }
+    }
+
+    /// Follows the open T3 conversation, only while the panel shows it.
+    private func loadConversation() {
+        guard !loadingConversation, !model.settings.privacyMode, model.agentsOpen,
+            model.tab == .sessions, let session = model.selectedSession,
+            let id = T3Threads.threadID(of: session)
+        else { return }
+        loadingConversation = true
+        Task {
+            let messages = await Task.detached(priority: .userInitiated) {
+                T3CLI.conversation(threadID: id)
+            }.value
+            loadingConversation = false
+            // The selection may have moved on while the CLI ran.
+            guard model.selectedSessionID == session.id, model.transcript != messages else {
+                return
+            }
+            model.transcript = messages
+        }
+    }
+
+    private func tick() {
+        guard model.settings.showT3, T3CLI.serverRunning() else {
+            nextPoll = .distantPast
+            if !model.t3Sessions.isEmpty { model.t3Sessions = [] }
+            return
+        }
+        loadConversation()
+        guard !polling, Date() >= nextPoll else { return }
+        polling = true
+        let staleAfter = TimeInterval(model.settings.staleAgentMinutes * 60)
+        Task {
+            let sessions = await Task.detached(priority: .utility) {
+                T3CLI.sessions(staleAfter: staleAfter)
+            }.value
+            polling = false
+            // Each poll spawns the CLI: slow down when nothing is happening and nobody looks.
+            let busy = model.agentsOpen || sessions.contains { $0.activity != .idle }
+            nextPoll = Date().addingTimeInterval(busy ? 3 : 15)
+            if model.t3Sessions != sessions { model.t3Sessions = sessions }
+        }
+    }
+}

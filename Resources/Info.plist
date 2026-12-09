@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Spectrum</string>
+    <string>Gamut</string>
     <key>CFBundleDisplayName</key>
-    <string>Spectrum</string>
+    <string>Gamut</string>
     <key>CFBundleIdentifier</key>
-    <string>dev.asykixd.spectrum</string>
+    <string>dev.escaleirex.gamut</string>
     <key>CFBundleExecutable</key>
-    <string>Spectrum</string>
+    <string>Gamut</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>
@@ -25,8 +25,8 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Spectrum reads and controls playback in your music apps and enabled browsers and opens or focuses agent sessions in Terminal.</string>
+    <string>Gamut reads and controls playback in your music apps and enabled browsers and opens or focuses agent sessions in Terminal.</string>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>Spectrum measures system audio levels to animate the waveform. It does not save audio.</string>
+    <string>Gamut measures system audio levels to animate the waveform. It does not save audio.</string>
 </dict>
 </plist>

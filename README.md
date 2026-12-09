@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="docs/screenshots/icon.png" width="128" alt="Spectrum icon">
+<img src="docs/screenshots/icon.png" width="128" alt="Gamut icon">
 
-# Spectrum
+# Gamut
 
 **Dynamic Island for the Mac notch: now-playing music and a live pixel office of your Claude and Codex agents.**
 
-[![Release](https://img.shields.io/github/v/release/asykixd/spectrum?style=flat-square)](https://github.com/asykixd/spectrum/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/asykixd/spectrum/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/asykixd/spectrum/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/escaleirex/gamut?style=flat-square)](https://github.com/escaleirex/gamut/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/escaleirex/gamut/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/escaleirex/gamut/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue?style=flat-square&logo=apple)](#installation)
 [![Swift 6](https://img.shields.io/badge/Swift-6-orange?style=flat-square&logo=swift&logoColor=white)](Package.swift)
@@ -16,9 +16,12 @@
 
 </div>
 
-Spectrum is a native macOS app, written in Swift and SwiftUI, that turns the MacBook notch into
-an iPhone-style Dynamic Island. When nothing is happening it is invisible. When music plays, the
-notch grows a live activity. Double-tap <kbd>⌘</kbd> and it opens your agents: local Claude Code and Codex
+Gamut is a fork of [Spectrum](https://github.com/asykixd/spectrum) by asykixd (MIT), adding T3 Code
+threads, Cider's local API, markdown in chats, an always-visible status and hover to open.
+
+Gamut is a native macOS app, written in Swift and SwiftUI, that turns the MacBook notch into
+an iPhone-style Dynamic Island. When nothing is happening it keeps the number of running agents
+on the notch ears. When music plays, the notch grows a live activity. Hover the island or double-tap <kbd>⌘</kbd> and it opens your agents: local Claude Code and Codex
 sessions and Claude app chats, as a list or as a pixel-art office where Clawd mascots work at their
 desks, talk in the meeting room and doze on the sofa.
 
@@ -53,8 +56,8 @@ desks, talk in the meeting room and doze on the sofa.
   other) and an optional first prompt, and opens the session in Terminal.
 - **Conversation**: click a Claude Code or Codex session to read its recent messages and tool
   calls. You can reply to an idle Claude Code session from the panel.
-- **Claude app reply**: hover a Claude chat row and choose **Reply from Spectrum**. Claude must
-  have that chat open, and its composer must be empty before Spectrum can send.
+- **Claude app reply**: hover a Claude chat row and choose **Reply from Gamut**. Claude must
+  have that chat open, and its composer must be empty before Gamut can send.
 - **Office**: desks for working agents with screens showing their activity (a page while reading,
   a terminal, a browser, code) and subagents as small interns on the desk, a meeting room where
   you and Claude talk through a chat, a lounge for idle agents. Hover to highlight, click to open.
@@ -86,27 +89,27 @@ instead of replacing it.
 Hover the warning to see what the agent asks for and allow or deny it right there. If you don't
 answer within a minute, Claude Code shows its usual dialog in the terminal.
 
-Choose **Hide Agent Details** before sharing your screen. Spectrum suppresses agent alerts and
+Choose **Hide Agent Details** before sharing your screen. Gamut suppresses agent alerts and
 hands approvals back to the original agent. Open the panel and choose **Show Agent Details** to restore them.
 
 <img src="docs/screenshots/permission.png" width="470" alt="Allow or deny from the island">
 
 ## Installation
 
-1. Download `Spectrum-<version>.dmg` from the
-   [latest release](https://github.com/asykixd/spectrum/releases/latest) and open it.
-2. Drag `Spectrum.app` onto **Applications**. (A `.zip` is attached too.)
+1. Download `Gamut-<version>.dmg` from the
+   [latest release](https://github.com/escaleirex/gamut/releases/latest) and open it.
+2. Drag `Gamut.app` onto **Applications**. (A `.zip` is attached too.)
 3. The app is signed ad hoc, not notarized, so macOS blocks the first launch. Clear the
    quarantine flag once:
 
    ```sh
-   xattr -dr com.apple.quarantine /Applications/Spectrum.app
+   xattr -dr com.apple.quarantine /Applications/Gamut.app
    ```
 
-4. Open Spectrum. It has no Dock icon; double-tap <kbd>⌘</kbd> to see it.
+4. Open Gamut. It has no Dock icon; double-tap <kbd>⌘</kbd> to see it.
 5. In the panel, click the gear and install hooks for your agent.
-6. For Codex, review and trust Spectrum’s hooks in **Settings → Hooks** in the desktop app or with
-   `/hooks` in the CLI. Start or reopen a local session to see it in Spectrum.
+6. For Codex, review and trust Gamut’s hooks in **Settings → Hooks** in the desktop app or with
+   `/hooks` in the CLI. Start or reopen a local session to see it in Gamut.
 
 Requires macOS 14 or later, on Apple silicon or Intel.
 
@@ -116,9 +119,9 @@ Requires macOS 14 or later, on Apple silicon or Intel.
 Requires Swift 6 (Xcode or Command Line Tools).
 
 ```sh
-git clone https://github.com/asykixd/spectrum.git
-cd spectrum
-scripts/bundle.sh 1.0.0      # dist/Spectrum.app, Spectrum-1.0.0.zip and Spectrum-1.0.0.dmg
+git clone https://github.com/escaleirex/gamut.git
+cd gamut
+scripts/bundle.sh 1.0.0      # dist/Gamut.app, Gamut-1.0.0.zip and Gamut-1.0.0.dmg
 ```
 
 </details>
@@ -134,11 +137,11 @@ macOS asks once for each:
 | Automation → Safari / Google Chrome / QuickTime Player | Reading playback and toggling play/pause when extra sources are enabled |
 | Automation → Terminal | Starting Claude Code and focusing agent sessions in Terminal |
 
-Spectrum is signed ad hoc, so macOS may ask again after an update.
+Gamut is signed ad hoc, so macOS may ask again after an update.
 
 ## Settings
 
-The gear in the agents panel opens Settings, installs or removes the hooks and quits Spectrum.
+The gear in the agents panel opens Settings, installs or removes the hooks and quits Gamut.
 
 | Setting | Default |
 | --- | --- |
@@ -164,7 +167,7 @@ The gear in the agents panel opens Settings, installs or removes the hooks and q
 
 ```mermaid
 flowchart LR
-    CC[Claude Code] -- hook JSON --> Hook[Spectrum hook]
+    CC[Claude Code] -- hook JSON --> Hook[Gamut hook]
     Codex[Codex] -- hook JSON --> Hook
     Hook -- unix socket --> Agents[AgentMonitor]
     Players[Spotify / Music] -- AppleScript --> Music[NowPlayingMonitor]
@@ -176,35 +179,35 @@ flowchart LR
     Model --> UI[Notch panel]
 ```
 
-- **Claude Code** reports to Spectrum through hooks in `~/.claude/settings.json`. Each hook runs
-  `Spectrum hook`, which forwards the event over a local socket, stays silent and always exits 0,
+- **Claude Code** reports to Gamut through hooks in `~/.claude/settings.json`. Each hook runs
+  `Gamut hook`, which forwards the event over a local socket, stays silent and always exits 0,
   so it never slows an agent down. Only a permission request waits, up to a minute, for an
   answer from the island, and prints the decision for Claude Code. Your own hooks are kept, and a backup of the file is saved the
   first time.
 - **Codex** reports local CLI and desktop sessions through hooks in `~/.codex/hooks.json` (or
-  `$CODEX_HOME/hooks.json`). Spectrum uses the same socket and permission flow and reads recent
+  `$CODEX_HOME/hooks.json`). Gamut uses the same socket and permission flow and reads recent
   messages and tool calls from the session’s local transcript. See the
   [Codex hooks documentation](https://learn.chatgpt.com/docs/hooks) for trust review.
 - **Cursor** and **GitHub Copilot** report local session activity through user hooks in
-  `~/.cursor/hooks.json` and `~/.copilot/hooks/spectrum.json` (`$COPILOT_HOME` is supported).
+  `~/.cursor/hooks.json` and `~/.copilot/hooks/gamut.json` (`$COPILOT_HOME` is supported).
   Continue in the agent's app for conversations and permission prompts.
 - **Replies** run `claude -p --resume <session>` in the background: the answer appears in
-  Spectrum, not in the session's open terminal.
-- **Music**: MediaRemote no longer answers third-party apps since macOS 15.4, so Spectrum asks
+  Gamut, not in the session's open terminal.
+- **Music**: MediaRemote no longer answers third-party apps since macOS 15.4, so Gamut asks
   Spotify and Apple Music through AppleScript. Spotify reports only the first artist; the full
   list comes from the track's public embed page.
-- **Claude app chats** have no hooks. Spectrum reads the app's accessibility tree: a Stop button
+- **Claude app chats** have no hooks. Gamut reads the app's accessibility tree: a Stop button
   means Claude is answering, the page title names the chat.
 
-Source layout: `Sources/SpectrumCore` holds the UI-free, unit-tested logic; `Sources/Spectrum` is
+Source layout: `Sources/GamutCore` holds the UI-free, unit-tested logic; `Sources/Gamut` is
 the AppKit/SwiftUI app.
 
 ## Energy
 
-Hidden, Spectrum stays under 1% CPU and about 40 MB of memory: nothing is polled while the
+Hidden, Gamut stays under 1% CPU and about 40 MB of memory: nothing is polled while the
 island is hidden, timers allow coalescing, and animations run only while visible.
 
-Tracking Claude app chats costs the most, in Spectrum and in the Claude app, which keeps its
+Tracking Claude app chats costs the most, in Gamut and in the Claude app, which keeps its
 accessibility tree up to date while it is read. Reads drop to every 10 seconds while Claude is in
 the background and pause on battery by default. Turn chats off in Settings to avoid the cost.
 
@@ -214,15 +217,15 @@ The app binary doubles as a small CLI:
 
 | Command | Description |
 | --- | --- |
-| `Spectrum install-hooks [claude\|codex\|cursor\|copilot]` | Add Spectrum's hooks for the selected agent (default: Claude Code) |
-| `Spectrum uninstall-hooks [claude\|codex\|cursor\|copilot]` | Remove only Spectrum's hooks |
-| `Spectrum hook` | Called by the hooks; forwards the event on stdin to the app |
-| `Spectrum preview <dir>` | Render every state with demo data to PNG files (the screenshots above) |
-| `Spectrum benchmark-usage [record count]` | Time cold, unchanged and append scans on synthetic transcripts |
-| `Spectrum preview-snapshots Tests/PreviewSnapshots.json` | Check the rendered demo views against visual references. Add `--update` after reviewing an intentional change |
-| `Spectrum diag` | Show installed hooks, socket reachability, Accessibility and recent event types |
+| `Gamut install-hooks [claude\|codex\|cursor\|copilot]` | Add Gamut's hooks for the selected agent (default: Claude Code) |
+| `Gamut uninstall-hooks [claude\|codex\|cursor\|copilot]` | Remove only Gamut's hooks |
+| `Gamut hook` | Called by the hooks; forwards the event on stdin to the app |
+| `Gamut preview <dir>` | Render every state with demo data to PNG files (the screenshots above) |
+| `Gamut benchmark-usage [record count]` | Time cold, unchanged and append scans on synthetic transcripts |
+| `Gamut preview-snapshots Tests/PreviewSnapshots.json` | Check the rendered demo views against visual references. Add `--update` after reviewing an intentional change |
+| `Gamut diag` | Show installed hooks, socket reachability, Accessibility and recent event types |
 
-The binary lives at `/Applications/Spectrum.app/Contents/MacOS/Spectrum`.
+The binary lives at `/Applications/Gamut.app/Contents/MacOS/Gamut`.
 
 ## Development
 
@@ -230,7 +233,7 @@ The binary lives at `/Applications/Spectrum.app/Contents/MacOS/Spectrum`.
 swift format lint --strict --recursive Sources Tests Package.swift
 swift build
 swift test
-.build/debug/Spectrum            # run without bundling
+.build/debug/Gamut            # run without bundling
 ```
 
 <details>
@@ -254,5 +257,5 @@ Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed.
 ---
 
 <div align="center">
-<sub>Built with <a href="https://claude.com/claude-code">Claude Code</a>. Clawd is Anthropic's Claude Code mascot; Spectrum is not affiliated with Anthropic.</sub>
+<sub>Built with <a href="https://claude.com/claude-code">Claude Code</a>. Clawd is Anthropic's Claude Code mascot; Gamut is not affiliated with Anthropic.</sub>
 </div>

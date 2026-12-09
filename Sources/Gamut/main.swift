@@ -1,0 +1,147 @@
+import AppKit
+import GamutCore
+import ServiceManagement
+
+/// Absolute path of this executable, used as the hook command.
+private func executablePath() -> String? {
+    Bundle.main.executableURL?.resolvingSymlinksInPath().path
+}
+
+private func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data("gamut: \(message)\n".utf8))
+    exit(1)
+}
+
+let arguments = CommandLine.arguments.dropFirst()
+
+private func hookProvider() -> AgentProvider {
+    guard let name = arguments.dropFirst().first else { return .claude }
+    guard let provider = AgentProvider(rawValue: name), arguments.count == 2 else {
+        fail("expected provider claude, codex, cursor or copilot")
+    }
+    return provider
+}
+
+switch arguments.first {
+case "hook":
+    // A hook must be silent and successful even when the app isn't running. Only an explicit
+    // permission decision goes to stdout; an empty answer lets the agent show its own prompt.
+    let input = FileHandle.standardInput.readDataToEndOfFile()
+    let provider = arguments.dropFirst().first.flatMap(AgentProvider.init(rawValue:)) ?? .claude
+    let terminalTab = TerminalTab.capture(environment: ProcessInfo.processInfo.environment)
+    let answer = HookForwarder.run(
+        input, from: provider, terminalTab: terminalTab, socketPath: GamutPaths.agentSocket.path)
+    if !answer.isEmpty { FileHandle.standardOutput.write(answer) }
+    exit(0)
+
+case "install-hooks":
+    guard let path = executablePath() else { fail("cannot resolve executable path") }
+    let provider = hookProvider()
+    do {
+        try HookInstaller.install(
+            executablePath: path, settingsURL: provider.hooksURL, provider: provider)
+        print("Installed \(provider.name) hooks in \(provider.hooksURL.path)")
+    } catch {
+        fail("install failed: \(error)")
+    }
+
+case "uninstall-hooks":
+    let provider = hookProvider()
+    do {
+        try HookInstaller.uninstall(settingsURL: provider.hooksURL, provider: provider)
+        print("Removed Gamut hooks from \(provider.hooksURL.path)")
+    } catch {
+        fail("uninstall failed: \(error)")
+    }
+
+case "preview":
+    guard let directory = arguments.dropFirst().first else { fail("usage: Gamut preview <dir>") }
+    MainActor.assumeIsolated {
+        do {
+            try PreviewRenderer.render(to: URL(fileURLWithPath: directory))
+        } catch {
+            fail("preview failed: \(error)")
+        }
+    }
+
+case "benchmark-usage":
+    guard arguments.count <= 2, let records = Int(arguments.dropFirst().first ?? "25000"),
+        (1...500_000).contains(records)
+    else { fail("usage: Gamut benchmark-usage [record count, 1–500000]") }
+    do {
+        let result = try UsageBenchmark.run(records: records)
+        for (label, sample) in [
+            ("cold", result.cold), ("unchanged", result.unchanged), ("append", result.append),
+        ] {
+            print(
+                "\(label) \(String(format: "%.2f", sample.milliseconds)) ms (\(sample.entries) usage entries)"
+            )
+        }
+    } catch {
+        fail("usage benchmark failed: \(error)")
+    }
+
+case "preview-snapshots":
+    let update = arguments.dropFirst(2).first == "--update"
+    guard let path = arguments.dropFirst().first, arguments.count == (update ? 3 : 2) else {
+        fail("usage: Gamut preview-snapshots <reference> [--update]")
+    }
+    MainActor.assumeIsolated {
+        do {
+            try PreviewSnapshots.run(reference: URL(fileURLWithPath: path), update: update)
+        } catch {
+            fail("preview snapshot check failed: \(error)")
+        }
+    }
+
+case "diag":
+    guard arguments.count == 1 else { fail("usage: Gamut diag") }
+    for provider in AgentProvider.hooked {
+        let installed = HookInstaller.isInstalled(
+            settingsURL: provider.hooksURL, provider: provider)
+        print("\(provider.name) hooks: \(installed ? "installed" : "not installed")")
+    }
+    print("T3 Code server: \(T3CLI.serverRunning() ? "running" : "not running")")
+    print("T3 Code projects found: \(T3CLI.projectRoots().count)")
+    for session in T3CLI.sessions(staleAfter: 3600) {
+        print(
+            "  T3 thread: \(session.activity.summary) – \(session.projectName)  messages: \(T3Threads.threadID(of: session).map { T3CLI.conversation(threadID: $0).count } ?? -1)"
+        )
+    }
+    print(
+        "Launch at login: \(SMAppService.mainApp.status == .notFound ? (LoginAgent.isInstalled() ? "LaunchAgent installed" : "off") : "\(SMAppService.mainApp.status)")"
+    )
+    do {
+        if let diagnostics = try HookDiagnostics.fetch(socketPath: GamutPaths.agentSocket.path) {
+            print("Agent socket: reachable")
+            print(
+                "Accessibility: \(diagnostics.accessibilityGranted == true ? "granted" : "unavailable")"
+            )
+            print("Recent hook events: \(diagnostics.events.count)")
+            let formatter = ISO8601DateFormatter()
+            for event in diagnostics.events {
+                print(
+                    "  \(formatter.string(from: event.receivedAt))  \(event.provider)  \(event.name)"
+                )
+            }
+        } else {
+            print("Agent socket: no diagnostic response")
+        }
+    } catch {
+        print("Agent socket diagnostics unavailable: \(error)")
+    }
+
+case nil:
+    MainActor.assumeIsolated {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        app.run()
+    }
+
+case let other?:
+    fail(
+        "unknown command \(other); expected hook, install-hooks, uninstall-hooks, preview, benchmark-usage, preview-snapshots or diag"
+    )
+}

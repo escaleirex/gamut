@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Renamed from Spectrum to Gamut. Settings carry over; the bundle id changed, so macOS asks for
+  Accessibility and Automation again once.
+- The resting island shows how many agents run (left ear) and how many wait for you (right ear).
+  Hovering it opens the agents panel; both can be turned off in Settings.
+- Gamut starts at login the first time it runs.
 - Cider (Apple Music) now-playing through Cider's local REST API, with its API token in Settings.
   No MediaRemote involved.
 - T3 Code threads in the sessions list, read from the `t3` CLI: working, waiting on you and
@@ -38,7 +43,7 @@ All notable changes to this project are documented here. The format follows
 - Boss tab: today's cost at API prices, tokens, time agents worked and the current five-hour
   window, with a row per project showing its time, cost and last prompt.
 - Track local Codex, Cursor and GitHub Copilot sessions in the list and office. Cursor and Copilot
-  report activity and do not handle approvals in Spectrum.
+  report activity and do not handle approvals in Gamut.
 - Jump to the original Terminal tab from a session and reply to the currently open Claude desktop
   chat from the panel.
 - Navigate the focused agent panel with the keyboard, answer permission requests, and allow an
@@ -48,9 +53,9 @@ All notable changes to this project are documented here. The format follows
 - Set daily and five-hour cost warnings and see estimated Claude Code cost per session.
 - Enable playback controls for supported Safari, Chrome and QuickTime media, or drive the compact
   waveform from system audio on macOS 14.2 or later.
-- Open Spectrum at login, hide agent details manually, and use a floating island on displays
+- Open Gamut at login, hide agent details manually, and use a floating island on displays
   without a hardware notch.
-- Run `Spectrum diag` to check hook installation, the agent socket and recent event types.
+- Run `Gamut diag` to check hook installation, the agent socket and recent event types.
 - Download a universal disk image or ZIP from GitHub Releases.
 
 ### Changed
@@ -93,7 +98,7 @@ First release.
   moves.
 - Settings window: shortcut, music, chats and their retention, battery behaviour, alerts,
   haptics, character style, replies, hooks.
-- Universal `Spectrum.app` (Apple silicon and Intel) with a Clawd icon, built by
+- Universal `Gamut.app` (Apple silicon and Intel) with a Clawd icon, built by
   `scripts/bundle.sh` and attached to GitHub releases by CI.
 
 [Unreleased]: https://github.com/asykixd/spectrum/compare/v1.0.9...HEAD
