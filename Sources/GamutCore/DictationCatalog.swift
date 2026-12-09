@@ -239,3 +239,31 @@ public struct CleanupModel: Identifiable, Equatable, Sendable {
             repo: "OpenWhispr/openwhispr-text-edit-4b-GGUF"),
     ]
 }
+
+/// How a model of a given download size sits in this Mac's memory.
+public enum MemoryFit: Equatable, Sendable {
+    case comfortable
+    /// Runs, but leaves little for other apps.
+    case heavy
+    case tooBig
+
+    /// The weights plus the cache and runtime (about a quarter more, and 1.5 GB), against how
+    /// much of the memory is worth giving to dictation.
+    public static func of(size: String, memory: UInt64) -> MemoryFit {
+        let parts = size.split(separator: " ")
+        guard parts.count == 2, let amount = Double(parts[0]) else { return .comfortable }
+        let gigabytes = parts[1] == "GB" ? amount : amount / 1000
+        let needed = gigabytes * 1.25 + 1.5
+        let total = Double(memory) / 1_073_741_824
+        return needed <= total * 0.4 ? .comfortable : needed <= total * 0.65 ? .heavy : .tooBig
+    }
+
+    /// What the settings append to a model's name; nothing when it is comfortable.
+    public var note: String {
+        switch self {
+        case .comfortable: ""
+        case .heavy: " · heavy for this Mac"
+        case .tooBig: " · too big for this Mac"
+        }
+    }
+}

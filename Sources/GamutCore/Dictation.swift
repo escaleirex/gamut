@@ -56,6 +56,8 @@ public enum Dictation {
             ],
             "temperature": 0,
             "max_tokens": max(64, transcript.count * 2),
+            // The instructions are the same every time, so the server keeps them ready.
+            "cache_prompt": true,
             "chat_template_kwargs": ["enable_thinking": false],
         ]
         return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()

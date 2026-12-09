@@ -471,3 +471,16 @@ import Testing
             settings.dictationKey == .rightCommand && settings.speechModel == SpeechModel.defaultID)
     }
 }
+
+@Suite struct MemoryFitTests {
+    private let sixteen: UInt64 = 16 << 30
+
+    @Test func judgesModelsAgainstTheMemory() {
+        #expect(MemoryFit.of(size: "509 MB", memory: sixteen) == .comfortable)
+        #expect(MemoryFit.of(size: "2.7 GB", memory: sixteen) == .comfortable)
+        #expect(MemoryFit.of(size: "5.4 GB", memory: sixteen) == .heavy)
+        #expect(MemoryFit.of(size: "12.1 GB", memory: sixteen) == .tooBig)
+        #expect(MemoryFit.of(size: "2.7 GB", memory: 8 << 30) == .heavy)
+        #expect(MemoryFit.comfortable.note.isEmpty)
+    }
+}

@@ -108,9 +108,17 @@ case "transcribe":
             let speech = SpeechModel.named(arguments.dropFirst(2).first ?? SpeechModel.defaultID)
             let cleanup = CleanupModel.named(arguments.dropFirst(3).first ?? CleanupModel.defaultID)
             try await engine.prepare(speech: speech, cleanup: cleanup) { print($0) }
-            let raw = try await engine.transcribe(samples, using: speech)
-            print("raw:     \(raw)")
-            print("cleaned: \(await engine.clean(raw, using: cleanup) ?? "(unavailable)")")
+            let clock = ContinuousClock()
+            var raw = ""
+            let heard = try await clock.measure {
+                raw = try await engine.transcribe(samples, using: speech)
+            }
+            print("raw:     \(raw)   [\(heard)]")
+            for label in ["first (loads model)", "warm"] {
+                var cleaned: String?
+                let took = await clock.measure { cleaned = await engine.clean(raw, using: cleanup) }
+                print("cleaned: \(cleaned ?? "(unavailable)")   [\(label): \(took)]")
+            }
         } catch {
             print("failed: \(error.localizedDescription)")
         }

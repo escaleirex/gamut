@@ -224,6 +224,8 @@ final class DictationController {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        engine.warm(
+            speech: speechModel, cleanup: model.settings.cleanupDictation ? cleanupModel : nil)
         live = Task { await liveLoop(recorder) }
     }
 

@@ -284,8 +284,15 @@ final class LocalEngine {
                 root.appending(path: "llama/llama-server-darwin-arm64"),
                 [
                     "--model", path(of: model).path, "--host", "127.0.0.1", "--port",
-                    "\(cleanupPort)", "--threads", "4", "--ctx-size", "4096", "--jinja",
-                    "--n-gpu-layers", "99",
+                    "\(cleanupPort)", "--threads", "4", "--jinja", "--n-gpu-layers", "99",
+                    // A dictation and the instructions fit in 3K tokens; one slot is enough.
+                    "--ctx-size", "3072", "--parallel", "1",
+                    // Flash attention with an 8-bit KV cache halves the cache's memory.
+                    "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0",
+                    // The default prompt cache may take 8 GB of RAM on top of the model.
+                    "--cache-ram", "512",
+                    // The cleaned text mostly repeats the raw text, which prompt lookup guesses.
+                    "--spec-type", "ngram-cache", "--spec-draft-n-max", "32",
                 ],
                 port: cleanupPort, health: "/health", name: "Cleanup model")
             cleanupID = model.id
@@ -319,6 +326,15 @@ final class LocalEngine {
     }
 
     // MARK: Work
+
+    /// Starts the servers a dictation is about to need, so they are loaded by the time the key
+    /// is let go, and puts the cleanup instructions in the model's prompt cache.
+    func warm(speech model: SpeechModel, cleanup: CleanupModel?) {
+        Task { try? await ensureSpeech(model) }
+        guard let cleanup, isDownloaded(cleanup) else { return }
+        if self.cleanup?.isRunning == true, cleanupID == cleanup.id { return }
+        Task { _ = await clean("hello", using: cleanup) }
+    }
 
     /// Transcribes 16 kHz mono samples; long recordings go in minute-long pieces.
     func transcribe(_ samples: [Float], using model: SpeechModel) async throws -> String {

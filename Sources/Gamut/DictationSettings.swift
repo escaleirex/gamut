@@ -115,7 +115,8 @@ struct DictationSettingsSection: View {
 
             Picker("Speech model", selection: $model.settings.speechModel) {
                 ForEach(SpeechModel.all) { item in
-                    Text("\(item.name) · \(item.size) · \(item.languages)").tag(item.id)
+                    Text("\(item.name) · \(item.size) · \(item.languages)\(fit(item.size))").tag(
+                        item.id)
                 }
             }
             modelStatus(
@@ -127,7 +128,7 @@ struct DictationSettingsSection: View {
             if model.settings.cleanupDictation {
                 Picker("Cleanup model", selection: $model.settings.cleanupModel) {
                     ForEach(CleanupModel.all) { item in
-                        Text("\(item.name) · \(item.size)").tag(item.id)
+                        Text("\(item.name) · \(item.size)\(fit(item.size))").tag(item.id)
                     }
                 }
                 modelStatus(
@@ -139,6 +140,10 @@ struct DictationSettingsSection: View {
                 Text(progress).font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func fit(_ size: String) -> String {
+        MemoryFit.of(size: size, memory: ProcessInfo.processInfo.physicalMemory).note
     }
 
     private func modelStatus(
