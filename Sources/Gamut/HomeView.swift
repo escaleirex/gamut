@@ -241,33 +241,51 @@ private struct SystemCard: View {
             LoadChart(
                 title: "GPU", value: model.gpuLoad, values: model.gpuHistory.values,
                 color: Brand.lavender)
-            memory
+            HStack(alignment: .top, spacing: 14) {
+                memory
+                if let battery = model.battery { batteryBar(battery) }
+            }
         }
     }
 
     private var memory: some View {
         let fraction = Double(model.memoryUsed) / Double(max(total, 1))
-        return VStack(alignment: .leading, spacing: 4) {
+        return meter(
+            "Memory",
+            String(
+                format: "%.1f / %.0f GB", Double(model.memoryUsed) / 1_073_741_824,
+                Double(total) / 1_073_741_824),
+            fraction: fraction, color: Brand.sky)
+    }
+
+    private func batteryBar(_ battery: BatteryState) -> some View {
+        meter(
+            battery.charging ? "Battery ⚡︎" : "Battery",
+            "\(Int((battery.level * 100).rounded()))% · \(battery.detail)",
+            fraction: battery.level,
+            color: battery.level <= 0.2 && !battery.charging ? Color(hex: 0xF43F5E) : T3Status.done)
+    }
+
+    private func meter(_ title: String, _ value: String, fraction: Double, color: Color)
+        -> some View
+    {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Memory").foregroundStyle(.white.opacity(0.55))
-                Spacer()
-                Text(
-                    String(
-                        format: "%.1f / %.0f GB", Double(model.memoryUsed) / 1_073_741_824,
-                        Double(total) / 1_073_741_824)
-                )
-                .monospacedDigit()
+                Text(title).foregroundStyle(.white.opacity(0.55))
+                Spacer(minLength: 4)
+                Text(value).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
             }
             .font(.system(size: 10))
             GeometryReader { geo in
                 Capsule().fill(.white.opacity(0.12))
                     .overlay(alignment: .leading) {
-                        Capsule().fill(Brand.sky)
+                        Capsule().fill(color)
                             .frame(width: geo.size.width * min(1, max(0, fraction)))
                     }
             }
             .frame(height: 5)
         }
+        .frame(maxWidth: .infinity)
     }
 }
 

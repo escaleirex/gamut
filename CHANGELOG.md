@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+### Added
+
+- A Notes page: a scratchpad that saves as you type (`~/Library/Application Support/Gamut/notes.txt`).
+- Battery on the Home page's System card: level, and the time to full or to empty.
+
 ## [1.2.5] - 2026-12-09
 
 ### Changed

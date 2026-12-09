@@ -191,3 +191,12 @@ import Testing
         #expect(AgentsLayout.filesHeight(staged: 3) < AgentsLayout.filesHeight(staged: 11))
     }
 }
+
+@Suite struct BatteryTests {
+    @Test func detailReadsTheStateAndTheTimeLeft() {
+        #expect(BatteryState(level: 0.5, charging: true, minutes: 72).detail == "1h 12m to full")
+        #expect(BatteryState(level: 0.5, charging: false, minutes: 40).detail == "40m left")
+        #expect(BatteryState(level: 0.5, charging: true).detail == "Charging")
+        #expect(BatteryState(level: 0.5, charging: false).detail == "On battery")
+    }
+}

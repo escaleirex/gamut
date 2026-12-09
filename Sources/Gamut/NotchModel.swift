@@ -35,6 +35,7 @@ enum AgentsTab: Hashable, CaseIterable {
     case sessions
     case files
     case clipboard
+    case notes
     case usage
 }
 
@@ -214,6 +215,9 @@ final class NotchModel {
     var memoryUsed: UInt64 = 0
     var cpuHistory = LoadHistory()
     var gpuHistory = LoadHistory()
+    var battery: BatteryState?
+    /// The Notes page's text; loaded at launch and saved by the page as it changes.
+    var notes = ""
     /// Files dropped on the Files page; the files stay where they are.
     var staged: [URL] = []
     var clipboard = ClipboardHistory()
@@ -413,7 +417,7 @@ final class NotchModel {
             return AgentsLayout.clipboardHeight(items: clipboard.matching(clipQuery).count)
         case .files:
             return AgentsLayout.filesHeight(staged: staged.count)
-        case .home, .playing: return NotchLayout.agentsSize.height
+        case .home, .playing, .notes: return NotchLayout.agentsSize.height
         }
     }
 

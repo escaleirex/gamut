@@ -103,6 +103,7 @@ enum PreviewRenderer {
             Scene(name: "page-playing", tab: .playing, music: true, agentsOpen: true, pages: true),
             Scene(name: "page-files", tab: .files, agentsOpen: true, pages: true),
             Scene(name: "page-clipboard", tab: .clipboard, agentsOpen: true, pages: true),
+            Scene(name: "page-notes", tab: .notes, agentsOpen: true, pages: true),
         ]
         try write(
             AppIcon().frame(width: 512, height: 512), to: directory.appending(path: "AppIcon.png"))
@@ -339,6 +340,16 @@ enum PreviewRenderer {
             model.cpuHistory.add(cpu)
             model.gpuHistory.add(gpu)
         }
+        model.battery = BatteryState(level: 0.82, charging: true, minutes: 38)
+        model.notes = """
+            Thursday
+            - ship the 1.3 notes page
+            - ask Afonso about the DMG icon
+            - move the launch checklist to the shared doc
+
+            Ideas
+            - mirror in the island?
+            """
         model.staged = [
             "/System/Applications/Notes.app", "/System/Applications/Calendar.app",
             "/System/Applications/Mail.app",

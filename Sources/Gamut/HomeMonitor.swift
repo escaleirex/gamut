@@ -64,6 +64,7 @@ final class HomeMonitor: NSObject, CLLocationManagerDelegate {
         model.gpuLoad = SystemSampler.gpuLoad()
         if let gpu = model.gpuLoad { model.gpuHistory.add(gpu) }
         model.memoryUsed = SystemSampler.memoryUsed() ?? 0
+        model.battery = SystemSampler.battery()
     }
 
     // MARK: Calendar

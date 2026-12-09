@@ -57,6 +57,8 @@ struct AgentsPanelView: View {
                     FilesView(model: model)
                 case .clipboard:
                     ClipboardView(model: model)
+                case .notes:
+                    NotesView(model: model)
                 case .usage:
                     UsageView(accounts: model.usageAccounts, instances: model.providerInstances)
                 }
@@ -80,6 +82,7 @@ private struct TabSwitcher: View {
         (.sessions, "Sessions", "list.bullet"),
         (.files, "Files", "shippingbox.fill"),
         (.clipboard, "Clipboard", "list.clipboard.fill"),
+        (.notes, "Notes", "note.text"),
         (.usage, "Usage", "gauge.with.dots.needle.50percent"),
     ]
 
@@ -99,7 +102,7 @@ private struct TabSwitcher: View {
         }
     }
 
-    /// Six tabs don't fit the ear beside the notch with titles, so only the open one has a
+    /// Seven tabs don't fit the ear beside the notch with titles, so only the open one has a
     /// title; the others show their icon (and a count where there is one).
     private func item(_ value: AgentsTab, title: String, symbol: String) -> some View {
         let selected = tab == value

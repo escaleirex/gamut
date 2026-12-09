@@ -100,6 +100,11 @@ extension PreviewRenderer {
             image(usage, size: CGSize(width: 840, height: 470)),
             to: directory.appending(path: "agents-usage.png"))
 
+        let notes = Step(scene: page(.notes), seconds: 0)
+        try writePNG(
+            image(notes, size: CGSize(width: 840, height: 470)),
+            to: directory.appending(path: "page-notes.png"))
+
         let compact = Step(
             scene: Scene(name: "", music: true), seconds: 1.5, moving: true
         ) { model, p in

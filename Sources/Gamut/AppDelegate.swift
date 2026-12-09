@@ -86,6 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Self.migrateSettingsFromSpectrum()
         let model = NotchModel(geometry: geometry, settings: .load(from: .standard))
+        model.notes = (try? String(contentsOf: GamutPaths.notes, encoding: .utf8)) ?? ""
         configureHooks(for: model)
         enableLaunchAtLoginOnce(for: model)
         model.onOpenSettings = { [weak self] in self?.showSettings() }

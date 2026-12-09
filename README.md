@@ -36,10 +36,11 @@ One hover opens the panel. Switch pages from the tab bar on top.
 
 | | |
 | --- | --- |
-| **Home**: weather for where you are, your next meetings with a one-click **Join** for video calls, a timer, and CPU, GPU and memory. | <img src="docs/screenshots/page-home.png" alt="Home page"> |
+| **Home**: weather for where you are, your next meetings with a one-click **Join** for video calls, a timer with presets, live CPU and GPU charts, memory and battery. | <img src="docs/screenshots/page-home.png" alt="Home page"> |
 | **Playing**: artwork, scrubber and controls, with the line being sung next to them. | <img src="docs/screenshots/page-playing.png" alt="Playing page with synced lyrics"> |
 | **Files**: drop files on the shelf, drag them out again anywhere, or send them with AirDrop. | <img src="docs/screenshots/page-files.png" alt="Files page"> |
 | **Clipboard**: the last 30 things you copied. Search, pin, and paste one with <kbd>⌘1</kbd> to <kbd>⌘9</kbd>. Password managers and "concealed" copies are never stored. | <img src="docs/screenshots/page-clipboard.png" alt="Clipboard page"> |
+| **Notes**: a scratchpad one hover away. It saves as you type and is still there next launch. | <img src="docs/screenshots/page-notes.png" alt="Notes page"> |
 
 ### T3 Code, straight from the notch
 

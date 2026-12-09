@@ -2,6 +2,7 @@ import Darwin
 import Foundation
 import GamutCore
 import IOKit
+import IOKit.ps
 
 /// Reads the numbers the home page's System card shows.
 enum SystemSampler {
@@ -57,5 +58,27 @@ enum SystemSampler {
             best = max(best ?? 0, Double(percent) / 100)
         }
         return best
+    }
+
+    /// The internal battery, nil on a Mac without one.
+    static func battery() -> BatteryState? {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+            let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
+        else { return nil }
+        for source in sources {
+            guard
+                let item = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue()
+                    as? [String: Any],
+                item[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+                let current = item[kIOPSCurrentCapacityKey] as? Int,
+                let max = item[kIOPSMaxCapacityKey] as? Int, max > 0
+            else { continue }
+            let charging = item[kIOPSIsChargingKey] as? Bool ?? false
+            let key = charging ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey
+            let minutes = (item[key] as? Int).flatMap { $0 > 0 ? $0 : nil }
+            return BatteryState(
+                level: Double(current) / Double(max), charging: charging, minutes: minutes)
+        }
+        return nil
     }
 }
