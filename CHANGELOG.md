@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-09
+
+### Changed
+
+- Usage, Clipboard and Files size themselves to their content, up to a maximum, instead of
+  leaving an empty panel.
+
+### Fixed
+
+- Hovering the notch is easier to hit: the target is wider and reaches below it, which helps with
+  another display above the MacBook.
+
 ## [1.2.2] - 2026-12-09
 
 ### Fixed

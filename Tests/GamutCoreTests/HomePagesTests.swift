@@ -176,3 +176,18 @@ import Testing
         #expect(Update.release(fromLatest: Data("nope".utf8)) == nil)
     }
 }
+
+@Suite struct TabHeightTests {
+    @Test func tabsGrowWithTheirContentUpToTheMaximum() {
+        #expect(AgentsLayout.usageHeight(windowCounts: []) == 150)
+        #expect(
+            AgentsLayout.usageHeight(windowCounts: [2])
+                < AgentsLayout.usageHeight(windowCounts: [2, 2]))
+        #expect(
+            AgentsLayout.usageHeight(windowCounts: Array(repeating: 2, count: 9))
+                == AgentsLayout.maxHeight)
+        #expect(AgentsLayout.clipboardHeight(items: 0) < AgentsLayout.clipboardHeight(items: 6))
+        #expect(AgentsLayout.clipboardHeight(items: 30) == AgentsLayout.maxHeight)
+        #expect(AgentsLayout.filesHeight(staged: 3) < AgentsLayout.filesHeight(staged: 11))
+    }
+}

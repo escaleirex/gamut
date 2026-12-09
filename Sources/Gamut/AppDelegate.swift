@@ -327,10 +327,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hoverRate = rate
     }
 
+    /// The notch plus some slack below and to the sides: with another display above, the pointer
+    /// crosses the notch quickly instead of resting on its top edge.
+    private func notchTarget(_ geometry: NotchGeometry) -> CGRect {
+        let notch = geometry.notch
+        return CGRect(
+            x: notch.minX - 14, y: notch.minY - 16, width: notch.width + 28,
+            height: notch.height + 16)
+    }
+
     private func pointerMovedWhileHidden() {
         guard let model, model.mode == .hidden, model.settings.openAgentsOnHover,
             !model.settings.privacyMode, notchDwell == nil,
-            model.geometry.notch.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
+            notchTarget(model.geometry).contains(NSEvent.mouseLocation)
         else { return }
         notchDwell = Timer.scheduledTimer(withTimeInterval: HoverDwell.delay, repeats: false) {
             [weak self] _ in
@@ -338,7 +347,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self, let model = self.model else { return }
                 self.notchDwell = nil
                 if model.mode == .hidden,
-                    model.geometry.notch.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
+                    self.notchTarget(model.geometry).contains(NSEvent.mouseLocation)
                 {
                     model.agentsOpen = true
                 }

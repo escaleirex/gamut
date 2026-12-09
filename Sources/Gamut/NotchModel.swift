@@ -396,13 +396,24 @@ final class NotchModel {
     /// Height of the agents panel below the notch: the list asks for what its rows need, the
     /// conversation, usage and new-session screens keep the standard size.
     var agentsBody: CGFloat {
-        guard tab == .sessions, selectedSession == nil, !newSessionOpen, !sessions.isEmpty,
-            !settings.privacyMode
-        else { return NotchLayout.agentsSize.height }
-        let groups = SessionGroups(sessions.filter(sessionFilter.matches))
-        return AgentsLayout.bodyHeight(
-            sectionRows: groups.sectionRows(collapsed: collapsedProjects),
-            settled: settings.showT3 && t3SettledCount > 0)
+        guard selectedSession == nil, !newSessionOpen, !settings.privacyMode else {
+            return NotchLayout.agentsSize.height
+        }
+        switch tab {
+        case .sessions:
+            guard !sessions.isEmpty else { return NotchLayout.agentsSize.height }
+            let groups = SessionGroups(sessions.filter(sessionFilter.matches))
+            return AgentsLayout.bodyHeight(
+                sectionRows: groups.sectionRows(collapsed: collapsedProjects),
+                settled: settings.showT3 && t3SettledCount > 0)
+        case .usage:
+            return AgentsLayout.usageHeight(windowCounts: usageAccounts.map(\.windows.count))
+        case .clipboard:
+            return AgentsLayout.clipboardHeight(items: clipboard.matching(clipQuery).count)
+        case .files:
+            return AgentsLayout.filesHeight(staged: staged.count)
+        case .home, .playing: return NotchLayout.agentsSize.height
+        }
     }
 
     var selectedSession: AgentSession? {

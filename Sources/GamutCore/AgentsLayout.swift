@@ -22,4 +22,26 @@ public enum AgentsLayout {
         if settled { height += sectionGap + self.settled }
         return min(height, maxHeight)
     }
+
+    // MARK: Other tabs
+
+    /// What the other tabs need below the notch, measured from their views: they grow with their
+    /// content up to `maxHeight`, and never shrink below what keeps them readable.
+    public static func usageHeight(windowCounts: [Int]) -> CGFloat {
+        guard !windowCounts.isEmpty else { return 150 }
+        let cards: CGFloat = windowCounts.reduce(CGFloat(0)) { $0 + ($1 == 0 ? 60 : 113) }
+        let gaps = CGFloat(windowCounts.count - 1) * 10
+        let height: CGFloat = 8 + cards + gaps + 24
+        return min(max(height, 150), maxHeight)
+    }
+
+    public static func clipboardHeight(items: Int) -> CGFloat {
+        let height: CGFloat = 60 + CGFloat(items) * 42 + 24
+        return min(max(height, 190), maxHeight)
+    }
+
+    public static func filesHeight(staged: Int) -> CGFloat {
+        let rows = CGFloat((staged + 4) / 5)
+        return min(max(rows * 84 + 54, 200), maxHeight)
+    }
 }
