@@ -247,6 +247,8 @@ Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed.
 
 [MIT](LICENSE)
 
+Provider marks are from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT).
+
 ---
 
 <div align="center">

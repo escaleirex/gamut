@@ -1,8 +1,8 @@
+import AppKit
 import GamutCore
 import SwiftUI
 
-/// The logo of the provider behind an account, tinted with the color the user gave it. Drawn
-/// here because SF Symbols carry no brand marks; the shapes are simplified on purpose.
+/// The logo of the provider behind an account, tinted with the color the user gave it.
 struct ProviderMark: View {
     let driver: String
     var tint: Color?
@@ -13,36 +13,25 @@ struct ProviderMark: View {
     }
 
     @ViewBuilder private var mark: some View {
-        switch driver {
-        case "claudeAgent":
-            // Claude's burst: eight rays around a center.
-            Canvas { context, canvas in
-                let center = CGPoint(x: canvas.width / 2, y: canvas.height / 2)
-                for ray in 0..<8 {
-                    var path = Path()
-                    path.move(to: CGPoint(x: center.x, y: center.y - canvas.height * 0.12))
-                    path.addLine(to: CGPoint(x: center.x, y: center.y - canvas.height * 0.48))
-                    let turn = CGAffineTransform(translationX: center.x, y: center.y)
-                        .rotated(by: Double(ray) * .pi / 4)
-                        .translatedBy(x: -center.x, y: -center.y)
-                    context.stroke(
-                        path.applying(turn), with: .color(color),
-                        style: StrokeStyle(lineWidth: canvas.width * 0.16, lineCap: .round))
-                }
-            }
-        case "codex":
-            Image(systemName: "hexagon").font(.system(size: size, weight: .semibold))
+        if let image = Self.image(driver) {
+            Image(nsImage: image).renderingMode(.template).resizable().scaledToFit()
                 .foregroundStyle(color)
-        case "antigravity":
-            Image(systemName: "sparkle").font(.system(size: size, weight: .semibold))
-                .foregroundStyle(color)
-        case "cursor":
-            Image(systemName: "cursorarrow").font(.system(size: size, weight: .semibold))
-                .foregroundStyle(color)
-        default:
+        } else {
             Image(systemName: "cpu").font(.system(size: size, weight: .semibold))
                 .foregroundStyle(color)
         }
+    }
+
+    private static var cache: [String: NSImage] = [:]
+
+    /// The LobeHub mark as a template image, so it takes the account's color.
+    private static func image(_ driver: String) -> NSImage? {
+        if let cached = cache[driver] { return cached }
+        guard let svg = ProviderIcons.svg[driver], let image = NSImage(data: Data(svg.utf8))
+        else { return nil }
+        image.isTemplate = true
+        cache[driver] = image
+        return image
     }
 
     private var color: Color { tint ?? Self.brand(driver) }
