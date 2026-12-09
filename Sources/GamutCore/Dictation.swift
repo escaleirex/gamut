@@ -69,9 +69,14 @@ public enum Dictation {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
             let choice = (object["choices"] as? [[String: Any]])?.first,
             let message = choice["message"] as? [String: Any],
-            var text = message["content"] as? String
+            let text = message["content"] as? String
         else { return nil }
-        text = text.replacingOccurrences(
+        return cleaned(text, raw: raw)
+    }
+
+    /// The same check for a model that answers with plain text.
+    public static func cleaned(_ answer: String, raw: String) -> String? {
+        let text = answer.replacingOccurrences(
             of: "</?transcript>", with: "", options: .regularExpression
         )
         .trimmingCharacters(in: .whitespacesAndNewlines)

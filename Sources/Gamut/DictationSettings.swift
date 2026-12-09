@@ -153,12 +153,16 @@ struct DictationSettingsSection: View {
             if model.settings.cleanupDictation {
                 Picker("Model", selection: $model.settings.cleanupModel) {
                     ForEach(CleanupModel.all) { item in
-                        Text("\(item.name) · \(item.size)\(fit(item.size))").tag(item.id)
+                        Text("\(item.name) · \(item.size)\(item.isApple ? "" : fit(item.size))")
+                            .tag(item.id)
                     }
                 }
                 modelStatus(
-                    detail: "A small language model that runs on this Mac.",
-                    present: control?.isDownloaded(cleanup) ?? false, size: cleanup.size
+                    detail: cleanup.isApple
+                        ? "The model built into macOS. Needs Apple Intelligence turned on."
+                        : "A small language model that runs on this Mac.",
+                    present: control?.isDownloaded(cleanup) ?? false, size: cleanup.size,
+                    canDownload: !cleanup.isApple
                 ) { control?.download(cleanup: cleanup) }
             }
         }
@@ -172,7 +176,8 @@ struct DictationSettingsSection: View {
     }
 
     private func modelStatus(
-        detail: String, present: Bool, size: String, download: @escaping () -> Void
+        detail: String, present: Bool, size: String, canDownload: Bool = true,
+        download: @escaping () -> Void
     ) -> some View {
         HStack {
             Text(detail).font(.caption).foregroundStyle(.secondary)
@@ -180,7 +185,7 @@ struct DictationSettingsSection: View {
             if present {
                 Label("On this Mac", systemImage: "checkmark.circle.fill")
                     .font(.caption).foregroundStyle(.green)
-            } else {
+            } else if canDownload {
                 Button("Download \(size)", action: download)
                     .disabled(model.dictationProgress != nil)
             }

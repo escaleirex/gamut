@@ -70,7 +70,9 @@ final class LocalEngine {
         }
     }
 
-    func isDownloaded(_ model: CleanupModel) -> Bool { has(path(of: model)) }
+    func isDownloaded(_ model: CleanupModel) -> Bool {
+        model.isApple ? AppleCleanup.isAvailable : has(path(of: model))
+    }
 
     /// Before models had their own folders, the one speech model lived in `speech` itself.
     private func migrateOldLayout() {
@@ -145,6 +147,9 @@ final class LocalEngine {
 
     func download(_ model: CleanupModel, progress: @escaping Progress) async throws {
         guard !isDownloaded(model) else { return }
+        guard !model.isApple else {
+            throw Failure.missing("Apple Intelligence (turn it on in System Settings)")
+        }
         let destination = path(of: model)
         try FileManager.default.createDirectory(
             at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -351,6 +356,11 @@ final class LocalEngine {
     func warm(speech model: SpeechModel, cleanup: CleanupModel?) {
         Task { try? await ensureSpeech(model) }
         guard let cleanup, isDownloaded(cleanup) else { return }
+        if cleanup.isApple {
+            // The first request after a while loads the model, which takes a few seconds.
+            Task { _ = await AppleCleanup.clean("hello") }
+            return
+        }
         if self.cleanup?.isRunning == true, cleanupWanted == cleanup.id { return }
         Task { _ = await clean("hello", using: cleanup) }
     }
@@ -387,6 +397,7 @@ final class LocalEngine {
 
     /// The text tidied by the small local model, or nil if it is not available or not trusted.
     func clean(_ raw: String, using model: CleanupModel) async -> String? {
+        if model.isApple { return await AppleCleanup.clean(raw) }
         do {
             try await ensureCleanup(model)
             var request = URLRequest(

@@ -162,12 +162,19 @@ public struct CleanupModel: Identifiable, Equatable, Sendable {
 
     public var url: URL { URL(string: "https://huggingface.co/\(repo)/resolve/main/\(file)")! }
 
+    /// macOS's own on-device model: nothing to download, nothing of ours to run.
+    public static let apple = CleanupModel(
+        id: "apple-foundation", name: "Apple on-device model", size: "Built in", file: "",
+        repo: "")
+    public var isApple: Bool { id == Self.apple.id }
+
     public static let defaultID = "openwhispr-text-edit-2b-v1-q4_k_m"
     public static func named(_ id: String) -> CleanupModel {
         all.first { $0.id == id } ?? all.first { $0.id == defaultID }!
     }
 
     public static let all: [CleanupModel] = [
+        apple,
         CleanupModel(
             id: "qwen3.5-9b-q4_k_m", name: "Qwen3.5 9B", size: "5.5 GB",
             file: "Qwen_Qwen3.5-9B-Q4_K_M.gguf", repo: "bartowski/Qwen_Qwen3.5-9B-GGUF"),

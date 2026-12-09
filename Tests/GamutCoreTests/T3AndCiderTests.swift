@@ -437,6 +437,14 @@ import Testing
 }
 
 @Suite struct DictationModelsTests {
+    @Test func appleModelNeedsNoDownloadAndItsAnswerIsChecked() {
+        #expect(CleanupModel.named("apple-foundation").isApple)
+        #expect(!CleanupModel.named(CleanupModel.defaultID).isApple)
+        #expect(Dictation.cleaned("<transcript>Olá.</transcript>\n", raw: "olá") == "Olá.")
+        #expect(Dictation.cleaned("", raw: "olá") == nil)
+        #expect(Dictation.cleaned(String(repeating: "a", count: 200), raw: "olá") == nil)
+    }
+
     @Test func theCatalogsHaveUniqueIDsAndADefault() {
         #expect(Set(SpeechModel.all.map(\.id)).count == SpeechModel.all.count)
         #expect(Set(CleanupModel.all.map(\.id)).count == CleanupModel.all.count)
