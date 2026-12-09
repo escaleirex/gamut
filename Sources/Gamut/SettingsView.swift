@@ -2,177 +2,277 @@ import GamutCore
 import ServiceManagement
 import SwiftUI
 
+/// Settings with the sections on the left and the chosen page on the right.
 struct SettingsView: View {
-    @Bindable var model: NotchModel
+    enum Page: String, CaseIterable, Identifiable {
+        case general = "General"
+        case dictation = "Dictation"
+        case island = "Island"
+        case music = "Music"
+        case agents = "Agents"
+        case integrations = "Integrations"
 
-    var body: some View {
-        Form {
-            Section("General") {
-                Toggle(
-                    "Launch at login",
-                    isOn: Binding(
-                        get: { model.launchAtLogin.isRequested },
-                        set: { model.setLaunchAtLogin($0) })
-                )
-                .disabled(model.launchAtLogin == .unavailable)
-                if model.launchAtLogin == .unavailable {
-                    Text("Open Gamut.app to manage launch at login.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                if model.launchAtLogin == .needsApproval {
-                    Text("Allow Gamut in Login Items to finish enabling launch at login.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Button("Open Login Items", action: SMAppService.openSystemSettingsLoginItems)
-                }
-                if let error = model.launchAtLoginError {
-                    Text(error).font(.caption).foregroundStyle(.red)
-                }
-            }
-            DictationSettingsSection(model: model)
-            Section("Notch") {
-                Toggle("Show music while it plays", isOn: $model.settings.showMusic)
-                Toggle(isOn: $model.settings.showExtraPlayers) {
-                    Text("Show playback from browsers and QuickTime")
-                    Text("Safari and Chrome require Allow JavaScript from Apple Events.")
-                }
-                .disabled(!model.settings.showMusic)
-                SecureField("Cider API token", text: $model.settings.ciderToken)
-                    .disabled(!model.settings.showMusic)
-                Text(
-                    "Cider has no AppleScript. Create a token in Cider → Settings → Connectivity → Manage External Application Access."
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                if #available(macOS 14.2, *) {
-                    Toggle(isOn: $model.settings.liveWaveform) {
-                        Text("Use real audio for the waveform")
-                        Text("Uses system audio levels while the compact player is visible.")
-                    }
-                    .disabled(!model.settings.showMusic)
-                }
-                Toggle(isOn: $model.settings.showLyrics) {
-                    Text("Show synced lyrics in the expanded player")
-                    Text("Looks up the playing track's title and artist on lrclib.net.")
-                }
-                Toggle("Keep agent counts on the island", isOn: $model.settings.alwaysShowStatus)
-                Picker("Account in the island's ring", selection: $model.settings.statusAccount) {
-                    Text("Automatic").tag("")
-                    ForEach(
-                        model.providerInstances.values.filter { $0.driver == "claudeAgent" }
-                            .sorted { $0.id < $1.id }, id: \.id
-                    ) { Text($0.name).tag($0.id) }
-                }
-                .disabled(!model.settings.alwaysShowStatus)
-                Toggle(
-                    "Open the agents panel when hovering the island",
-                    isOn: $model.settings.openAgentsOnHover)
-                Toggle(
-                    "Show \"Listening\" while OpenWhispr is dictating",
-                    isOn: $model.settings.showDictation
-                )
-                .disabled(model.settings.localDictation)
-                Toggle(
-                    "Trackpad haptics when the island opens and closes",
-                    isOn: $model.settings.haptics)
-                Toggle(
-                    "Blink when an agent needs permission or an answer",
-                    isOn: $model.settings.alertWhenNeeded)
-                Picker(
-                    "Remind me about waiting agents", selection: $model.settings.waitReminderSeconds
-                ) {
-                    Text("Off").tag(0)
-                    ForEach([15, 30, 60, 120], id: \.self) { seconds in
-                        Text("\(seconds) seconds").tag(seconds)
-                    }
-                }
-                .disabled(!model.settings.alertWhenNeeded)
-                Toggle(
-                    "Flash a checkmark when a task finishes", isOn: $model.settings.flashWhenDone)
-                Picker("Agents panel shortcut", selection: $model.settings.shortcut) {
-                    Text("Double-tap ⌘").tag(GamutSettings.Shortcut.doubleCommand)
-                    Text("Double-tap ⌥").tag(GamutSettings.Shortcut.doubleOption)
-                    Text("Double-tap ⌃").tag(GamutSettings.Shortcut.doubleControl)
-                }
-            }
-            Section("Agents") {
-                Toggle(isOn: $model.settings.privacyMode) {
-                    Text("Hide agent details")
-                    Text("Turn on before sharing your screen to hide agent activity and alerts.")
-                }
-                Picker("Office characters", selection: $model.settings.characters) {
-                    Text("Clawd").tag(GamutSettings.CharacterStyle.clawd)
-                    Text("People").tag(GamutSettings.CharacterStyle.people)
-                }
-                Toggle(
-                    "Reply to idle Claude Code sessions from the panel",
-                    isOn: $model.settings.replyFromPanel)
-                Toggle(isOn: $model.settings.answerPermissions) {
-                    Text("Allow or deny permission requests from the island")
-                    Text(
-                        "Hover the warning to answer. Without an answer the terminal asks after a minute."
-                    )
-                }
-                Toggle(isOn: $model.settings.showClaudeChats) {
-                    Text("Show chats from the Claude app")
-                    Text(
-                        "Uses extra battery: Gamut reads the Claude app's window, and the app keeps more work going while it's read."
-                    )
-                }
-                Toggle("Pause chat tracking on battery", isOn: $model.settings.pauseChatsOnBattery)
-                    .disabled(!model.settings.showClaudeChats)
-                Picker("Keep chats listed for", selection: $model.settings.chatRetentionMinutes) {
-                    ForEach([5, 15, 30, 60], id: \.self) { Text("\($0) minutes").tag($0) }
-                }
-                .disabled(!model.settings.showClaudeChats)
-                Picker(
-                    "Drop silent coding sessions after",
-                    selection: $model.settings.staleAgentMinutes
-                ) {
-                    ForEach([15, 30, 60, 180], id: \.self) { minutes in
-                        Text(minutes < 60 ? "\(minutes) minutes" : "\(minutes / 60) h").tag(minutes)
-                    }
-                }
-            }
-            Section("Agent Hooks") {
-                Toggle(isOn: $model.settings.showT3) {
-                    Text("Show T3 Code threads")
-                    Text("Read through the t3 command while T3 Code runs; no hooks needed.")
-                }
-                ForEach(AgentProvider.hooked, id: \.self) { provider in
-                    LabeledContent(provider.name) {
-                        HStack {
-                            let installed = model.installedHooks.contains(provider)
-                            Text(installed ? "Installed" : "Not installed")
-                                .foregroundStyle(.secondary)
-                            if installed {
-                                Button("Remove") { model.onRemoveHooks(provider) }
-                            } else {
-                                Button("Install") { model.onInstallHooks(provider) }
-                            }
-                        }
-                    }
-                }
-                if model.installedHooks.contains(.codex) {
-                    Text("Trust Gamut’s hooks in Codex Settings → Hooks or /hooks in the CLI.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Section {
-                HStack {
-                    Spacer()
-                    Button("Quit Gamut") { NSApp.terminate(nil) }
-                }
+        var id: String { rawValue }
+
+        var symbol: String {
+            switch self {
+            case .general: "gearshape"
+            case .dictation: "mic"
+            case .island: "capsule.tophalf.filled"
+            case .music: "music.note"
+            case .agents: "sparkles"
+            case .integrations: "link"
             }
         }
-        .formStyle(.grouped)
-        .frame(width: 460)
+    }
+
+    @Bindable var model: NotchModel
+    @State private var page: Page
+
+    init(model: NotchModel, page: Page = .general) {
+        self.model = model
+        _page = State(initialValue: page)
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            sidebar
+            Divider()
+            detail
+        }
+        .frame(minWidth: 700, minHeight: 480)
         .onReceive(
             NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
         ) { _ in
             model.refreshLaunchAtLogin()
+        }
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Page.allCases) { item in
+                Button {
+                    page = item
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: item.symbol).frame(width: 18)
+                        Text(item.rawValue)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7)
+                            .fill(page == item ? Color.accentColor.opacity(0.9) : .clear)
+                    )
+                    .foregroundStyle(page == item ? Color.white : Color.primary)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+            Button("Quit Gamut") { NSApp.terminate(nil) }
+                .controlSize(.small)
+                .padding(.horizontal, 10)
+        }
+        .padding(10)
+        .frame(width: 190)
+        .background(.background.secondary)
+    }
+
+    @ViewBuilder private var detail: some View {
+        Form {
+            switch page {
+            case .general: general
+            case .dictation: DictationSettingsSection(model: model)
+            case .island: island
+            case .music: music
+            case .agents: agents
+            case .integrations: integrations
+            }
+        }
+        .formStyle(.grouped)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: Pages
+
+    @ViewBuilder private var general: some View {
+        Section("Startup") {
+            Toggle(
+                "Launch at login",
+                isOn: Binding(
+                    get: { model.launchAtLogin.isRequested },
+                    set: { model.setLaunchAtLogin($0) })
+            )
+            .disabled(model.launchAtLogin == .unavailable)
+            if model.launchAtLogin == .unavailable {
+                Text("Open Gamut.app to manage launch at login.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if model.launchAtLogin == .needsApproval {
+                Text("Allow Gamut in Login Items to finish enabling launch at login.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button("Open Login Items", action: SMAppService.openSystemSettingsLoginItems)
+            }
+            if let error = model.launchAtLoginError {
+                Text(error).font(.caption).foregroundStyle(.red)
+            }
+        }
+        Section("Privacy") {
+            Toggle(isOn: $model.settings.privacyMode) {
+                Text("Hide agent details")
+                Text("Turn on before sharing your screen to hide agent activity and alerts.")
+            }
+        }
+    }
+
+    @ViewBuilder private var island: some View {
+        Section("Resting island") {
+            Toggle("Keep agent counts on the island", isOn: $model.settings.alwaysShowStatus)
+            Picker("Account in the island's ring", selection: $model.settings.statusAccount) {
+                Text("Automatic").tag("")
+                ForEach(
+                    model.providerInstances.values.filter { $0.driver == "claudeAgent" }
+                        .sorted { $0.id < $1.id }, id: \.id
+                ) { Text($0.name).tag($0.id) }
+            }
+            .disabled(!model.settings.alwaysShowStatus)
+            Toggle(
+                "Trackpad haptics when the island opens and closes",
+                isOn: $model.settings.haptics)
+        }
+        Section("Opening the agents panel") {
+            Picker("Shortcut", selection: $model.settings.shortcut) {
+                Text("Double-tap ⌘").tag(GamutSettings.Shortcut.doubleCommand)
+                Text("Double-tap ⌥").tag(GamutSettings.Shortcut.doubleOption)
+                Text("Double-tap ⌃").tag(GamutSettings.Shortcut.doubleControl)
+            }
+            Toggle(
+                "Open it when hovering the island", isOn: $model.settings.openAgentsOnHover)
+        }
+        Section("Alerts") {
+            Toggle(
+                "Blink when an agent needs permission or an answer",
+                isOn: $model.settings.alertWhenNeeded)
+            Picker(
+                "Remind me about waiting agents", selection: $model.settings.waitReminderSeconds
+            ) {
+                Text("Off").tag(0)
+                ForEach([15, 30, 60, 120], id: \.self) { seconds in
+                    Text("\(seconds) seconds").tag(seconds)
+                }
+            }
+            .disabled(!model.settings.alertWhenNeeded)
+            Toggle("Flash a checkmark when a task finishes", isOn: $model.settings.flashWhenDone)
+            Toggle(
+                "Show \"Listening\" while OpenWhispr is dictating",
+                isOn: $model.settings.showDictation
+            )
+            .disabled(model.settings.localDictation)
+        }
+    }
+
+    @ViewBuilder private var music: some View {
+        Section("Players") {
+            Toggle("Show music while it plays", isOn: $model.settings.showMusic)
+            Toggle(isOn: $model.settings.showExtraPlayers) {
+                Text("Show playback from browsers and QuickTime")
+                Text("Safari and Chrome require Allow JavaScript from Apple Events.")
+            }
+            .disabled(!model.settings.showMusic)
+            SecureField("Cider API token", text: $model.settings.ciderToken)
+                .disabled(!model.settings.showMusic)
+            Text(
+                "Cider has no AppleScript. Create a token in Cider → Settings → Connectivity → Manage External Application Access."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        Section("Player") {
+            if #available(macOS 14.2, *) {
+                Toggle(isOn: $model.settings.liveWaveform) {
+                    Text("Use real audio for the waveform")
+                    Text("Uses system audio levels while the compact player is visible.")
+                }
+                .disabled(!model.settings.showMusic)
+            }
+            Toggle(isOn: $model.settings.showLyrics) {
+                Text("Show synced lyrics in the expanded player")
+                Text("Looks up the playing track's title and artist on lrclib.net.")
+            }
+        }
+    }
+
+    @ViewBuilder private var agents: some View {
+        Section("Sessions") {
+            Toggle(
+                "Reply to idle Claude Code sessions from the panel",
+                isOn: $model.settings.replyFromPanel)
+            Toggle(isOn: $model.settings.answerPermissions) {
+                Text("Allow or deny permission requests from the island")
+                Text(
+                    "Hover the warning to answer. Without an answer the terminal asks after a minute."
+                )
+            }
+            Picker(
+                "Drop silent coding sessions after",
+                selection: $model.settings.staleAgentMinutes
+            ) {
+                ForEach([15, 30, 60, 180], id: \.self) { minutes in
+                    Text(minutes < 60 ? "\(minutes) minutes" : "\(minutes / 60) h").tag(minutes)
+                }
+            }
+        }
+        Section("Claude app chats") {
+            Toggle(isOn: $model.settings.showClaudeChats) {
+                Text("Show chats from the Claude app")
+                Text(
+                    "Uses extra battery: Gamut reads the Claude app's window, and the app keeps more work going while it's read."
+                )
+            }
+            Toggle("Pause chat tracking on battery", isOn: $model.settings.pauseChatsOnBattery)
+                .disabled(!model.settings.showClaudeChats)
+            Picker("Keep chats listed for", selection: $model.settings.chatRetentionMinutes) {
+                ForEach([5, 15, 30, 60], id: \.self) { Text("\($0) minutes").tag($0) }
+            }
+            .disabled(!model.settings.showClaudeChats)
+        }
+    }
+
+    @ViewBuilder private var integrations: some View {
+        Section("T3 Code") {
+            Toggle(isOn: $model.settings.showT3) {
+                Text("Show T3 Code threads")
+                Text("Read through the t3 command while T3 Code runs; no hooks needed.")
+            }
+            LabeledContent("Chat controls") {
+                Text(model.t3Connected ? "Connected" : "Not connected")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        Section("Agent hooks") {
+            ForEach(AgentProvider.hooked, id: \.self) { provider in
+                LabeledContent(provider.name) {
+                    HStack {
+                        let installed = model.installedHooks.contains(provider)
+                        Text(installed ? "Installed" : "Not installed")
+                            .foregroundStyle(.secondary)
+                        if installed {
+                            Button("Remove") { model.onRemoveHooks(provider) }
+                        } else {
+                            Button("Install") { model.onInstallHooks(provider) }
+                        }
+                    }
+                }
+            }
+            if model.installedHooks.contains(.codex) {
+                Text("Trust Gamut’s hooks in Codex Settings → Hooks or /hooks in the CLI.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

@@ -190,10 +190,13 @@ enum PreviewRenderer {
         }
         let settings = NotchModel(geometry: geometry)
         settings.settings.localDictation = true
-        try writeLive(
-            SettingsView(model: settings).background(Color(nsColor: .windowBackgroundColor)),
-            size: CGSize(width: 460, height: 760),
-            to: directory.appending(path: "settings.png"))
+        for page in [SettingsView.Page.dictation, .island] {
+            try writeLive(
+                SettingsView(model: settings, page: page)
+                    .background(Color(nsColor: .windowBackgroundColor)),
+                size: CGSize(width: 780, height: 600),
+                to: directory.appending(path: "settings-\(page.rawValue.lowercased()).png"))
+        }
         let claude = [
             "claude-opus-5-5": "Claude Opus 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5",
             "claude-fable-5-2": "Claude Fable 5.2", "claude-haiku-5-5": "Claude Haiku 5.5",

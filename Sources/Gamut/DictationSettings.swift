@@ -88,9 +88,10 @@ struct DictationSettingsSection: View {
 
     var body: some View {
         Section("Dictation") {
-            Toggle(
-                "Dictate with Gamut (replaces OpenWhispr: quit it first)",
-                isOn: $model.settings.localDictation)
+            Toggle(isOn: $model.settings.localDictation) {
+                Text("Dictate with Gamut")
+                Text("Replaces OpenWhispr. Quit it first, or both would type the text.")
+            }
             LabeledContent("Hold to dictate") {
                 HStack {
                     Button(
@@ -112,21 +113,23 @@ struct DictationSettingsSection: View {
                 "A modifier on its own (⌘ ⌥ ⌃ ⇧ Fn) or a combination such as ⌃⌥Space. Esc cancels."
             )
             .font(.caption).foregroundStyle(.secondary)
-
-            Picker("Speech model", selection: $model.settings.speechModel) {
+        }
+        Section("Speech model") {
+            Picker("Model", selection: $model.settings.speechModel) {
                 ForEach(SpeechModel.all) { item in
-                    Text("\(item.name) · \(item.size) · \(item.languages)\(fit(item.size))").tag(
-                        item.id)
+                    Text("\(item.name) · \(item.size) · \(item.languages)\(fit(item.size))")
+                        .tag(item.id)
                 }
             }
             modelStatus(
                 detail: speech.detail, present: control?.isDownloaded(speech) ?? false,
                 size: speech.size
             ) { control?.download(speech: speech) }
-
+        }
+        Section("Cleanup") {
             Toggle("Tidy dictated text with a local model", isOn: $model.settings.cleanupDictation)
             if model.settings.cleanupDictation {
-                Picker("Cleanup model", selection: $model.settings.cleanupModel) {
+                Picker("Model", selection: $model.settings.cleanupModel) {
                     ForEach(CleanupModel.all) { item in
                         Text("\(item.name) · \(item.size)\(fit(item.size))").tag(item.id)
                     }
@@ -136,9 +139,9 @@ struct DictationSettingsSection: View {
                     present: control?.isDownloaded(cleanup) ?? false, size: cleanup.size
                 ) { control?.download(cleanup: cleanup) }
             }
-            if let progress = model.dictationProgress {
-                Text(progress).font(.caption).foregroundStyle(.secondary)
-            }
+        }
+        if let progress = model.dictationProgress {
+            Section { Text(progress).font(.caption).foregroundStyle(.secondary) }
         }
     }
 

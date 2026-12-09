@@ -105,19 +105,31 @@ case "transcribe":
     Task { @MainActor in
         let engine = LocalEngine()
         do {
-            let speech = SpeechModel.named(arguments.dropFirst(2).first ?? SpeechModel.defaultID)
-            let cleanup = CleanupModel.named(arguments.dropFirst(3).first ?? CleanupModel.defaultID)
-            try await engine.prepare(speech: speech, cleanup: cleanup) { print($0) }
+            // Several models, separated by commas, are tried one after the other in the same
+            // run: that is what switching models in the settings does.
+            let speeches = (arguments.dropFirst(2).first ?? SpeechModel.defaultID).split(
+                separator: ","
+            )
+            .map { SpeechModel.named(String($0)) }
+            let cleanups = (arguments.dropFirst(3).first ?? CleanupModel.defaultID).split(
+                separator: ","
+            )
+            .map { CleanupModel.named(String($0)) }
             let clock = ContinuousClock()
-            var raw = ""
-            let heard = try await clock.measure {
-                raw = try await engine.transcribe(samples, using: speech)
-            }
-            print("raw:     \(raw)   [\(heard)]")
-            for label in ["first (loads model)", "warm"] {
-                var cleaned: String?
-                let took = await clock.measure { cleaned = await engine.clean(raw, using: cleanup) }
-                print("cleaned: \(cleaned ?? "(unavailable)")   [\(label): \(took)]")
+            for (speech, cleanup) in zip(speeches, cleanups) {
+                try await engine.prepare(speech: speech, cleanup: cleanup) { print($0) }
+                var raw = ""
+                let heard = try await clock.measure {
+                    raw = try await engine.transcribe(samples, using: speech)
+                }
+                print("[\(speech.id)] raw: \(raw)   [\(heard)]")
+                for label in ["first", "warm"] {
+                    var cleaned: String?
+                    let took = await clock.measure {
+                        cleaned = await engine.clean(raw, using: cleanup)
+                    }
+                    print("[\(cleanup.id)] \(label): \(cleaned ?? "(unavailable)")   [\(took)]")
+                }
             }
         } catch {
             print("failed: \(error.localizedDescription)")

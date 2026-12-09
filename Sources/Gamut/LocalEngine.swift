@@ -35,9 +35,9 @@ final class LocalEngine {
     private let speechPort = 6091
     private let cleanupPort = 6092
     private var speech: Process?
-    private var speechID: String?
+    private var speechWanted: String?
     private var cleanup: Process?
-    private var cleanupID: String?
+    private var cleanupWanted: String?
     private var speechStart: Task<Void, Error>?
     private var cleanupStart: Task<Void, Error>?
     private var idleStop: Task<Void, Never>?
@@ -237,16 +237,22 @@ final class LocalEngine {
 
     // MARK: Servers
 
+    /// Makes sure the speech server runs this model. Switching models stops the old server and
+    /// waits for it to let go of the port first, one switch at a time.
     private func ensureSpeech(_ model: SpeechModel) async throws {
         touch()
-        if let speech, speech.isRunning, speechID == model.id {
-            try await speechStart?.value
-            return
+        if speechWanted == model.id, let pending = speechStart {
+            try await pending.value
+            if speech?.isRunning == true { return }
         }
-        stopSpeech()
-        try installEngines()
         guard isDownloaded(model) else { throw Failure.missing("The \(model.name) model") }
+        speechWanted = model.id
+        let previous = speechStart
         let task = Task { () throws -> Void in
+            _ = try? await previous?.value
+            await Self.terminate(speech)
+            speech = nil
+            try installEngines()
             switch model.engine {
             case .parakeet(let version, _, _):
                 speech = try await launch(
@@ -267,7 +273,6 @@ final class LocalEngine {
                     ],
                     port: speechPort, health: "/", name: "Speech engine")
             }
-            speechID = model.id
         }
         speechStart = task
         try await task.value
@@ -275,13 +280,17 @@ final class LocalEngine {
 
     private func ensureCleanup(_ model: CleanupModel) async throws {
         touch()
-        if let cleanup, cleanup.isRunning, cleanupID == model.id {
-            try await cleanupStart?.value
-            return
+        if cleanupWanted == model.id, let pending = cleanupStart {
+            try await pending.value
+            if cleanup?.isRunning == true { return }
         }
-        stopCleanup()
         guard isDownloaded(model) else { throw Failure.missing("The \(model.name) model") }
+        cleanupWanted = model.id
+        let previous = cleanupStart
         let task = Task { () throws -> Void in
+            _ = try? await previous?.value
+            await Self.terminate(cleanup)
+            cleanup = nil
             cleanup = try await launch(
                 root.appending(path: "llama/llama-server-darwin-arm64"),
                 [
@@ -297,10 +306,18 @@ final class LocalEngine {
                     "--spec-type", "ngram-cache", "--spec-draft-n-max", "32",
                 ],
                 port: cleanupPort, health: "/health", name: "Cleanup model")
-            cleanupID = model.id
         }
         cleanupStart = task
         try await task.value
+    }
+
+    /// Stops a server and waits until it has gone, so a new one can take its port.
+    private static func terminate(_ process: Process?) async {
+        guard let process, process.isRunning else { return }
+        process.terminate()
+        for _ in 0..<50 where process.isRunning { try? await Task.sleep(for: .milliseconds(100)) }
+        if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+        for _ in 0..<20 where process.isRunning { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
     private func launch(
@@ -334,7 +351,7 @@ final class LocalEngine {
     func warm(speech model: SpeechModel, cleanup: CleanupModel?) {
         Task { try? await ensureSpeech(model) }
         guard let cleanup, isDownloaded(cleanup) else { return }
-        if self.cleanup?.isRunning == true, cleanupID == cleanup.id { return }
+        if self.cleanup?.isRunning == true, cleanupWanted == cleanup.id { return }
         Task { _ = await clean("hello", using: cleanup) }
     }
 
@@ -397,21 +414,15 @@ final class LocalEngine {
         }
     }
 
-    private func stopSpeech() {
-        speech?.terminate()
-        speech = nil
-        speechID = nil
-    }
-
-    private func stopCleanup() {
-        cleanup?.terminate()
-        cleanup = nil
-        cleanupID = nil
-    }
-
     func stop() {
-        stopSpeech()
-        stopCleanup()
+        speech?.terminate()
+        cleanup?.terminate()
+        speech = nil
+        cleanup = nil
+        speechWanted = nil
+        cleanupWanted = nil
+        speechStart = nil
+        cleanupStart = nil
         try? FileManager.default.removeItem(at: pidFile)
     }
 

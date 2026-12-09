@@ -350,10 +350,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 contentViewController: NSHostingController(
                     rootView: SettingsView(model: model)))
             window.title = "Gamut Settings"
-            window.styleMask = [.titled, .closable]
+            window.styleMask = [.titled, .closable, .resizable]
             window.isReleasedWhenClosed = false
             let available = NSScreen.main?.visibleFrame.height ?? 850
-            window.setContentSize(NSSize(width: 460, height: min(760, available - 60)))
+            window.setContentSize(NSSize(width: 780, height: min(600, available - 60)))
+            window.contentMinSize = NSSize(width: 700, height: 480)
             window.center()
             settingsWindow = window
         }
