@@ -309,3 +309,73 @@ import Testing
         #expect(AgentReply.withQuote(nil, note: "", reply: " ") == nil)
     }
 }
+
+@Suite struct T3MCPTests {
+    @Test func pkceMatchesTheRFCExample() {
+        let challenge = T3MCP.codeChallenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+        #expect(challenge == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+        #expect(T3MCP.codeVerifier().count >= 43)
+    }
+
+    @Test func redirectNeedsTheRightState() throws {
+        let url = try #require(URL(string: "http://127.0.0.1:53682/callback?code=abc&state=s1"))
+        #expect(T3MCP.authorizationCode(fromRedirect: url, state: "s1") == "abc")
+        #expect(T3MCP.authorizationCode(fromRedirect: url, state: "other") == nil)
+    }
+
+    @Test func authorizeURLCarriesPKCEAndResource() throws {
+        let base = try #require(URL(string: "http://127.0.0.1:3773"))
+        let url = try #require(
+            T3MCP.authorizeURL(
+                base: base, clientID: "c", redirect: "http://127.0.0.1:1/callback", challenge: "ch",
+                state: "s"))
+        let text = url.absoluteString
+        #expect(text.contains("/oauth/mcp/authorize?"))
+        #expect(text.contains("code_challenge_method=S256") && text.contains("resource="))
+    }
+
+    @Test func readsTokenResponses() {
+        let now = Date(timeIntervalSince1970: 100)
+        let body = Data(#"{"access_token":"t","expires_in":60}"#.utf8)
+        let parsed = T3MCP.token(fromResponse: body, now: now)
+        #expect(parsed?.token == "t" && parsed?.expires == now.addingTimeInterval(60))
+        #expect(T3MCP.token(fromResponse: Data("{}".utf8), now: now) == nil)
+    }
+
+    @Test func readsJSONAndEventStreamResults() {
+        let json = #"{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"ok"}]}}"#
+        #expect(T3MCP.result(fromResponse: Data(json.utf8)) == .text("ok"))
+        let sse = "event: message\ndata: \(json)\n\n"
+        #expect(T3MCP.result(fromResponse: Data(sse.utf8)) == .text("ok"))
+        let failed = #"{"result":{"isError":true,"content":[{"type":"text","text":"no"}]}}"#
+        #expect(T3MCP.result(fromResponse: Data(failed.utf8)) == .failure("no"))
+        let error = #"{"error":{"code":-1,"message":"bad"}}"#
+        #expect(T3MCP.result(fromResponse: Data(error.utf8)) == .failure("bad"))
+    }
+}
+
+@Suite struct T3ModelsTests {
+    @Test func listsEnabledProvidersWithModelsAndEfforts() {
+        let text = """
+            {"providers":[
+            {"providerInstanceId":"codex","driverKind":"codex","displayName":"Codex","models":[],
+             "constraints":["Provider instance is disabled."]},
+            {"providerInstanceId":"claudeAgent","driverKind":"claudeAgent","displayName":"Claude",
+             "models":[{"id":"claude-sonnet-5-5","label":"Claude Sonnet 5.5","options":[
+             {"id":"effort","values":["low","high"],"default":"high"}]}],"constraints":[]}]}
+            """
+        let providers = T3Models.providers(fromCapabilities: text)
+        #expect(providers.count == 1)
+        #expect(providers[0].models[0].efforts == ["low", "high"])
+        #expect(providers[0].models[0].defaultEffort == "high")
+    }
+
+    @Test func readsAThreadsSelectionAndAnUploadSlot() throws {
+        let configure =
+            #"{"modelSelection":{"instanceId":"claudeAgent","model":"m","options":{"effort":"max"}}}"#
+        let selection = try #require(T3Models.selection(fromConfigure: configure))
+        #expect(selection.provider == "claudeAgent" && selection.effort == "max")
+        let prepare = #"{"attachmentId":"a1","uploadUrl":"http://127.0.0.1:3773/u/x"}"#
+        #expect(T3Models.upload(fromPrepare: prepare)?.id == "a1")
+    }
+}

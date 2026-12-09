@@ -252,6 +252,7 @@ final class T3Monitor {
 
     /// Runs when the panel opens or its selection changes, so a conversation shows without a wait.
     func update() {
+        Task { await model.t3Control?.refresh() }
         tick()
     }
 

@@ -119,6 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let t3 = T3Monitor(model: model)
         model.onOpenLink = { [weak t3] in t3?.open($0) }
         t3.start()
+        model.t3Control = T3Controller(model: model)
         let transcripts = TranscriptMonitor(model: model)
         let boss = BossMonitor(model: model)
         let usage = SubscriptionUsageMonitor(model: model)
@@ -231,6 +232,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func handlePanelKey(_ event: NSEvent) -> Bool {
+        // ⌘V with a copied file or image attaches it to the open T3 reply instead of pasting.
+        if let panel, panel.isKeyWindow, event.window === panel, let model,
+            event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
+            event.charactersIgnoringModifiers == "v", model.t3Connected,
+            model.selectedSession?.provider == .t3
+        {
+            let pasted = ComposerAttachment.fromPasteboard()
+            if !pasted.isEmpty {
+                model.composerAttachments.append(contentsOf: pasted)
+                return true
+            }
+        }
         guard let panel, panel.isKeyWindow, event.window === panel,
             event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty,
             let key = PanelKey(rawValue: event.keyCode)

@@ -136,7 +136,12 @@ struct ConversationView: View {
             if model.settings.replyFromPanel, session.provider == .claude || session.provider == .t3
             {
                 quoteArea
-                replyBar
+                if session.provider == .t3, model.t3Connected {
+                    T3ComposerView(model: model, session: session)
+                } else {
+                    if session.provider == .t3 { T3ConnectBanner(model: model) }
+                    replyBar
+                }
             }
         }
     }

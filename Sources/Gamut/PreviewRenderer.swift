@@ -15,6 +15,7 @@ enum PreviewRenderer {
         var hovering = false
         var agentsOpen = false
         var conversation = false
+        var t3Chat = false
         var hour = 14
         var usage = false
         /// Alerts off, so a waiting agent shows in the counts instead of blinking.
@@ -66,6 +67,7 @@ enum PreviewRenderer {
             Scene(
                 name: "agents-conversation", sessions: listSessions, agentsOpen: true,
                 conversation: true),
+            Scene(name: "agents-t3-chat", sessions: t3Sessions, agentsOpen: true, t3Chat: true),
             Scene(name: "agents-new-session", agentsOpen: true, newSession: true),
             Scene(
                 name: "agents-usage", tab: .usage, sessions: listSessions, agentsOpen: true,
@@ -111,6 +113,25 @@ enum PreviewRenderer {
                     accentColor: "#3b82f6"),
             ]
             if scene.quiet { model.settings.alertWhenNeeded = false }
+            if scene.t3Chat {
+                model.selectedSessionID = "t3:a"
+                model.transcript = sampleTranscript
+                model.t3Connected = true
+                model.t3Providers = [
+                    T3ProviderChoice(
+                        id: "claudeAgent", name: "Claude", driver: "claudeAgent",
+                        models: [
+                            T3ModelChoice(
+                                id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5",
+                                efforts: ["low", "medium", "high"], defaultEffort: "high")
+                        ])
+                ]
+                model.composerAttachments = [
+                    ComposerAttachment(
+                        name: "screenshot.png", mimeType: "image/png", isImage: false,
+                        data: Data([1]))
+                ]
+            }
             if scene.usage { model.subscriptionUsage = sampleUsage }
             if scene.newSession {
                 model.newSessionOpen = true

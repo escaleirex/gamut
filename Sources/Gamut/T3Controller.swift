@@ -1,0 +1,170 @@
+import AppKit
+import GamutCore
+import UniformTypeIdentifiers
+
+/// A file or image waiting in the reply box to be sent with the next message.
+struct ComposerAttachment: Identifiable, Equatable {
+    let id = UUID()
+    let name: String
+    let mimeType: String
+    let isImage: Bool
+    let data: Data
+    var thumbnail: NSImage? { isImage ? NSImage(data: data) : nil }
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+
+    /// A file from disk. Images up to 10 MB and files up to 50 MB, T3 Code's own limits.
+    static func file(at url: URL) -> ComposerAttachment? {
+        let type = UTType(filenameExtension: url.pathExtension)
+        let isImage = type?.conforms(to: .image) ?? false
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe),
+            !data.isEmpty, data.count <= (isImage ? 10 : 50) * 1_048_576
+        else { return nil }
+        return ComposerAttachment(
+            name: url.lastPathComponent,
+            mimeType: type?.preferredMIMEType ?? "application/octet-stream",
+            isImage: isImage, data: data)
+    }
+
+    /// What ⌘V brings in: copied files, or a copied image such as a screenshot.
+    static func fromPasteboard(_ board: NSPasteboard = .general) -> [ComposerAttachment] {
+        let urls =
+            board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
+            as? [URL] ?? []
+        if !urls.isEmpty { return urls.compactMap(file(at:)) }
+        guard board.string(forType: .string) == nil,
+            let image = NSImage(pasteboard: board), let tiff = image.tiffRepresentation,
+            let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]),
+            png.count <= 10 * 1_048_576
+        else { return [] }
+        return [
+            ComposerAttachment(
+                name: "Pasted image.png", mimeType: "image/png", isImage: true, data: png)
+        ]
+    }
+}
+
+/// How a message reaches a thread that is already working.
+enum T3SendMode: String {
+    case auto, queue, steer
+}
+
+/// What the island does through T3 Code's MCP server: stop, steer, queue, attach, switch models.
+@MainActor
+final class T3Controller {
+    private let model: NotchModel
+    private let api = T3API()
+
+    init(model: NotchModel) {
+        self.model = model
+        Task { await refresh() }
+    }
+
+    func refresh() async {
+        let connected = await api.isConnected
+        if model.t3Connected != connected { model.t3Connected = connected }
+        if connected, model.t3Providers.isEmpty { await loadProviders() }
+    }
+
+    func connect() {
+        Task {
+            do {
+                try await api.connect()
+                await refresh()
+            } catch {
+                model.replyError = error.localizedDescription
+            }
+        }
+    }
+
+    func disconnect() {
+        Task {
+            await api.disconnect()
+            await refresh()
+        }
+    }
+
+    func stop(threadID: String) {
+        run { try await self.api.call("t3_thread_interrupt", ["threadId": threadID]) }
+    }
+
+    func send(_ text: String, mode: T3SendMode, attachments: [ComposerAttachment], threadID: String)
+    {
+        run {
+            if attachments.isEmpty {
+                try await self.api.call(
+                    "t3_thread_send",
+                    ["threadId": threadID, "message": text, "mode": mode.rawValue])
+                return
+            }
+            var sent: [[String: Any]] = []
+            for item in attachments {
+                let prepared = try await self.api.call(
+                    "t3_attachment_prepare_upload",
+                    [
+                        "upload": [
+                            "type": item.isImage ? "image" : "file", "name": item.name,
+                            "mimeType": item.mimeType, "sizeBytes": item.data.count,
+                        ]
+                    ])
+                guard let slot = T3Models.upload(fromPrepare: prepared) else {
+                    throw T3API.Failure.message("T3 Code gave no place to upload \(item.name).")
+                }
+                var request = URLRequest(url: slot.url)
+                request.httpMethod = "POST"
+                request.setValue(item.mimeType, forHTTPHeaderField: "content-type")
+                let (_, response) = try await URLSession.shared.upload(
+                    for: request, from: item.data)
+                guard (response as? HTTPURLResponse)?.statusCode == 204 else {
+                    throw T3API.Failure.message("Uploading \(item.name) failed.")
+                }
+                sent.append([
+                    "type": item.isImage ? "image" : "file", "id": slot.id, "name": item.name,
+                    "mimeType": item.mimeType, "sizeBytes": item.data.count,
+                ])
+            }
+            try await self.api.call(
+                "t3_thread_send_attachments",
+                ["threadId": threadID, "message": text, "attachments": sent])
+        }
+    }
+
+    func loadProviders() async {
+        guard let text = try? await api.call("orchestrator_capabilities", [:]) else { return }
+        model.t3Providers = T3Models.providers(fromCapabilities: text)
+    }
+
+    func loadSelection(threadID: String) {
+        Task {
+            guard let text = try? await api.call("t3_thread_configure", ["threadId": threadID]),
+                let selection = T3Models.selection(fromConfigure: text)
+            else { return }
+            model.t3Selection = .init(
+                provider: selection.provider, model: selection.model, effort: selection.effort)
+        }
+    }
+
+    func choose(provider: String, model modelID: String, effort: String?, threadID: String) {
+        var selection: [String: Any] = ["instanceId": provider, "model": modelID]
+        if let effort { selection["options"] = ["effort": effort] }
+        model.t3Selection = .init(provider: provider, model: modelID, effort: effort)
+        run {
+            try await self.api.call(
+                "t3_thread_configure", ["threadId": threadID, "modelSelection": selection])
+        }
+    }
+
+    private func run(_ work: @escaping () async throws -> Void) {
+        model.replyError = nil
+        Task {
+            do {
+                try await work()
+            } catch T3API.Failure.notConnected {
+                await refresh()
+                model.replyError = "Connect Gamut to T3 Code first."
+            } catch {
+                model.replyError = error.localizedDescription
+            }
+        }
+    }
+}

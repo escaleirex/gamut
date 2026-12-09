@@ -4,6 +4,12 @@ import Observation
 import ServiceManagement
 import SwiftUI
 
+struct T3Selection: Equatable {
+    var provider: String
+    var model: String
+    var effort: String?
+}
+
 /// Quoting part of an answer: first selected, then commented on, then attached to the reply.
 struct QuoteState: Equatable {
     /// What is selected right now, offered through the Quote button.
@@ -95,6 +101,8 @@ final class NotchModel {
             transcript = []
             t3Subagents = []
             quote = QuoteState()
+            composerAttachments = []
+            t3Selection = nil
             replyError = nil
             chatReplyDraft = ""
             chatReplyError = nil
@@ -103,6 +111,13 @@ final class NotchModel {
         }
     }
     var transcript: [TranscriptMessage] = []
+    /// Gamut is approved in T3 Code, so it can stop, steer, attach and switch models.
+    var t3Connected = false
+    var t3Providers: [T3ProviderChoice] = []
+    /// The open T3 thread's provider, model and effort.
+    var t3Selection: T3Selection?
+    var composerAttachments: [ComposerAttachment] = []
+    @ObservationIgnored var t3Control: T3Controller?
     /// Part of an answer the user selected to quote in the reply.
     var quote = QuoteState()
     /// The open T3 thread's subagents, newest last.
