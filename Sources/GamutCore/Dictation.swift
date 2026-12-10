@@ -219,6 +219,6 @@ extension Dictation {
     public static func rows(text: String, hasStatus: Bool) -> Int {
         if hasStatus { return -1 }
         guard !text.isEmpty else { return 0 }
-        return min(3, max(1, (min(text.count, 170) + 53) / 54))
+        return min(3, max(1, (min(text.count, 170) + 61) / 62))
     }
 }

@@ -658,7 +658,7 @@ enum NotchLayout {
     static let dictatingEar: CGFloat = 58
     static let dictatingTextWidth: CGFloat = 440
     static let dictatingStatusWidth: CGFloat = 280
-    static let lineHeight: CGFloat = 19
+    static let lineHeight: CGFloat = 16
     /// Signals stay quiet: each ear only fits a small status icon next to the hardware notch.
     static let signalEarWidth: CGFloat = 30
     /// The resting island carries three counts and a percentage, so its ears are wider.
@@ -699,7 +699,7 @@ enum NotchLayout {
             }
             return CGSize(
                 width: dictatingTextWidth,
-                height: notch.height + 28 + CGFloat(dictationRows) * lineHeight)
+                height: notch.height + 20 + CGFloat(dictationRows) * lineHeight)
         }
     }
 

@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-10
+
+### Fixed
+
+- The live dictation text no longer has a large empty gap under it: the island is sized to the
+  lines of text it really shows.
+
 ## [1.4.0] - 2026-12-10
 
 ### Added
