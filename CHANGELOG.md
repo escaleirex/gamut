@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.11.0
+
+- Instrumental breaks in the lyrics show Apple Music's three dots: they light one by one as the break goes on, breathe while it lasts and shrink away just before the next line. They appear in the intro and wherever nothing is sung for 4 seconds or more.
+
 ## 1.10.5
 
 - Clipboard cards are Liquid Glass frames: the preview sits inset with corners concentric to the card's rounder ones, instead of being cut flush at the top.

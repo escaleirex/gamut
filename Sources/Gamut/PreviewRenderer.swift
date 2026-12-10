@@ -44,6 +44,8 @@ enum PreviewRenderer {
         var homeEdit = false
         /// The calendar card listing today instead of the month.
         var calendarToday = false
+        /// The Playing page in an instrumental break, its dots half lit.
+        var interlude = false
         /// Activities the sessions had a moment ago, to trigger the done checkmark.
         var before: [AgentSession]?
     }
@@ -114,6 +116,9 @@ enum PreviewRenderer {
             Scene(
                 name: "page-home-edit", tab: .home, agentsOpen: true, pages: true, homeEdit: true),
             Scene(name: "page-playing", tab: .playing, music: true, agentsOpen: true, pages: true),
+            Scene(
+                name: "page-playing-interlude", tab: .playing, music: true, agentsOpen: true,
+                pages: true, interlude: true),
             Scene(name: "page-files", tab: .files, agentsOpen: true, pages: true),
             Scene(name: "page-clipboard", tab: .clipboard, agentsOpen: true, pages: true),
             Scene(name: "page-notes", tab: .notes, agentsOpen: true, pages: true),
@@ -372,6 +377,10 @@ enum PreviewRenderer {
         if scene.pages {
             fillPages(model, now: Date())
             model.lyrics = Self.wordSyncedSample()
+        }
+        if scene.interlude {
+            model.lyrics = model.lyrics?.withInterludes()
+            model.nowPlaying?.elapsed = 77.5
         }
         if scene.newSession {
             model.newSessionOpen = true

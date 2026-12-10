@@ -414,3 +414,25 @@ import Testing
         #expect(MonthGrid.weekdaySymbols(calendar: calendar).first == "M")
     }
 }
+
+@Suite struct InterludeTests {
+    @Test func breaksOfFourSecondsOrMoreGetAnInterlude() {
+        let word = { (time: Double, end: Double, text: String) in
+            Lyrics.Word(time: time, end: end, text: text)
+        }
+        let lyrics = Lyrics(lines: [
+            Lyrics.Line(time: 10, text: "One", words: [word(10, 11, "One")]),
+            Lyrics.Line(time: 12, text: "Two", words: [word(12, 13, "Two")]),
+            Lyrics.Line(time: 20, text: "Three", words: [word(20, 21, "Three")]),
+        ]).withInterludes()
+        #expect(lyrics.lines.map(\.text) == ["", "One", "Two", "", "Three"])
+        #expect(lyrics.lines[3].time == 13)
+        #expect(lyrics.interludeProgress(3, at: 16.5) == 0.5)
+        #expect(lyrics.interludeProgress(0, at: 0) == 0)
+    }
+
+    @Test func lineTimedLyricsKeepTheirOwnBreaks() throws {
+        let lyrics = try #require(Lyrics(lrc: "[00:01.00] Hi\n[00:05.00]\n[00:09.00] Bye"))
+        #expect(lyrics.withInterludes().lines.map(\.text) == ["Hi", "", "Bye"])
+    }
+}

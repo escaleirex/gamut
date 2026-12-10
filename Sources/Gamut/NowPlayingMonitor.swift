@@ -470,13 +470,17 @@ final class NowPlayingMonitor {
 
     private func loadLyrics(for track: NowPlaying) async {
         if let lyrics = await loadAppleLyrics(for: track) {
-            if model.nowPlaying?.isSameTrack(as: track) == true { model.lyrics = lyrics }
+            if model.nowPlaying?.isSameTrack(as: track) == true {
+                model.lyrics = lyrics.withInterludes()
+            }
             return
         }
         guard let url = LRCLib.url(for: track) else { return }
         let key = "lyrics:" + url.absoluteString
         if let cached = await mediaCache.data(for: key), let lyrics = LRCLib.lyrics(from: cached) {
-            if model.nowPlaying?.isSameTrack(as: track) == true { model.lyrics = lyrics }
+            if model.nowPlaying?.isSameTrack(as: track) == true {
+                model.lyrics = lyrics.withInterludes()
+            }
             return
         }
         var request = URLRequest(url: url)
@@ -487,7 +491,9 @@ final class NowPlayingMonitor {
             (response as? HTTPURLResponse)?.statusCode == 200,
             let lyrics = LRCLib.lyrics(from: data)
         else { return }
-        if model.nowPlaying?.isSameTrack(as: track) == true { model.lyrics = lyrics }
+        if model.nowPlaying?.isSameTrack(as: track) == true {
+            model.lyrics = lyrics.withInterludes()
+        }
         await mediaCache.insert(data, for: key)
     }
 

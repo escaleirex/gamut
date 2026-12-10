@@ -111,11 +111,22 @@ struct PlayingPageView: View {
                             index == current ? ramp : index == current - 1 ? 1 - ramp : 0
                         let size = 15 + 12 * weight
                         let dim = max(0.5 - 0.12 * abs(Double(index) - focus), 0.14)
-                        text(lyrics.lines[index], at: position, size: size, active: weight > 0.01)
-                            .font(.system(size: size, weight: .bold))
-                            .foregroundStyle(.white.opacity(dim + (1 - dim) * weight))
-                            .lineLimit(weight > 0.5 ? 2 : 1)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Group {
+                            if lyrics.lines[index].text.isEmpty {
+                                InterludeDots(
+                                    progress: index == current
+                                        ? lyrics.interludeProgress(index, at: position) : 0,
+                                    position: position, active: index == current, size: size)
+                            } else {
+                                text(
+                                    lyrics.lines[index], at: position, size: size,
+                                    active: weight > 0.01)
+                            }
+                        }
+                        .font(.system(size: size, weight: .bold))
+                        .foregroundStyle(.white.opacity(dim + (1 - dim) * weight))
+                        .lineLimit(weight > 0.5 ? 2 : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -149,5 +160,40 @@ struct PlayingPageView: View {
 
     private func display(_ line: Lyrics.Line) -> String {
         line.text.isEmpty ? "♪" : line.text
+    }
+}
+
+/// Apple Music's three dots for a stretch with no singing: they light one by one as the break
+/// goes on, breathe while it lasts and shrink away just before the next line.
+struct InterludeDots: View {
+    /// 0...1 through the break.
+    let progress: Double
+    /// The song's clock, for the breathing.
+    let position: TimeInterval
+    let active: Bool
+    let size: CGFloat
+
+    var body: some View {
+        let dot = size * 0.42
+        // The dots fill over the first 85 %, then the group shrinks out.
+        let fill = min(progress / 0.85, 1)
+        let exit = active ? 1 - Self.smooth((progress - 0.85) / 0.15) : 1
+        let breathe = active ? 1 + 0.07 * sin(position * .pi * 2 / 2.4) : 1
+        HStack(spacing: dot * 0.55) {
+            ForEach(0..<3, id: \.self) { index in
+                let lit = active ? min(max(fill * 3 - Double(index), 0), 1) : 1
+                Circle()
+                    .frame(width: dot, height: dot)
+                    .opacity(active ? 0.3 + 0.7 * lit : 1)
+            }
+        }
+        .scaleEffect(breathe * exit, anchor: .leading)
+        .opacity(exit)
+        .frame(height: size * 1.2, alignment: .leading)
+    }
+
+    private static func smooth(_ value: Double) -> Double {
+        let k = min(max(value, 0), 1)
+        return k * k * (3 - 2 * k)
     }
 }

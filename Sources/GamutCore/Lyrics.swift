@@ -43,6 +43,30 @@ public struct Lyrics: Equatable, Sendable {
         self.lines = lines
     }
 
+    /// The same lyrics with an empty line, an interlude, wherever nothing is sung for
+    /// `minimum` seconds or more: before the first line and between two lines whose words say
+    /// when the first one ends. Line-timed sources mark their breaks with empty lines already.
+    public func withInterludes(minimum: TimeInterval = 4) -> Lyrics {
+        guard let first = lines.first else { return self }
+        var result: [Line] = []
+        if first.time >= minimum, !first.text.isEmpty { result.append(Line(time: 0, text: "")) }
+        for (index, line) in lines.enumerated() {
+            result.append(line)
+            guard index + 1 < lines.count, !line.text.isEmpty, let end = line.words.last?.end
+            else { continue }
+            if lines[index + 1].time - end >= minimum { result.append(Line(time: end, text: "")) }
+        }
+        return Lyrics(lines: result)
+    }
+
+    /// Where an interlude (an empty line) is, 0...1, at `position`: it ends when the next line
+    /// starts.
+    public func interludeProgress(_ index: Int, at position: TimeInterval) -> Double {
+        let start = lines[index].time
+        let end = index + 1 < lines.count ? lines[index + 1].time : start + 4
+        return min(max((position - start) / max(end - start, 0.1), 0), 1)
+    }
+
     /// True when at least one line is timed word by word.
     public var hasWords: Bool { lines.contains { !$0.words.isEmpty } }
 
