@@ -99,7 +99,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let panel = NotchPanel(frame: NotchLayout.panelFrame(for: geometry))
-        panel.contentView = NSHostingView(rootView: NotchRootView(model: model))
+        panel.contentView = NSHostingView(
+            // The panel never activates the app, and glass goes flat in an inactive window.
+            rootView: NotchRootView(model: model).environment(\.controlActiveState, .key))
         panel.orderFrontRegardless()
 
         // Felt only on Force Touch trackpads, and only while a finger is on them.
