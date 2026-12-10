@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.10.1
+
+- With music playing, hovering the middle of the island (the notch itself) opens Home; the left ear still opens the music and the right ear the agents.
+
 ## 1.10.0
 
 - Home is yours to arrange: the grid button in the header turns on edit mode, where cards can be dragged onto each other to swap places, switched between full and half height, removed and added back. Reset brings the standard layout back.

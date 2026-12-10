@@ -369,11 +369,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             dictationRows: model.dictationRows, agentsBody: model.agentsBody)
         let hovering = rect.insetBy(dx: -2, dy: -2).contains(pointer)
         let agentsOnHover = model.settings.openAgentsOnHover && !model.settings.privacyMode
-        // With music playing the island splits in two: the left half opens the panel on the music
-        // tab, the right half on the agents. A resting island opens the agents from anywhere.
-        // Without open-on-hover the left half still shows the mini player.
+        // With music playing the island splits in three: the left ear opens the panel on the
+        // music tab, the right ear on the agents and the notch between them on Home. A resting
+        // island opens the agents from anywhere. Without open-on-hover the left ear still shows
+        // the mini player.
         let split = model.mode == .compact && agentsOnHover
-        let agentsSide = split && pointer.x > model.geometry.notch.midX
+        let notch = model.geometry.notch
+        let splitTab: AgentsTab =
+            pointer.x < notch.minX ? .playing : pointer.x > notch.maxX ? .sessions : .home
         let playerHover = hovering && !split
         if model.isHovering != playerHover { model.isHovering = playerHover }
         // A half-typed reply keeps the panel open even if the pointer drifts away.
@@ -384,7 +387,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let dwelled = dwell.update(
             isInside: hovering && (model.mode == .status || split), now: Date())
         if dwelled, agentsOnHover {
-            if split { model.tab = agentsSide ? .sessions : .playing }
+            if split { model.tab = splitTab }
             model.agentsOpen = true
         }
         let interactive = model.mode.capturesClicks(pointerOverIsland: hovering)
