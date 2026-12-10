@@ -82,12 +82,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         CrashLog.install()
         BackgroundCursor.enable()
-        guard let geometry = currentGeometry() else {
+        Self.migrateSettingsFromSpectrum()
+        let settings = GamutSettings.load(from: .standard)
+        guard let geometry = currentGeometry(displays: settings.islandDisplays) else {
             log.error("no screen available")
             return
         }
-        Self.migrateSettingsFromSpectrum()
-        let model = NotchModel(geometry: geometry, settings: .load(from: .standard))
+        let model = NotchModel(geometry: geometry, settings: settings)
         configureHooks(for: model)
         enableLaunchAtLoginOnce(for: model)
         model.onOpenSettings = { [weak self] in self?.showSettings() }
@@ -202,8 +203,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // pointer onto it opens the panel, with or without agents running.
         notchHoverMonitor = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) {
             [weak self] _ in
-            MainActor.assumeIsolated { self?.pointerMovedWhileHidden() }
+            MainActor.assumeIsolated {
+                self?.followPointerToDisplay()
+                self?.pointerMovedWhileHidden()
+            }
         }
+        model.onDisplaysChange = { [weak self] in self?.relocate() }
 
         model.onModeChange = { [weak self] mode in
             if mode != .agents, mode != .permission, self?.panel?.isKeyWindow == true {
@@ -250,22 +255,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidChangeScreenParameters(_ notification: Notification) {
-        guard let model, let panel, let geometry = currentGeometry(), geometry != model.geometry
-        else {
-            return
-        }
+        relocate()
+    }
+
+    /// Puts the island on the display it belongs on now, if that changed.
+    private func relocate() {
+        guard let model, let panel,
+            let geometry = currentGeometry(displays: model.settings.islandDisplays),
+            geometry != model.geometry
+        else { return }
         model.geometry = geometry
         panel.setFrame(NotchLayout.panelFrame(for: geometry), display: true)
         updatePointerTracking(for: model.mode, at: NSEvent.mouseLocation)
     }
 
-    private func currentGeometry() -> NotchGeometry? {
-        let screen =
-            NSScreen.screens.first {
-                $0.auxiliaryTopLeftArea != nil && $0.auxiliaryTopRightArea != nil
-            }
-            ?? NSScreen.main
-        guard let screen else { return nil }
+    /// With more than one display allowed, the island moves to the one the pointer goes to,
+    /// unless it is open there: then the pointer leaving closes it first.
+    private func followPointerToDisplay() {
+        guard let model, model.mode != .agents, model.mode != .permission,
+            !islandFrame.contains(NSEvent.mouseLocation)
+        else { return }
+        relocate()
+    }
+
+    /// The display the island is on, to tell when the pointer has left it.
+    private var islandDisplay: CGDirectDisplayID?
+    private var islandFrame = CGRect.null
+
+    private func currentGeometry(displays: IslandDisplays) -> NotchGeometry? {
+        let screens = NSScreen.screens
+        let pointer = NSEvent.mouseLocation
+        guard
+            let index = displays.screen(
+                isBuiltIn: screens.map { CGDisplayIsBuiltin($0.displayID) != 0 },
+                pointer: screens.firstIndex { NSMouseInRect(pointer, $0.frame, false) },
+                current: screens.firstIndex { $0.displayID == islandDisplay })
+        else { return nil }
+        let screen = screens[index]
+        islandDisplay = screen.displayID
+        islandFrame = screen.frame
         return NotchGeometry(
             screenFrame: screen.frame, topLeftArea: screen.auxiliaryTopLeftArea,
             topRightArea: screen.auxiliaryTopRightArea, visibleTop: screen.visibleFrame.maxY)
@@ -467,5 +495,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !AXIsProcessTrustedWithOptions([key: true] as CFDictionary) {
             log.notice("waiting for Accessibility permission for the ⌘⌘ shortcut")
         }
+    }
+}
+
+extension NSScreen {
+    var displayID: CGDirectDisplayID {
+        deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID ?? 0
     }
 }

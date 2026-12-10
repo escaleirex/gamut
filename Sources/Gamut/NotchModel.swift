@@ -66,6 +66,7 @@ final class NotchModel {
             {
                 onReleasePermissionRequests()
             }
+            if settings.islandDisplays != oldValue.islandDisplays { onDisplaysChange() }
             if settings.keepClipboardHistory != oldValue.keepClipboardHistory {
                 onClipboardSettingChange()
             }
@@ -258,6 +259,8 @@ final class NotchModel {
     var updateStatus: String?
     @ObservationIgnored private var countdownEnd: Timer?
     @ObservationIgnored var onClipboardSettingChange: () -> Void = {}
+    /// The displays the island may use changed: it moves if it has to.
+    @ObservationIgnored var onDisplaysChange: () -> Void = {}
     @ObservationIgnored var onChooseFiles: () -> Void = {}
     @ObservationIgnored var onCheckForUpdates: () -> Void = {}
     @ObservationIgnored var onPasteClip: (ClipItem) -> Void = { _ in }

@@ -145,6 +145,26 @@ struct SettingsView: View {
         }
     }
 
+    private var displaysSummary: String {
+        switch (model.settings.islandDisplays.builtIn, model.settings.islandDisplays.external) {
+        case (true, true): "All displays"
+        case (false, true): "External displays"
+        default: "MacBook display"
+        }
+    }
+
+    /// One of the two choices; the last one left can't be turned off.
+    private func display(
+        _ key: WritableKeyPath<IslandDisplays, Bool>, other: KeyPath<IslandDisplays, Bool>
+    ) -> Binding<Bool> {
+        Binding(
+            get: { model.settings.islandDisplays[keyPath: key] },
+            set: { on in
+                guard on || model.settings.islandDisplays[keyPath: other] else { return }
+                model.settings.islandDisplays[keyPath: key] = on
+            })
+    }
+
     @ViewBuilder private var island: some View {
         Section("Resting island") {
             Toggle("Keep agent counts on the island", isOn: $model.settings.alwaysShowStatus)
@@ -159,6 +179,19 @@ struct SettingsView: View {
             Toggle(
                 "Trackpad haptics when the island opens and closes",
                 isOn: $model.settings.haptics)
+        }
+        Section("Displays") {
+            LabeledContent("Show the island on") {
+                Menu(displaysSummary) {
+                    Toggle("MacBook display", isOn: display(\.builtIn, other: \.external))
+                    Toggle("External displays", isOn: display(\.external, other: \.builtIn))
+                }
+                .fixedSize()
+            }
+            Text(
+                "With both, the island moves to the display the pointer is on. A Mac without a built-in display always uses its external ones."
+            )
+            .font(.caption).foregroundStyle(.secondary)
         }
         Section("Opening the agents panel") {
             Picker("Shortcut", selection: $model.settings.shortcut) {

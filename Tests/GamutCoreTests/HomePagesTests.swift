@@ -451,3 +451,18 @@ import Testing
         #expect(clock.position(42.5, at: start + 3 / 60, playing: false) == 42.5)
     }
 }
+
+@Suite struct IslandDisplaysTests {
+    @Test func followsThePointerOnlyOntoAllowedDisplays() {
+        let screens = [true, false, false]  // the MacBook and two external displays
+        let macbook = IslandDisplays()
+        #expect(macbook.screen(isBuiltIn: screens, pointer: 2, current: 0) == 0)
+        let external = IslandDisplays(builtIn: false, external: true)
+        #expect(external.screen(isBuiltIn: screens, pointer: 0, current: nil) == 1)
+        #expect(external.screen(isBuiltIn: screens, pointer: 0, current: 2) == 2)
+        let all = IslandDisplays(builtIn: true, external: true)
+        #expect(all.screen(isBuiltIn: screens, pointer: 2, current: 0) == 2)
+        // Lid closed, MacBook only: the island still shows on an external display.
+        #expect(macbook.screen(isBuiltIn: [false], pointer: 0, current: nil) == 0)
+    }
+}

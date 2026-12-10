@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.12.0
+
+- Settings → Island → Displays: choose whether the island shows on the MacBook display, on external displays, or on all of them. With more than one, it moves to the display the pointer is on (an open island closes before it moves).
+
 ## 1.11.1
 
 - Smoother lyrics. The line being sung is one text drawn glyph by glyph (macOS 15+) instead of a view per letter, with real kerning and no layout work per frame.

@@ -74,6 +74,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var keepClipboardHistory = true
     /// Install new releases from GitHub on its own, while the island is idle.
     public var autoUpdate = true
+    /// The displays the island may appear on.
+    public var islandDisplays = IslandDisplays()
     /// The home page's cards, in order.
     public var homeLayout = HomeLayout.standard
     /// The calendar card lists today's events instead of showing the month.
@@ -177,6 +179,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
             ?? defaults.keepClipboardHistory
         autoUpdate =
             try container.decodeIfPresent(Bool.self, forKey: .autoUpdate) ?? defaults.autoUpdate
+        islandDisplays =
+            try container.decodeIfPresent(IslandDisplays.self, forKey: .islandDisplays)
+            ?? defaults.islandDisplays
         homeLayout =
             try container.decodeIfPresent([HomeTile].self, forKey: .homeLayout)
             ?? defaults.homeLayout
@@ -196,5 +201,26 @@ public struct GamutSettings: Codable, Equatable, Sendable {
 
     public func save(to defaults: UserDefaults, key: String = "settings") throws {
         defaults.set(try JSONEncoder().encode(self), forKey: key)
+    }
+}
+
+/// Which displays the island may sit on. With both, it follows the pointer between them.
+public struct IslandDisplays: Codable, Equatable, Sendable {
+    public var builtIn = true
+    public var external = false
+
+    public init(builtIn: Bool = true, external: Bool = false) {
+        self.builtIn = builtIn
+        self.external = external
+    }
+
+    /// The screen (an index into `isBuiltIn`) the island belongs on: the pointer's if allowed,
+    /// else the one it is on, else the first allowed. With none allowed connected, any will do.
+    public func screen(isBuiltIn: [Bool], pointer: Int?, current: Int?) -> Int? {
+        var allowed = isBuiltIn.indices.filter { isBuiltIn[$0] ? builtIn : external }
+        if allowed.isEmpty { allowed = Array(isBuiltIn.indices) }
+        if let pointer, allowed.contains(pointer) { return pointer }
+        if let current, allowed.contains(current) { return current }
+        return allowed.first
     }
 }
