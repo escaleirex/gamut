@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.9.1
+
+- Files: the AirDrop button is now a card with the real AirDrop mark that says how many items it will send, and you can drop files straight onto it to AirDrop them. The shelf only shows its dashed outline while it is empty.
+
 ## [Unreleased]
 
 ## [1.9.0] - 2026-12-10

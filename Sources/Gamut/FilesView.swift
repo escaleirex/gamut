@@ -64,40 +64,110 @@ struct FilesView: View {
         }
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                .fill(.white.opacity(model.staged.isEmpty ? 0 : 0.04))
+                .strokeBorder(
+                    .white.opacity(model.staged.isEmpty ? 0.2 : 0.06),
+                    style: StrokeStyle(lineWidth: 1, dash: model.staged.isEmpty ? [5, 4] : []))
         )
     }
 
     private var airDrop: some View {
+        AirDropCard(model: model)
+    }
+}
+
+/// Sends files with AirDrop: click to send the shelf, or drop files straight onto it.
+private struct AirDropCard: View {
+    let model: NotchModel
+    @State private var targeted = false
+
+    private static let blue = Color(hex: 0x0A84FF)
+
+    /// Shows the AirDrop sheet for `urls`, or opens the AirDrop window when there is nothing to send.
+    private func send(_ urls: [URL]) -> Bool {
+        let service = NSSharingService(named: .sendViaAirDrop)
+        guard !urls.isEmpty, let service, service.canPerform(withItems: urls) else {
+            NSWorkspace.shared.open(
+                URL(
+                    fileURLWithPath:
+                        "/System/Library/CoreServices/Finder.app/Contents/Applications/AirDrop.app")
+            )
+            return false
+        }
+        service.perform(withItems: urls)
+        return true
+    }
+
+    private var subtitle: String {
+        switch model.staged.count {
+        case 0: "Drop files to send"
+        case 1: "Send 1 item"
+        case let n: "Send \(n) items"
+        }
+    }
+
+    private var card: some View {
         Button {
-            let service = NSSharingService(named: .sendViaAirDrop)
-            if !model.staged.isEmpty, service?.canPerform(withItems: model.staged) == true {
-                service?.perform(withItems: model.staged)
-            } else {
-                NSWorkspace.shared.open(
-                    URL(
-                        fileURLWithPath:
-                            "/System/Library/CoreServices/Finder.app/Contents/Applications/AirDrop.app"
-                    ))
-            }
+            _ = send(model.staged)
         } label: {
-            VStack(spacing: 8) {
-                Image(systemName: "dot.radiowaves.up.forward")
-                    .font(.system(size: 26, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0x0A84FF))
-                    .frame(width: 66, height: 66)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(Color(hex: 0x0A84FF, opacity: 0.14)))
-                Text("AirDrop").font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.65))
+            VStack(spacing: 12) {
+                AirDropGlyph().fill(Self.blue).frame(width: 46, height: 46)
+                VStack(spacing: 3) {
+                    Text("AirDrop").font(.system(size: 13, weight: .semibold))
+                    Text(subtitle).font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+                }
             }
-            .padding(.horizontal, 8)
+            .frame(width: 136)
             .frame(maxHeight: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Self.blue.opacity(targeted ? 0.24 : 0.1))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Self.blue.opacity(targeted ? 0.7 : 0.18), lineWidth: 1)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.notch)
+        .animation(.easeOut(duration: 0.15), value: targeted)
         .help(model.staged.isEmpty ? "Open AirDrop" : "AirDrop the staged files")
+    }
+
+    @ViewBuilder var body: some View {
+        if model.renderingStill {
+            card
+        } else {
+            card.dropDestination(for: URL.self) { urls, _ in
+                send(urls)
+            } isTargeted: {
+                targeted = $0
+            }
+        }
+    }
+}
+
+/// The AirDrop mark: a dot inside three rings open at the bottom, drawn so it tints and renders in stills.
+struct AirDropGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        let radius = min(rect.width, rect.height) / 2
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let line = radius * 0.1
+        var rings = Path()
+        for scale in [0.36, 0.64, 0.92] {
+            let r = radius * scale - line / 2
+            // Open 76° at the bottom (90° points down in view coordinates).
+            let start = Angle.degrees(128).radians
+            rings.move(to: CGPoint(x: center.x + r * cos(start), y: center.y + r * sin(start)))
+            rings.addArc(
+                center: center, radius: r, startAngle: .degrees(128), endAngle: .degrees(52),
+                clockwise: false)
+        }
+        var glyph = rings.strokedPath(StrokeStyle(lineWidth: line, lineCap: .round))
+        let dot = radius * 0.15
+        glyph.addEllipse(
+            in: CGRect(x: center.x - dot, y: center.y - dot, width: dot * 2, height: dot * 2))
+        return glyph
     }
 }
 
