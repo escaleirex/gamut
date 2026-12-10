@@ -76,6 +76,13 @@ case "preview-gifs":
         }
     }
 
+case "settings-window":
+    // Gamut settings-window [page]: only the Settings window, for screenshots of the real thing.
+    let page = arguments.dropFirst().first.flatMap { name in
+        SettingsView.Page.allCases.first { $0.rawValue.lowercased() == name.lowercased() }
+    }
+    MainActor.assumeIsolated { SettingsPreviewApp.run(page: page ?? .general) }
+
 case "benchmark-usage":
     guard arguments.count <= 2, let records = Int(arguments.dropFirst().first ?? "25000"),
         (1...500_000).contains(records)

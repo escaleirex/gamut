@@ -107,17 +107,20 @@ struct DictationSettingsSection: View {
     private var control: DictationController? { model.dictationControl }
 
     var body: some View {
-        Section("Dictation") {
-            Toggle(isOn: $model.settings.localDictation) {
-                Text("Dictate with Gamut")
-                Text(
-                    "Everything it needs comes with Gamut. If OpenWhispr is open, quit it, or both would type."
-                )
-            }
-            Toggle(
-                "Pause music and video while dictating",
+        SettingsCard(title: "Recording") {
+            SettingToggle(
+                title: "Dictate with Gamut",
+                detail:
+                    "Quit OpenWhispr first, or both would type.",
+                isOn: $model.settings.localDictation)
+            SettingToggle(
+                title: "Pause music and video while dictating",
                 isOn: $model.settings.pauseMediaWhileDictating)
-            LabeledContent("Hold to dictate") {
+            SettingRow(
+                title: "Hold to dictate",
+                detail:
+                    "A modifier or a combination. Esc cancels."
+            ) {
                 HStack {
                     KeyRecorder(model: model, key: $model.settings.dictationKey)
                     if model.settings.dictationKey != .rightCommand {
@@ -125,21 +128,24 @@ struct DictationSettingsSection: View {
                     }
                 }
             }
-            Text(
-                "A modifier on its own (⌘ ⌥ ⌃ ⇧ Fn) or a combination such as ⌃⌥Space. Esc cancels."
-            )
-            .font(.caption).foregroundStyle(.secondary)
-            Picker("Microphone", selection: $model.settings.microphoneID) {
-                Text("System default").tag("")
-                ForEach(microphones) { Text($0.name).tag($0.id) }
-                if !model.settings.microphoneID.isEmpty,
-                    !microphones.contains(where: { $0.id == model.settings.microphoneID })
-                {
-                    Text("Not connected · uses the default").tag(model.settings.microphoneID)
+            SettingRow(title: "Microphone") {
+                Picker("Microphone", selection: $model.settings.microphoneID) {
+                    Text("System default").tag("")
+                    ForEach(microphones) { Text($0.name).tag($0.id) }
+                    if !model.settings.microphoneID.isEmpty,
+                        !microphones.contains(where: { $0.id == model.settings.microphoneID })
+                    {
+                        Text("Not connected · uses the default").tag(model.settings.microphoneID)
+                    }
                 }
+                .labelsHidden()
+                .onAppear { microphones = Microphone.all }
             }
-            .onAppear { microphones = Microphone.all }
-            LabeledContent("Hold before it starts") {
+            SettingRow(
+                title: "Hold before it starts",
+                detail:
+                    "A shorter press stays a normal key press."
+            ) {
                 HStack {
                     // No `step`: macOS would draw a tick for every one of them.
                     Slider(
@@ -148,7 +154,8 @@ struct DictationSettingsSection: View {
                             set: { model.settings.dictationDelay = ($0 * 20).rounded() / 20 }),
                         in: 0...1.5
                     )
-                    .frame(width: 180)
+                    .frame(width: 160)
+                    .accessibilityLabel("Hold before it starts")
                     Text(
                         model.settings.dictationDelay.formatted(
                             .number.precision(.fractionLength(2))) + " s"
@@ -156,33 +163,39 @@ struct DictationSettingsSection: View {
                     .monospacedDigit().frame(width: 44, alignment: .trailing)
                 }
             }
-            Text(
-                "A shorter press, or one with another key, stays a normal key press: no recording, no paused music."
-            )
-            .font(.caption).foregroundStyle(.secondary)
         }
-        Section("Speech model") {
-            Picker("Model", selection: $model.settings.speechModel) {
-                ForEach(model.appleSpeechLocales.map(SpeechModel.apple) + SpeechModel.all) { item in
-                    Text(
-                        "\(item.name) · \(item.size) · \(item.languages)\(item.appleLocale == nil ? fit(item.size) : "")"
-                    )
-                    .tag(item.id)
+        SettingsCard(title: "Speech model") {
+            SettingRow(title: "Model") {
+                Picker("Model", selection: $model.settings.speechModel) {
+                    ForEach(model.appleSpeechLocales.map(SpeechModel.apple) + SpeechModel.all) {
+                        item in
+                        Text(
+                            "\(item.name) · \(item.size) · \(item.languages)\(item.appleLocale == nil ? fit(item.size) : "")"
+                        )
+                        .tag(item.id)
+                    }
                 }
+                .labelsHidden()
             }
             modelStatus(
                 detail: speech.detail, present: control?.isDownloaded(speech) ?? false,
                 size: speech.appleLocale == nil ? speech.size : "language"
             ) { control?.download(speech: speech) }
         }
-        Section("Cleanup") {
-            Toggle("Tidy dictated text with a local model", isOn: $model.settings.cleanupDictation)
+        SettingsCard(title: "Cleanup") {
+            SettingToggle(
+                title: "Tidy dictated text with a local model",
+                isOn: $model.settings.cleanupDictation
+            )
             if model.settings.cleanupDictation {
-                Picker("Model", selection: $model.settings.cleanupModel) {
-                    ForEach(CleanupModel.all) { item in
-                        Text("\(item.name) · \(item.size)\(item.isApple ? "" : fit(item.size))")
-                            .tag(item.id)
+                SettingRow(title: "Model") {
+                    Picker("Model", selection: $model.settings.cleanupModel) {
+                        ForEach(CleanupModel.all) { item in
+                            Text("\(item.name) · \(item.size)\(item.isApple ? "" : fit(item.size))")
+                                .tag(item.id)
+                        }
                     }
+                    .labelsHidden()
                 }
                 modelStatus(
                     detail: cleanup.isApple
@@ -193,14 +206,21 @@ struct DictationSettingsSection: View {
                 ) { control?.download(cleanup: cleanup) }
             }
         }
-        Section("Rewrite") {
-            Picker("Say what I meant", selection: $model.settings.rewriteMode) {
-                Text("Off: only tidy").tag(GamutSettings.RewriteMode.off)
-                Text("Always, instead of tidying").tag(GamutSettings.RewriteMode.always)
-                Text("With its own key").tag(GamutSettings.RewriteMode.hotkey)
+        SettingsCard(title: "Rewrite") {
+            SettingRow(
+                title: "Say what I meant",
+                detail:
+                    "Writes what you meant, not the rambling, in the same language."
+            ) {
+                Picker("Say what I meant", selection: $model.settings.rewriteMode) {
+                    Text("Off: only tidy").tag(GamutSettings.RewriteMode.off)
+                    Text("Always, instead of tidying").tag(GamutSettings.RewriteMode.always)
+                    Text("With its own key").tag(GamutSettings.RewriteMode.hotkey)
+                }
+                .labelsHidden()
             }
             if model.settings.rewriteMode == .hotkey {
-                LabeledContent("Hold to rewrite") {
+                SettingRow(title: "Hold to rewrite") {
                     HStack {
                         KeyRecorder(model: model, key: $model.settings.rewriteKey)
                         if model.settings.rewriteKey != .rightOption {
@@ -209,29 +229,29 @@ struct DictationSettingsSection: View {
                     }
                 }
             }
-            Text(
-                "Like Google's Rambler: the local model works out what you meant, drops the rambling and writes it clearly, in the same language."
-            )
-            .font(.caption).foregroundStyle(.secondary)
         }
-        Section("Vocabulary") {
+        SettingsCard(title: "Vocabulary") {
             TextField("Names and terms I use", text: $model.settings.dictationVocabulary)
-            Text(
-                "Separated by commas. Speech recognition often hears them as everyday words (Claude as cloud); the model uses these and the words around them to pick the right one."
+                .settingsField()
+            SettingNote(
+                "Separated by commas. Helps with names heard as words (Claude as cloud)."
             )
-            .font(.caption).foregroundStyle(.secondary)
         }
-        Section("Memory") {
-            Picker("Free the models after", selection: $model.settings.engineIdleSeconds) {
-                ForEach([60, 120, 300, 900], id: \.self) { seconds in
-                    Text("\(seconds / 60) min without dictating").tag(seconds)
+        SettingsCard(title: "Memory") {
+            SettingRow(
+                title: "Free the models after",
+                detail: "The next dictation starts a few seconds slower."
+            ) {
+                Picker("Free the models after", selection: $model.settings.engineIdleSeconds) {
+                    ForEach([60, 120, 300, 900], id: \.self) { seconds in
+                        Text("\(seconds / 60) min without dictating").tag(seconds)
+                    }
                 }
+                .labelsHidden()
             }
-            Text("The next dictation then takes a few seconds longer to start.")
-                .font(.caption).foregroundStyle(.secondary)
         }
         if let progress = model.dictationProgress {
-            Section { Text(progress).font(.caption).foregroundStyle(.secondary) }
+            SettingNote(progress)
         }
     }
 
@@ -243,12 +263,12 @@ struct DictationSettingsSection: View {
         detail: String, present: Bool, size: String, canDownload: Bool = true,
         download: @escaping () -> Void
     ) -> some View {
-        HStack {
-            Text(detail).font(.caption).foregroundStyle(.secondary)
-            Spacer()
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            SettingNote(detail).frame(maxWidth: .infinity, alignment: .leading)
             if present {
                 Label("On this Mac", systemImage: "checkmark.circle.fill")
-                    .font(.caption).foregroundStyle(.green)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Color(hex: 0x6EE7A0))
             } else if canDownload {
                 Button("Download \(size)", action: download)
                     .disabled(model.dictationProgress != nil && !model.dictationFailed)
@@ -260,7 +280,7 @@ struct DictationSettingsSection: View {
 /// A button that records a shortcut: press the keys, then let go. Esc cancels.
 struct KeyRecorder: View {
     static let hint =
-        "Press the keys, then let go: a modifier (⌘ ⌥ ⌃ ⇧ Fn), several together (⌃⌥) or a key with modifiers (⌃⌥Space). Esc cancels."
+        "Press the keys, then let go. Esc cancels."
 
     let model: NotchModel
     @Binding var key: DictationKey

@@ -483,15 +483,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.agentsOpen = false
         model.refreshLaunchAtLogin()
         if settingsWindow == nil {
-            let window = NSWindow(
-                contentViewController: NSHostingController(
-                    rootView: SettingsView(model: model)))
-            window.title = "Gamut Settings"
-            window.styleMask = [.titled, .closable, .resizable]
-            window.isReleasedWhenClosed = false
+            let window = SettingsView.makeWindow(model: model)
             let available = NSScreen.main?.visibleFrame.height ?? 850
             window.setContentSize(NSSize(width: 780, height: min(600, available - 60)))
-            window.contentMinSize = NSSize(width: 700, height: 480)
             window.center()
             settingsWindow = window
         }

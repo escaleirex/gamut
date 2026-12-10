@@ -28,6 +28,7 @@ struct SettingsView: View {
 
     @Bindable var model: NotchModel
     @State private var page: Page
+    @Environment(\.stillRender) private var still
 
     init(model: NotchModel, page: Page = .general) {
         self.model = model
@@ -37,10 +38,13 @@ struct SettingsView: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            Divider()
             detail
         }
         .frame(minWidth: 700, minHeight: 480)
+        .foregroundStyle(.white)
+        .background { SettingsBackground(still: still) }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
         .onReceive(
             NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
         ) { _ in
@@ -51,104 +55,93 @@ struct SettingsView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(Page.allCases) { item in
-                Button {
-                    page = item
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: item.symbol).font(.system(size: 13)).frame(width: 20)
-                        Text(item.rawValue)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: 7)
-                            .fill(page == item ? Color.accentColor.opacity(0.9) : .clear)
-                    )
-                    .foregroundStyle(page == item ? Color.white : Color.primary)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.notch)
+                SettingsSidebarItem(
+                    title: item.rawValue, symbol: item.symbol, selected: page == item
+                ) { page = item }
             }
             Spacer()
             Button("Quit Gamut") { NSApp.terminate(nil) }
-                .controlSize(.small)
-                .padding(.horizontal, 10)
+                .buttonStyle(.plain)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white.opacity(0.62))
+                .padding(.horizontal, 10).padding(.vertical, 6)
         }
-        .padding(10)
-        .frame(width: 190)
-        .background(.background.secondary)
+        .padding(.horizontal, 10).padding(.bottom, 12).padding(.top, 50)  // below the traffic lights
+        .frame(width: 188)
+        .frame(maxHeight: .infinity)
+        .glassSurface(Rectangle(), fallback: 0.06)
     }
 
-    @ViewBuilder private var detail: some View {
-        Form {
-            switch page {
-            case .general: general
-            case .dictation: DictationSettingsSection(model: model)
-            case .island: island
-            case .music: music
-            case .agents: agents
-            case .integrations: integrations
+    private var detail: some View {
+        PageScroll(still: still) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(page.rawValue)
+                    .font(.system(size: 22, weight: .semibold))
+                    .padding(.bottom, 2)
+                    .accessibilityAddTraits(.isHeader)
+                switch page {
+                case .general: general
+                case .dictation: DictationSettingsSection(model: model)
+                case .island: island
+                case .music: music
+                case .agents: agents
+                case .integrations: integrations
+                }
             }
+            .padding(.top, 30).padding(.bottom, 24).padding(.horizontal, 22)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .formStyle(.grouped)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: Pages
 
     @ViewBuilder private var general: some View {
-        Section("Startup") {
-            Toggle(
-                "Launch at login",
+        SettingsCard(title: "Startup") {
+            SettingToggle(
+                title: "Launch at login",
                 isOn: Binding(
                     get: { model.launchAtLogin.isRequested },
                     set: { model.setLaunchAtLogin($0) })
             )
             .disabled(model.launchAtLogin == .unavailable)
             if model.launchAtLogin == .unavailable {
-                Text("Open Gamut.app to manage launch at login.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                SettingNote("Open Gamut.app to change this.")
             }
             if model.launchAtLogin == .needsApproval {
-                Text("Allow Gamut in Login Items to finish enabling launch at login.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                SettingNote("Allow Gamut in Login Items to finish.")
                 Button("Open Login Items", action: SMAppService.openSystemSettingsLoginItems)
             }
             if let error = model.launchAtLoginError {
-                Text(error).font(.caption).foregroundStyle(.red)
+                Text(error).font(.system(size: 11.5)).foregroundStyle(.red)
             }
         }
-        Section("Updates") {
-            Toggle(isOn: $model.settings.autoUpdate) {
-                Text("Update automatically")
-                Text("Installs new releases from GitHub while the island is idle, then reopens.")
-            }
+        SettingsCard(title: "Updates") {
+            SettingToggle(
+                title: "Update automatically",
+                detail: "Installs releases while the island is idle.",
+                isOn: $model.settings.autoUpdate)
             if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
                 as? String
             {
-                LabeledContent("Version", value: version)
+                SettingRow(title: "Version") { Text(version).foregroundStyle(.white.opacity(0.62)) }
                     .help(releaseNotes(version))
             }
-            Button("Check for updates", action: model.onCheckForUpdates)
-                .help(releaseNotes(model.latestVersion))
-            if let status = model.updateStatus {
-                Text(status).font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Button("Check for updates", action: model.onCheckForUpdates)
+                    .help(releaseNotes(model.latestVersion))
+                if let status = model.updateStatus { SettingNote(status) }
             }
         }
-        Section("Privacy") {
-            Toggle(isOn: $model.settings.privacyMode) {
-                Text("Hide agent details")
-                Text("Turn on before sharing your screen to hide agent activity and alerts.")
-            }
-            Toggle(isOn: $model.settings.keepClipboardHistory) {
-                Text("Remember what I copy")
-                Text(
-                    "Fills the Clipboard page. Kept in memory only, never on disk; passwords from password managers are skipped."
-                )
-            }
+        SettingsCard(title: "Privacy") {
+            SettingToggle(
+                title: "Hide agent details",
+                detail: "Turn on before sharing your screen.",
+                isOn: $model.settings.privacyMode)
+            SettingToggle(
+                title: "Remember what I copy",
+                detail:
+                    "Memory only, never on disk. Passwords are skipped.",
+                isOn: $model.settings.keepClipboardHistory)
         }
     }
 
@@ -173,42 +166,45 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var island: some View {
-        Section("Resting island") {
-            Toggle("Keep agent counts on the island", isOn: $model.settings.alwaysShowStatus)
-            Picker("Account in the island's ring", selection: $model.settings.statusAccount) {
-                Text("Automatic").tag("")
-                ForEach(
-                    model.providerInstances.values.filter { $0.driver == "claudeAgent" }
-                        .sorted { $0.id < $1.id }, id: \.id
-                ) { Text($0.name).tag($0.id) }
+        SettingsCard(title: "Resting island") {
+            SettingToggle(
+                title: "Keep agent counts on the island", isOn: $model.settings.alwaysShowStatus)
+            SettingRow(title: "Account in the island's ring") {
+                Picker("Account in the island's ring", selection: $model.settings.statusAccount) {
+                    Text("Automatic").tag("")
+                    ForEach(
+                        model.providerInstances.values.filter { $0.driver == "claudeAgent" }
+                            .sorted { $0.id < $1.id }, id: \.id
+                    ) { Text($0.name).tag($0.id) }
+                }
+                .labelsHidden()
             }
             .disabled(!model.settings.alwaysShowStatus)
-            Toggle(
-                "Trackpad haptics when the island opens and closes",
+            SettingToggle(
+                title: "Trackpad haptics when the island opens and closes",
                 isOn: $model.settings.haptics)
         }
-        Section("Displays") {
-            LabeledContent("Show the island on") {
+        SettingsCard(title: "Displays") {
+            SettingRow(title: "Show the island on") {
                 Menu(displaysSummary) {
                     Toggle("MacBook display", isOn: display(\.builtIn, other: \.external))
                     Toggle("External displays", isOn: display(\.external, other: \.builtIn))
                 }
-                .fixedSize()
             }
-            Text(
-                "With both, the island shows on every display; only the one the pointer is on opens. A Mac without a built-in display always uses its external ones."
-            )
-            .font(.caption).foregroundStyle(.secondary)
+            SettingNote("With both, it shows on every display; only the pointer's opens.")
         }
-        Section("Opening the agents panel") {
-            Picker("Shortcut", selection: $model.settings.shortcut) {
-                Text("Double-tap ⌘").tag(GamutSettings.Shortcut.doubleCommand)
-                Text("Double-tap ⌥").tag(GamutSettings.Shortcut.doubleOption)
-                Text("Double-tap ⌃").tag(GamutSettings.Shortcut.doubleControl)
-                Text("Custom combination").tag(GamutSettings.Shortcut.custom)
+        SettingsCard(title: "Opening the agents panel") {
+            SettingRow(title: "Shortcut") {
+                Picker("Shortcut", selection: $model.settings.shortcut) {
+                    Text("Double-tap ⌘").tag(GamutSettings.Shortcut.doubleCommand)
+                    Text("Double-tap ⌥").tag(GamutSettings.Shortcut.doubleOption)
+                    Text("Double-tap ⌃").tag(GamutSettings.Shortcut.doubleControl)
+                    Text("Custom combination").tag(GamutSettings.Shortcut.custom)
+                }
+                .labelsHidden()
             }
             if model.settings.shortcut == .custom {
-                LabeledContent("Combination") {
+                SettingRow(title: "Combination") {
                     KeyRecorder(
                         model: model,
                         key: Binding(
@@ -220,27 +216,33 @@ struct SettingsView: View {
                             },
                             set: { model.settings.customShortcut = $0 }))
                 }
-                Text(KeyRecorder.hint).font(.caption).foregroundStyle(.secondary)
+                SettingNote(KeyRecorder.hint)
             }
-            Toggle(
-                "Open it when hovering the island", isOn: $model.settings.openAgentsOnHover)
+            SettingToggle(
+                title: "Open it when hovering the island", isOn: $model.settings.openAgentsOnHover)
         }
-        Section("Alerts") {
-            Toggle(
-                "Blink when an agent needs permission or an answer",
+        SettingsCard(title: "Alerts") {
+            SettingToggle(
+                title: "Blink when an agent needs permission or an answer",
                 isOn: $model.settings.alertWhenNeeded)
-            Picker(
-                "Remind me about waiting agents", selection: $model.settings.waitReminderSeconds
-            ) {
-                Text("Off").tag(0)
-                ForEach([15, 30, 60, 120], id: \.self) { seconds in
-                    Text("\(seconds) seconds").tag(seconds)
+            SettingRow(title: "Remind me about waiting agents") {
+                Picker(
+                    "Remind me about waiting agents",
+                    selection: $model.settings.waitReminderSeconds
+                ) {
+                    Text("Off").tag(0)
+                    ForEach([15, 30, 60, 120], id: \.self) { seconds in
+                        Text("\(seconds) seconds").tag(seconds)
+                    }
                 }
+                .labelsHidden()
             }
             .disabled(!model.settings.alertWhenNeeded)
-            Toggle("Flash a checkmark when a task finishes", isOn: $model.settings.flashWhenDone)
-            Toggle(
-                "Show \"Listening\" while OpenWhispr is dictating",
+            SettingToggle(
+                title: "Flash a checkmark when a task finishes", isOn: $model.settings.flashWhenDone
+            )
+            SettingToggle(
+                title: "Show \"Listening\" while OpenWhispr is dictating",
                 isOn: $model.settings.showDictation
             )
             .disabled(model.settings.localDictation)
@@ -248,102 +250,114 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var music: some View {
-        Section("Players") {
-            Toggle("Show music while it plays", isOn: $model.settings.showMusic)
-            Toggle(isOn: $model.settings.showExtraPlayers) {
-                Text("Show playback from browsers and QuickTime")
-                Text("Safari and Chrome require Allow JavaScript from Apple Events.")
+        SettingsCard(title: "Players") {
+            SettingToggle(title: "Show music while it plays", isOn: $model.settings.showMusic)
+            SettingToggle(
+                title: "Show playback from browsers and QuickTime",
+                detail: "Safari and Chrome need Allow JavaScript from Apple Events.",
+                isOn: $model.settings.showExtraPlayers
+            )
+            .disabled(!model.settings.showMusic)
+            SettingRow(
+                title: "Music service",
+                detail:
+                    "Used by the Playing page's search, recents and queue."
+            ) {
+                Picker("Music service", selection: $model.settings.musicProvider) {
+                    ForEach(MusicSource.allCases) { Text($0.name).tag($0) }
+                }
+                .labelsHidden()
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Cider API token")
+                    .font(.system(size: 13, weight: .medium))
+                SecureField("Cider API token", text: $model.settings.ciderToken)
+                    .labelsHidden().settingsField()
+                SettingNote(
+                    "Create it in Cider → Settings → Connectivity."
+                )
             }
             .disabled(!model.settings.showMusic)
-            Picker("Music service", selection: $model.settings.musicProvider) {
-                ForEach(MusicSource.allCases) { Text($0.name).tag($0) }
-            }
-            Text(
-                "What the Playing page's search, recents and queue work with. Spotify can play a pasted link and open its own search; it has no queue or recents for other apps."
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            SecureField("Cider API token", text: $model.settings.ciderToken)
-                .disabled(!model.settings.showMusic)
-            Text(
-                "Cider has no AppleScript. Create a token in Cider → Settings → Connectivity → Manage External Application Access."
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
         }
-        Section("Player") {
+        SettingsCard(title: "Player") {
             if #available(macOS 14.2, *) {
-                Toggle(isOn: $model.settings.liveWaveform) {
-                    Text("Use real audio for the waveform")
-                    Text("Uses system audio levels while the compact player is visible.")
-                }
+                SettingToggle(
+                    title: "Use real audio for the waveform",
+                    detail: "Reads system audio levels.",
+                    isOn: $model.settings.liveWaveform
+                )
                 .disabled(!model.settings.showMusic)
             }
-            Toggle(isOn: $model.settings.animatedCovers) {
-                Text("Animated album covers")
-                Text("Apple Music's motion artwork, when Cider plays an album that has one.")
-            }
-            Toggle(isOn: $model.settings.showLyrics) {
-                Text("Show synced lyrics in the expanded player")
-                Text("Looks up the playing track's title and artist on lrclib.net.")
-            }
+            SettingToggle(
+                title: "Animated album covers",
+                detail: "Apple Music motion artwork, via Cider.",
+                isOn: $model.settings.animatedCovers)
+            SettingToggle(
+                title: "Show synced lyrics in the expanded player",
+                detail: "Looked up on lrclib.net.",
+                isOn: $model.settings.showLyrics)
         }
     }
 
     @ViewBuilder private var agents: some View {
-        Section("Sessions") {
-            Toggle(
-                "Reply to idle Claude Code sessions from the panel",
+        SettingsCard(title: "Sessions") {
+            SettingToggle(
+                title: "Reply to idle Claude Code sessions from the panel",
                 isOn: $model.settings.replyFromPanel)
-            Toggle(isOn: $model.settings.answerPermissions) {
-                Text("Allow or deny permission requests from the island")
-                Text(
-                    "Hover the warning to answer. Without an answer the terminal asks after a minute."
-                )
-            }
-            Picker(
-                "Drop silent coding sessions after",
-                selection: $model.settings.staleAgentMinutes
-            ) {
-                ForEach([15, 30, 60, 180], id: \.self) { minutes in
-                    Text(minutes < 60 ? "\(minutes) minutes" : "\(minutes / 60) h").tag(minutes)
+            SettingToggle(
+                title: "Allow or deny permission requests from the island",
+                detail: "Hover the warning to answer.",
+                isOn: $model.settings.answerPermissions)
+            SettingRow(title: "Drop silent coding sessions after") {
+                Picker(
+                    "Drop silent coding sessions after",
+                    selection: $model.settings.staleAgentMinutes
+                ) {
+                    ForEach([15, 30, 60, 180], id: \.self) { minutes in
+                        Text(minutes < 60 ? "\(minutes) minutes" : "\(minutes / 60) h").tag(minutes)
+                    }
                 }
+                .labelsHidden()
             }
         }
-        Section("Claude app chats") {
-            Toggle(isOn: $model.settings.showClaudeChats) {
-                Text("Show chats from the Claude app")
-                Text(
-                    "Uses extra battery: Gamut reads the Claude app's window, and the app keeps more work going while it's read."
-                )
-            }
-            Toggle("Pause chat tracking on battery", isOn: $model.settings.pauseChatsOnBattery)
-                .disabled(!model.settings.showClaudeChats)
-            Picker("Keep chats listed for", selection: $model.settings.chatRetentionMinutes) {
-                ForEach([5, 15, 30, 60], id: \.self) { Text("\($0) minutes").tag($0) }
+        SettingsCard(title: "Claude app chats") {
+            SettingToggle(
+                title: "Show chats from the Claude app",
+                detail:
+                    "Costs battery: Gamut reads the Claude app's window.",
+                isOn: $model.settings.showClaudeChats)
+            SettingToggle(
+                title: "Pause chat tracking on battery", isOn: $model.settings.pauseChatsOnBattery
+            )
+            .disabled(!model.settings.showClaudeChats)
+            SettingRow(title: "Keep chats listed for") {
+                Picker("Keep chats listed for", selection: $model.settings.chatRetentionMinutes) {
+                    ForEach([5, 15, 30, 60], id: \.self) { Text("\($0) minutes").tag($0) }
+                }
+                .labelsHidden()
             }
             .disabled(!model.settings.showClaudeChats)
         }
     }
 
     @ViewBuilder private var integrations: some View {
-        Section("T3 Code") {
-            Toggle(isOn: $model.settings.showT3) {
-                Text("Show T3 Code threads")
-                Text("Read through the t3 command while T3 Code runs; no hooks needed.")
-            }
-            LabeledContent("Chat controls") {
+        SettingsCard(title: "T3 Code") {
+            SettingToggle(
+                title: "Show T3 Code threads",
+                detail: "Read through the t3 command; no hooks needed.",
+                isOn: $model.settings.showT3)
+            SettingRow(title: "Chat controls") {
                 Text(model.t3Connected ? "Connected" : "Not connected")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.62))
             }
         }
-        Section("Agent hooks") {
+        SettingsCard(title: "Agent hooks") {
             ForEach(AgentProvider.hooked, id: \.self) { provider in
-                LabeledContent(provider.name) {
-                    HStack {
+                SettingRow(title: provider.name) {
+                    HStack(spacing: 10) {
                         let installed = model.installedHooks.contains(provider)
                         Text(installed ? "Installed" : "Not installed")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.62))
                         if installed {
                             Button("Remove") { model.onRemoveHooks(provider) }
                         } else {
@@ -353,9 +367,7 @@ struct SettingsView: View {
                 }
             }
             if model.installedHooks.contains(.codex) {
-                Text("Trust Gamut’s hooks in Codex Settings → Hooks or /hooks in the CLI.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                SettingNote("Trust the hooks in Codex: Settings → Hooks, or /hooks.")
             }
         }
     }
@@ -369,4 +381,75 @@ extension SettingsView {
         }
         return "Gamut \(version)\n\n" + String(notes.prefix(1200))
     }
+}
+
+/// A bare app that shows only the Settings window (`Gamut settings-window`), so the real window
+/// can be screenshotted without a second island fighting the installed one.
+@MainActor enum SettingsPreviewApp {
+    static func run(page: SettingsView.Page) {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.regular)
+        let screen = NSScreen.main
+        let model = NotchModel(
+            geometry: NotchGeometry(
+                screenFrame: screen?.frame ?? .zero, topLeftArea: nil, topRightArea: nil,
+                visibleTop: screen?.frame.maxY ?? 0))
+        let window = SettingsView.makeWindow(model: model, page: page)
+        window.setContentSize(NSSize(width: 780, height: 600))
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        app.activate()
+        // For `screencapture -l`.
+        print(window.windowNumber)
+        fflush(stdout)
+        app.run()
+    }
+}
+
+extension SettingsView {
+    /// The window: dark, with the content running under a transparent title bar.
+    static func makeWindow(model: NotchModel, page: Page = .general) -> NSWindow {
+        let window = NSWindow(
+            contentViewController: NSHostingController(
+                rootView: SettingsView(model: model, page: page)))
+        window.title = "Gamut Settings"
+        window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.isReleasedWhenClosed = false
+        window.contentMinSize = NSSize(width: 700, height: 480)
+        return window
+    }
+}
+
+/// What the glass sits on: the desktop blurred and darkened, or the plain night ground where a
+/// preview image has no window behind it.
+private struct SettingsBackground: View {
+    let still: Bool
+
+    var body: some View {
+        if still {
+            Brand.night
+        } else {
+            ZStack {
+                BlurBehindWindow()
+                Color.black.opacity(0.45)
+            }
+        }
+    }
+}
+
+private struct BlurBehindWindow: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .underWindowBackground
+        view.blendingMode = .behindWindow
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
