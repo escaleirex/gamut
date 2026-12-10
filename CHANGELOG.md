@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-10
+
+### Changed
+
+- The highlight on the open tab is a lavender-tinted Liquid Glass pill, and you can drag along
+  the tab bar to change tab.
+
 ## [1.7.2] - 2026-12-10
 
 ### Fixed

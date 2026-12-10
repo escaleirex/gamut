@@ -84,6 +84,9 @@ private struct TabSwitcher: View {
     let staged: Int
     let select: (AgentsTab) -> Void
     @Namespace private var highlight
+    @Environment(\.stillRender) private var still
+    /// Where each tab sits in the bar, to follow a finger dragged across it.
+    @State private var frames: [AgentsTab: CGRect] = [:]
 
     /// SF Symbols has no robot; this name draws one (see `RobotIcon`).
     private static let robot = "robot"
@@ -115,6 +118,17 @@ private struct TabSwitcher: View {
         }
         .padding(3)
         .glassSurface(Capsule(), fallback: 0.08)
+        .coordinateSpace(name: "tabs")
+        // Drag along the bar to change tab; a plain click still goes to the button.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 6, coordinateSpace: .named("tabs"))
+                .onChanged { drag in
+                    guard let hit = frames.first(where: { $0.value.contains(drag.location) })?.key,
+                        hit != tab
+                    else { return }
+                    withAnimation(.snappy(duration: 0.2)) { select(hit) }
+                }
+        )
         // Titles open and close as the highlight slides to the new tab.
         .animation(.snappy(duration: 0.28), value: tab)
     }
@@ -160,13 +174,25 @@ private struct TabSwitcher: View {
             }
             .font(.system(size: 11, weight: .semibold))
             .lineLimit(1).fixedSize()
-            .foregroundStyle(selected ? .black : .white.opacity(0.7))
+            .foregroundStyle(
+                selected ? (Glass.isAvailable(still: still) ? .white : .black) : .white.opacity(0.7)
+            )
             .padding(.horizontal, selected && titled ? 10 : 8)
             .padding(.vertical, 4)
             .background {
                 if selected {
-                    Capsule().fill(Brand.lavender).matchedGeometryEffect(id: "tab", in: highlight)
+                    Capsule().fill(.clear)
+                        .glassSurface(
+                            Capsule(), fallback: 1, fallbackColor: Brand.lavender,
+                            tint: Brand.lavender, tintOpacity: 0.75
+                        )
+                        .matchedGeometryEffect(id: "tab", in: highlight)
                 }
+            }
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .named("tabs"))
+            } action: {
+                frames[value] = $0
             }
             .contentShape(Capsule())
         }
