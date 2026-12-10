@@ -120,7 +120,7 @@ export function Island({ version }: { version: string }) {
       const content = panel.current?.offsetHeight ?? 300;
       // Desktop tour: one fixed scale and a floor on the height, so tabs do not resize the island.
       const grow = mode === "open" && !float && room > 0 ? 1.1 : 1;
-      const height = mode === "open" && room > 0 ? Math.max(content, 380) : content;
+      const height = mode === "open" && room > 0 ? Math.max(content, 350) : content;
       const size =
         mode === "open"
           ? { width: openW, height, r: float ? 30 : 32 }
