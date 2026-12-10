@@ -368,11 +368,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             dictationRows: model.dictationRows, agentsBody: model.agentsBody)
         let hovering = rect.insetBy(dx: -2, dy: -2).contains(pointer)
         let agentsOnHover = model.settings.openAgentsOnHover && !model.settings.privacyMode
-        // With music playing the island splits in two: the left half opens the player, the right
-        // half the agents. A resting island opens the agents from anywhere.
-        let agentsSide =
-            model.mode == .compact && agentsOnHover && pointer.x > model.geometry.notch.midX
-        let playerHover = hovering && !agentsSide
+        // With music playing the island splits in two: the left half opens the panel on the music
+        // tab, the right half on the agents. A resting island opens the agents from anywhere.
+        // Without open-on-hover the left half still shows the mini player.
+        let split = model.mode == .compact && agentsOnHover
+        let agentsSide = split && pointer.x > model.geometry.notch.midX
+        let playerHover = hovering && !split
         if model.isHovering != playerHover { model.isHovering = playerHover }
         // A half-typed reply keeps the panel open even if the pointer drifts away.
         let open = model.mode == .agents && model.replyDraft.isEmpty && model.chatReplyDraft.isEmpty
@@ -380,8 +381,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.agentsOpen = false
         }
         let dwelled = dwell.update(
-            isInside: hovering && (model.mode == .status || agentsSide), now: Date())
-        if dwelled, agentsOnHover { model.agentsOpen = true }
+            isInside: hovering && (model.mode == .status || split), now: Date())
+        if dwelled, agentsOnHover {
+            if split && !agentsSide { model.tab = .playing }
+            model.agentsOpen = true
+        }
         let interactive = model.mode.capturesClicks(pointerOverIsland: hovering)
         if panel.ignoresMouseEvents == interactive { panel.ignoresMouseEvents = !interactive }
     }

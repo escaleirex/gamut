@@ -76,7 +76,7 @@ prices and the current five-hour window.
 
 - Invisible when idle. While music plays, a compact live activity shows the artwork and a waveform
   tinted by the cover.
-- Hover to expand: title, every featured artist, progress, controls and the line being sung when
+- Hover the left half to open the Playing tab (the mini player when open-on-hover is off): title, every featured artist, progress, controls and the line being sung when
   [lrclib.net](https://lrclib.net) has synced lyrics. A two-finger swipe changes the track.
 - **Cider** through its local REST API (paste its token in Settings), plus Spotify and Apple
   Music. Safari, Chrome and QuickTime are opt-in.

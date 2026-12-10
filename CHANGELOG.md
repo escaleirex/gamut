@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-10
+
+### Changed
+
+- Hovering the left half of the compact island (music playing) now opens the panel on the
+  Playing tab instead of the mini player; the right half still opens the agents. The mini
+  player remains when "Open the panel when hovering" is off.
+
 ## [1.5.1] - 2026-12-10
 
 ### Fixed
