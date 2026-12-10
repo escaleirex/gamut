@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.10.5
+
+- Clipboard cards are Liquid Glass frames: the preview sits inset with corners concentric to the card's rounder ones, instead of being cut flush at the top.
+
 ## 1.10.4
 
 - The selected-tab highlight keeps its lavender tint when the island opens; macOS greyed tinted glass out until the panel was clicked.

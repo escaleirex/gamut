@@ -88,34 +88,40 @@ private struct ClipCard: View {
     @State private var hovering = false
 
     private static let width: CGFloat = 148
-    private static let previewHeight: CGFloat = 112
+    /// The preview sits inset in the glass card, its corners concentric with the card's.
+    private static let inset: CGFloat = 6
+    private static let radius: CGFloat = 18
+    private static let previewHeight: CGFloat = 106
 
     var body: some View {
+        let card = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+        let inner = RoundedRectangle(cornerRadius: Self.radius - Self.inset, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
             preview
-                .frame(width: Self.width, height: Self.previewHeight)
-                .clipped()
+                .frame(width: Self.width - 2 * Self.inset, height: Self.previewHeight)
+                .background(.white.opacity(0.05))
+                .clipShape(inner)
+                .overlay(inner.strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+                .overlay(alignment: .topTrailing) { pin }
             HStack(spacing: 6) {
                 Text(label).lineLimit(1)
                 Spacer(minLength: 4)
                 if let number { Text("⌘\(number)").monospacedDigit() }
             }
             .font(.system(size: 10.5, weight: .medium))
-            .foregroundStyle(.white.opacity(0.45))
-            .padding(.horizontal, 10)
+            .foregroundStyle(.white.opacity(0.5))
+            .padding(.horizontal, 6)
             .frame(height: 30)
         }
+        .padding([.horizontal, .top], Self.inset)
         .frame(width: Self.width)
-        .background(.white.opacity(hovering ? 0.1 : 0.06))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .glassSurface(card, fallback: hovering ? 0.1 : 0.06)
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(.white.opacity(hovering ? 0.18 : 0.06), lineWidth: 1)
+            card.strokeBorder(.white.opacity(hovering ? 0.22 : 0), lineWidth: 1)
         }
-        .overlay(alignment: .topTrailing) { pin }
-        .scaleEffect(hovering ? 1.02 : 1)
+        .scaleEffect(hovering ? 1.03 : 1)
         .animation(.snappy(duration: 0.18), value: hovering)
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(card)
         .onHover { hovering = $0 }
         .onTapGesture { model.onPasteClip(item) }
         .help("Paste")
@@ -142,7 +148,7 @@ private struct ClipCard: View {
             }
             .buttonStyle(.notch)
             .help(item.pinned ? "Unpin" : "Pin so it stays")
-            .padding(6)
+            .padding(5)
         }
     }
 
