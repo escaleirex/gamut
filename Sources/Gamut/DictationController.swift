@@ -82,8 +82,13 @@ final class DictationController {
     private var cleanupModel: CleanupModel { CleanupModel.named(model.settings.cleanupModel) }
 
     func start() {
-        if model.settings.localDictation, !engine.isDownloaded(speechModel) {
-            Task { await prepare(inIsland: true) }
+        Task {
+            // Apple's models are listed by language and checked before anything is prepared.
+            model.appleSpeechLocales = await AppleSpeech.locales()
+            await AppleSpeech.refresh()
+            if model.settings.localDictation, !engine.isDownloaded(speechModel) {
+                await prepare(inIsland: true)
+            }
         }
         let handler: (NSEvent) -> Void = { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
@@ -195,7 +200,9 @@ final class DictationController {
         Task {
             model.dictationFailed = false
             do {
-                try await engine.installEngines { [model] in model.dictationProgress = $0 }
+                if speech.appleLocale == nil {
+                    try await engine.installEngines { [model] in model.dictationProgress = $0 }
+                }
                 try await engine.download(speech) { [model] in model.dictationProgress = $0 }
                 model.dictationProgress = nil
             } catch { fail(error) }

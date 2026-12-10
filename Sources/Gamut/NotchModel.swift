@@ -143,6 +143,8 @@ final class NotchModel {
     }
     /// Progress of a model download started from the settings.
     var dictationProgress: String?
+    /// The user's languages Apple's built-in speech model can transcribe.
+    var appleSpeechLocales: [String] = []
     /// `dictationProgress` is an error, not a download underway: nothing is busy.
     var dictationFailed = false
     /// The key recorder in the settings is waiting for a key, so dictation must not react.

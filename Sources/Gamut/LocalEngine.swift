@@ -55,6 +55,7 @@ final class LocalEngine {
         switch model.engine {
         case .parakeet: models.appending(path: "speech/\(model.id)")
         case .whisper(let file, _): models.appending(path: "speech/\(file)")
+        case .apple: models.appending(path: "speech/apple")
         }
     }
 
@@ -67,6 +68,7 @@ final class LocalEngine {
         case .parakeet(_, _, let entries):
             entries.allSatisfy { has(path(of: model).appending(path: $0)) }
         case .whisper: has(path(of: model))
+        case .apple(let locale): AppleSpeech.installed.contains(locale)
         }
     }
 
@@ -124,13 +126,19 @@ final class LocalEngine {
     func prepare(speech: SpeechModel, cleanup: CleanupModel?, progress: @escaping Progress)
         async throws
     {
-        try await installEngines(progress: progress)
+        // Apple's models run in this process: no engines to fetch for them.
+        if speech.appleLocale == nil || cleanup.map({ !$0.isApple }) == true {
+            try await installEngines(progress: progress)
+        }
         try await download(speech, progress: progress)
         if let cleanup { try? await download(cleanup, progress: progress) }
     }
 
     func download(_ model: SpeechModel, progress: @escaping Progress) async throws {
         guard !isDownloaded(model) else { return }
+        if let locale = model.appleLocale {
+            return try await AppleSpeech.install(locale, progress: progress)
+        }
         let manager = FileManager.default
         try manager.createDirectory(
             at: models.appending(path: "speech"), withIntermediateDirectories: true)
@@ -160,6 +168,7 @@ final class LocalEngine {
             try await downloadTree(
                 repo: repo, entries: entries, into: destination,
                 progress: { Self.say(progress, "Downloading \(model.name) \($0)%") })
+        case .apple: break  // installed above
         }
         guard isDownloaded(model) else { throw Failure.notReady("The \(model.name) download") }
     }
@@ -264,6 +273,10 @@ final class LocalEngine {
     /// Makes sure the speech server runs this model. Switching models stops the old server and
     /// waits for it to let go of the port first, one switch at a time.
     private func ensureSpeech(_ model: SpeechModel) async throws {
+        if model.appleLocale != nil {
+            guard isDownloaded(model) else { throw Failure.missing("The \(model.name) model") }
+            return
+        }
         touch()
         if speechWanted == model.id, let pending = speechStart {
             try await pending.value
@@ -296,6 +309,7 @@ final class LocalEngine {
                         "--max-len", "4096",
                     ],
                     port: speechPort, health: "/", name: "Speech engine")
+            case .apple: break  // runs in this process; handled above
             }
         }
         speechStart = task
@@ -387,6 +401,9 @@ final class LocalEngine {
     /// Transcribes 16 kHz mono samples; long recordings go in minute-long pieces.
     func transcribe(_ samples: [Float], using model: SpeechModel) async throws -> String {
         try await ensureSpeech(model)
+        if let locale = model.appleLocale {
+            return try await AppleSpeech.transcribe(samples, locale: locale)
+        }
         let piece = 16_000 * 60
         var parts: [String] = []
         for start in stride(from: 0, to: samples.count, by: piece) {

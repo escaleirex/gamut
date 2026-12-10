@@ -12,6 +12,8 @@ public struct SpeechModel: Identifiable, Equatable, Sendable {
     public enum Engine: Equatable, Sendable {
         case parakeet(version: String, source: Source, entries: [String])
         case whisper(file: String, url: URL)
+        /// macOS's own model for one language (a locale identifier such as `pt_PT`).
+        case apple(locale: String)
     }
 
     public let id: String
@@ -25,9 +27,26 @@ public struct SpeechModel: Identifiable, Equatable, Sendable {
         if case .whisper = engine { true } else { false }
     }
 
+    public var appleLocale: String? {
+        if case .apple(let locale) = engine { locale } else { nil }
+    }
+
+    private static let applePrefix = "apple-speech-"
+
+    /// Apple's built-in model for `locale`, named in English after its language.
+    public static func apple(_ locale: String) -> SpeechModel {
+        let language =
+            Locale(identifier: "en").localizedString(forIdentifier: locale) ?? locale
+        return SpeechModel(
+            id: applePrefix + locale, name: "Apple on-device",
+            detail: "Built into macOS; it downloads each language once", size: "Built in",
+            languages: language, engine: .apple(locale: locale))
+    }
+
     public static let defaultID = "openwhispr-ribbon-1"
     public static func named(_ id: String) -> SpeechModel {
-        all.first { $0.id == id } ?? all[0]
+        if id.hasPrefix(applePrefix) { return apple(String(id.dropFirst(applePrefix.count))) }
+        return all.first { $0.id == id } ?? all[0]
     }
 
     public static let all: [SpeechModel] = [

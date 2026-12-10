@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.13.0
+
+- Dictation can transcribe with Apple's on-device speech model (macOS 26): Settings → Dictation → Speech model lists "Apple on-device" for each of your languages that it supports. It runs inside Gamut, with no engine to download; macOS fetches each language's model once.
+- Cleanup with Apple's on-device model (Apple Intelligence) stays available as "Apple on-device model".
+
 ## 1.12.0
 
 - Settings → Island → Displays: choose whether the island shows on the MacBook display, on external displays, or on all of them. With more than one, it moves to the display the pointer is on (an open island closes before it moves).

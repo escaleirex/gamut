@@ -162,14 +162,16 @@ struct DictationSettingsSection: View {
         }
         Section("Speech model") {
             Picker("Model", selection: $model.settings.speechModel) {
-                ForEach(SpeechModel.all) { item in
-                    Text("\(item.name) · \(item.size) · \(item.languages)\(fit(item.size))")
-                        .tag(item.id)
+                ForEach(model.appleSpeechLocales.map(SpeechModel.apple) + SpeechModel.all) { item in
+                    Text(
+                        "\(item.name) · \(item.size) · \(item.languages)\(item.appleLocale == nil ? fit(item.size) : "")"
+                    )
+                    .tag(item.id)
                 }
             }
             modelStatus(
                 detail: speech.detail, present: control?.isDownloaded(speech) ?? false,
-                size: speech.size
+                size: speech.appleLocale == nil ? speech.size : "language"
             ) { control?.download(speech: speech) }
         }
         Section("Cleanup") {
