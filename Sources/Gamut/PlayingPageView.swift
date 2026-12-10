@@ -121,7 +121,9 @@ struct PlayingPageView: View {
                                     InterludeDots(
                                         progress: index == current
                                             ? lyrics.interludeProgress(index, at: position) : 0,
-                                        position: position, active: index == current,
+                                        elapsed: position - lyrics.lines[index].time,
+                                        state: index == current
+                                            ? .active : index > current ? .upcoming : .past,
                                         size: Self.lyricSize)
                                 } else {
                                     text(lyrics.lines[index], at: position, active: weight > 0.01)
@@ -181,23 +183,27 @@ struct PlayingPageView: View {
 struct InterludeDots: View {
     /// 0...1 through the break.
     let progress: Double
-    /// The song's clock, for the breathing.
-    let position: TimeInterval
-    let active: Bool
+    /// Seconds into the break, so the breathing starts from rest instead of mid-swing.
+    let elapsed: TimeInterval
+
+    enum State { case active, upcoming, past }
+    let state: State
     let size: CGFloat
 
     var body: some View {
         let dot = size * 0.42
         // The dots fill over the first 85 %, then the group shrinks out.
         let fill = min(progress / 0.85, 1)
-        let exit = active ? 1 - Self.smooth((progress - 0.85) / 0.15) : 1
-        let breathe = active ? 1 + 0.07 * sin(position * .pi * 2 / 2.4) : 1
+        let active = state == .active
+        let exit = active ? 1 - Self.smooth((progress - 0.85) / 0.15) : state == .past ? 0 : 1
+        let breathe = active ? 1 + 0.07 * sin(max(elapsed, 0) * .pi * 2 / 2.4) : 1
         HStack(spacing: dot * 0.55) {
             ForEach(0..<3, id: \.self) { index in
-                let lit = active ? min(max(fill * 3 - Double(index), 0), 1) : 1
+                // Each dot fills in turn, eased; the ones still to come wait dim.
+                let lit = active ? Self.smooth(fill * 3 - Double(index)) : 0
                 Circle()
                     .frame(width: dot, height: dot)
-                    .opacity(active ? 0.3 + 0.7 * lit : 1)
+                    .opacity(0.3 + 0.7 * lit)
             }
         }
         .scaleEffect(breathe * exit, anchor: .leading)
