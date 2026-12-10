@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.13.1
+
+- Dictation asks for the microphone once: during first-time setup, and presses made while macOS is still asking wait for that answer instead of asking again. A second press while a dictation is starting no longer starts another one.
+
 ## 1.13.0
 
 - Dictation can transcribe with Apple's on-device speech model (macOS 26): Settings → Dictation → Speech model lists "Apple on-device" for each of your languages that it supports. It runs inside Gamut, with no engine to download; macOS fetches each language's model once.

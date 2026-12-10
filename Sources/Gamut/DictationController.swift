@@ -68,6 +68,7 @@ final class DictationController {
 
     private enum PausedMedia: Equatable { case player, key }
     private var recording = false
+    private var beginning = false
     private var preparing = false
     private var starter: Task<Void, Never>?
     private var live: Task<Void, Never>?
@@ -182,6 +183,8 @@ final class DictationController {
             try await engine.prepare(
                 speech: speechModel, cleanup: model.settings.cleanupDictation ? cleanupModel : nil,
                 progress: report)
+            // Asked here, once, rather than in the middle of the first dictation.
+            _ = await microphoneAllowed()
             if inIsland {
                 model.dictationStatus = "Ready: hold \(model.settings.dictationKey.name) and talk."
                 try? await Task.sleep(for: .seconds(2))
@@ -230,7 +233,11 @@ final class DictationController {
     // MARK: Recording
 
     private func begin() async {
-        guard !recording else { return }
+        // A second press while the first is still starting (waiting on the microphone prompt,
+        // say) must not start a second recording.
+        guard !recording, !beginning else { return }
+        beginning = true
+        defer { beginning = false }
         if !NSRunningApplication.runningApplications(
             withBundleIdentifier: DictationMonitor.bundleID
         )
@@ -364,11 +371,19 @@ final class DictationController {
         }
     }
 
+    /// One question at a time: presses while macOS is still asking wait for the same answer
+    /// instead of asking again.
+    private var microphoneRequest: Task<Bool, Never>?
+
     private func microphoneAllowed() async -> Bool {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
-        case .authorized: true
-        case .notDetermined: await AVCaptureDevice.requestAccess(for: .audio)
-        default: false
+        case .authorized: return true
+        case .notDetermined:
+            let request =
+                microphoneRequest ?? Task { await AVCaptureDevice.requestAccess(for: .audio) }
+            microphoneRequest = request
+            return await request.value
+        default: return false
         }
     }
 
