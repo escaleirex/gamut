@@ -66,7 +66,7 @@ final class DictationController {
     /// controls, or the play key for anything else.
     private var pausedMedia: PausedMedia?
 
-    private enum PausedMedia { case player, key }
+    private enum PausedMedia: Equatable { case player, key }
     private var recording = false
     private var preparing = false
     private var starter: Task<Void, Never>?
@@ -275,12 +275,24 @@ final class DictationController {
 
     private func pauseMedia() {
         guard model.settings.pauseMediaWhileDictating, pausedMedia == nil else { return }
-        if model.nowPlaying?.isPlaying == true {
+        if let track = model.nowPlaying {
+            // A player Gamut knows about says whether it plays; a paused one is left alone, or
+            // the key press would start it and stopping the dictation would stop it again.
+            guard track.isPlaying else { return }
             model.perform(.togglePlayPause)
             pausedMedia = .player
         } else if SystemAudio.isPlaying {
+            // Some other app is sending sound: the play key stops it. If the output keeps
+            // running, nothing was playing (a silent stream, say) and the key started something,
+            // so it is pressed again.
             SystemAudio.pressPlayPause()
             pausedMedia = .key
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                guard pausedMedia == .key, SystemAudio.isPlaying else { return }
+                SystemAudio.pressPlayPause()
+                pausedMedia = nil
+            }
         }
     }
 

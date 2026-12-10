@@ -383,7 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let dwelled = dwell.update(
             isInside: hovering && (model.mode == .status || split), now: Date())
         if dwelled, agentsOnHover {
-            if split && !agentsSide { model.tab = .playing }
+            if split { model.tab = agentsSide ? .sessions : .playing }
             model.agentsOpen = true
         }
         let interactive = model.mode.capturesClicks(pointerOverIsland: hovering)

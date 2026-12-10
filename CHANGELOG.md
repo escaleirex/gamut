@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-10
+
+### Fixed
+
+- Dictating started the music instead of pausing it when the player was already paused: the
+  play key was pressed because some app had the audio output open. A paused player is now left
+  alone, and the key is only used for apps Gamut does not know, undoing itself if it started
+  something.
+- Hovering the right half of the compact island (music and agents) opened whichever tab was
+  last used, often the music one; it now opens the agents list.
+
 ## [1.7.1] - 2026-12-10
 
 ### Added
