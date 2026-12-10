@@ -107,7 +107,7 @@ struct PlayingPageView: View {
                 // them continuously and stops at either end of the song.
                 let lo = max(current - 3, 0)
                 let window = lo..<min(lo + 14, lyrics.lines.count)
-                LyricsColumn(focus: Double(current - 2) + ramp - Double(lo), spacing: 10) {
+                LyricsColumn(focus: focus - Double(lo), spacing: 10) {
                     ForEach(Array(window), id: \.self) { index in
                         let weight =
                             index == current ? ramp : index == current - 1 ? 1 - ramp : 0
@@ -217,7 +217,7 @@ struct InterludeDots: View {
     }
 }
 
-/// Lines top to bottom, scrolled so the fractional line `focus` is at the top, but never
+/// Lines top to bottom, scrolled so the fractional line `focus` is in the middle, but never
 /// further than the last line's bottom: it glides as `focus` moves, at any line heights.
 struct LyricsColumn: Layout {
     var focus: Double
@@ -242,9 +242,12 @@ struct LyricsColumn: Layout {
         }
         let clamped = min(max(focus, 0), Double(subviews.count - 1))
         let index = Int(clamped)
-        let next = index + 1 < tops.count ? tops[index + 1] : y
-        var scroll = tops[index] + CGFloat(clamped - Double(index)) * (next - tops[index])
-        scroll = max(min(scroll, y - spacing - bounds.height), 0)
+        // The line being sung sits in the middle of the column: the centre of `focus` is scrolled
+        // to the middle, except at either end of the song where the column stops.
+        func centre(_ i: Int) -> CGFloat { tops[i] + heights[i] / 2 }
+        let nextCentre = index + 1 < tops.count ? centre(index + 1) : centre(index)
+        let mid = centre(index) + CGFloat(clamped - Double(index)) * (nextCentre - centre(index))
+        let scroll = max(min(mid - bounds.height / 2, y - spacing - bounds.height), 0)
         for (subview, (top, height)) in zip(subviews, zip(tops, heights)) {
             subview.place(
                 at: CGPoint(x: bounds.minX, y: bounds.minY + top - scroll),
