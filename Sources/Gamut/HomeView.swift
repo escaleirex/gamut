@@ -1,23 +1,41 @@
 import GamutCore
 import SwiftUI
 
-/// The cards the user picked — by default weather, the calendar, a timer and how hard the Mac
-/// is working — in columns. In edit mode they can be dragged, resized, removed and added back.
+/// The cards the user picked, on a grid of three columns by two rows. In edit mode they can be
+/// dragged, resized by their corner, removed and added back; what a card shows follows the
+/// room it was given.
 struct HomeView: View {
     let model: NotchModel
 
+    private static let gap: CGFloat = 10
     private var tiles: [HomeTile] { model.settings.homeLayout }
     private var hidden: [HomeWidget] {
         HomeWidget.allCases.filter { widget in !tiles.contains { $0.widget == widget } }
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            ForEach(HomeLayout.columns(tiles), id: \.first?.widget) { column in
-                VStack(spacing: 10) {
-                    ForEach(column, id: \.widget) { HomeTileView(model: model, tile: $0) }
+        HStack(spacing: Self.gap) {
+            GeometryReader { proxy in
+                let gap = Self.gap
+                let cell = CGSize(
+                    width: (proxy.size.width - gap * CGFloat(HomeLayout.columns - 1))
+                        / CGFloat(HomeLayout.columns),
+                    height: (proxy.size.height - gap * CGFloat(HomeLayout.rows - 1))
+                        / CGFloat(HomeLayout.rows))
+                ZStack(alignment: .topLeading) {
+                    ForEach(HomeLayout.place(tiles), id: \.tile.widget) { placed in
+                        HomeTileView(model: model, tile: placed.tile, cell: cell, gap: gap)
+                            .frame(
+                                width: cell.width * CGFloat(placed.tile.columns)
+                                    + gap * CGFloat(placed.tile.columns - 1),
+                                height: cell.height * CGFloat(placed.tile.rows)
+                                    + gap * CGFloat(placed.tile.rows - 1)
+                            )
+                            .offset(
+                                x: CGFloat(placed.column) * (cell.width + gap),
+                                y: CGFloat(placed.row) * (cell.height + gap))
+                    }
                 }
-                .frame(maxWidth: .infinity)
             }
             if model.homeEditing, !hidden.isEmpty {
                 AddWidgets(model: model, widgets: hidden).frame(width: 150)
@@ -35,20 +53,29 @@ struct HomeView: View {
     }
 }
 
-/// One card; in edit mode it can be dragged onto another, resized or removed.
+/// One card; in edit mode it can be dragged onto another, resized by its corner or removed.
 private struct HomeTileView: View {
     let model: NotchModel
     let tile: HomeTile
+    /// The size of one grid cell and the gap between cells, to turn a drag into cells.
+    let cell: CGSize
+    let gap: CGFloat
     @State private var targeted = false
+    @State private var resizeStart: (columns: Int, rows: Int)?
 
     private var editing: Bool { model.homeEditing }
 
     @ViewBuilder private var card: some View {
         switch tile.widget {
-        case .weather: WeatherCard(model: model)
-        case .calendar: CalendarCard(model: model)
-        case .timer: TimerCard(model: model)
-        case .system: SystemCard(model: model)
+        case .weather: WeatherCard(model: model, tile: tile)
+        case .calendar: CalendarCard(model: model, tile: tile)
+        case .timer: TimerCard(model: model, tile: tile)
+        case .system: SystemCard(model: model, tile: tile)
+        case .clock: ClockCard(tile: tile)
+        case .playing: PlayingCard(model: model, tile: tile)
+        case .agents: AgentsCard(model: model, tile: tile)
+        case .usage: UsageCard(model: model, tile: tile)
+        case .clipboard: ClipboardCard(model: model, tile: tile)
         }
     }
 
@@ -62,6 +89,7 @@ private struct HomeTileView: View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         let base =
             card
+            .clipShape(shape)
             .opacity(editing ? 0.55 : 1)
             .allowsHitTesting(!editing)
             .overlay {
@@ -73,25 +101,16 @@ private struct HomeTileView: View {
             }
             .overlay(alignment: .topTrailing) {
                 if editing {
-                    HStack(spacing: 6) {
-                        control(
-                            tile.tall
-                                ? "arrow.down.right.and.arrow.up.left"
-                                : "arrow.up.left.and.arrow.down.right",
-                            help: tile.tall ? "Half height" : "Full height"
-                        ) {
-                            change { tiles in
-                                if let index = tiles.firstIndex(of: tile) {
-                                    tiles[index].tall.toggle()
-                                }
-                            }
-                        }
-                        control("minus", help: "Remove \(tile.widget.title)") {
-                            change { $0.removeAll { $0.widget == tile.widget } }
-                        }
+                    control("minus", help: "Remove \(tile.widget.title)") {
+                        change { $0.removeAll { $0.widget == tile.widget } }
                     }
                     .padding(8)
                     .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if editing, !model.renderingStill {
+                    resizeHandle.padding(8).transition(.scale.combined(with: .opacity))
                 }
             }
         if editing, !model.renderingStill {
@@ -116,6 +135,36 @@ private struct HomeTileView: View {
         }
     }
 
+    /// Dragging the corner changes the card by whole cells, as far as the page has room.
+    private var resizeHandle: some View {
+        Image(systemName: "arrow.up.left.and.arrow.down.right")
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 24, height: 24)
+            .background(Circle().fill(Color(white: 0.22)))
+            .overlay(Circle().strokeBorder(.white.opacity(0.15)))
+            .contentShape(Circle())
+            .help("Drag to resize")
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 2, coordinateSpace: .global)
+                    .onChanged { drag in
+                        let start = resizeStart ?? (tile.columns, tile.rows)
+                        resizeStart = start
+                        let columns =
+                            start.columns
+                            + Int((drag.translation.width / (cell.width + gap)).rounded())
+                        let rows =
+                            start.rows
+                            + Int((drag.translation.height / (cell.height + gap)).rounded())
+                        change {
+                            $0 = HomeLayout.resizing(
+                                tile.widget, columns: columns, rows: rows, in: $0)
+                        }
+                    }
+                    .onEnded { _ in resizeStart = nil }
+            )
+    }
+
     private func control(_ symbol: String, help: String, action: @escaping () -> Void)
         -> some View
     {
@@ -132,7 +181,7 @@ private struct HomeTileView: View {
     }
 }
 
-/// The cards that are off the home page, one click from coming back.
+/// The cards that are off the home page, one click from coming back while there is room.
 private struct AddWidgets: View {
     let model: NotchModel
     let widgets: [HomeWidget]
@@ -143,8 +192,14 @@ private struct AddWidgets: View {
                 .foregroundStyle(.white.opacity(0.85))
                 .padding(.bottom, 2)
             ForEach(widgets, id: \.self) { widget in
+                let room =
+                    HomeLayout.fits(
+                        HomeLayout.adding(widget, to: model.settings.homeLayout))
+                    && HomeLayout.adding(widget, to: model.settings.homeLayout)
+                        != model.settings.homeLayout
                 Button {
-                    model.settings.homeLayout.append(HomeTile(widget, tall: widget != .timer))
+                    model.settings.homeLayout = HomeLayout.adding(
+                        widget, to: model.settings.homeLayout)
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: widget.symbol).frame(width: 16)
@@ -162,6 +217,9 @@ private struct AddWidgets: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.notch)
+                .disabled(!room)
+                .opacity(room ? 1 : 0.4)
+                .help(room ? "Add \(widget.title)" : "No room left: remove or shrink a card first")
             }
             Spacer(minLength: 0)
         }
@@ -178,45 +236,40 @@ private struct AddWidgets: View {
 
 private struct WeatherCard: View {
     let model: NotchModel
+    let tile: HomeTile
 
     var body: some View {
         PageCard(title: "Weather", symbol: "cloud.sun") {
             if let forecast = model.forecast {
-                let now = Forecast.describe(forecast.code)
-                HStack(alignment: .top) {
-                    Text("\(forecast.temperature)°")
-                        .font(.system(size: 38, weight: .light))
-                    Spacer()
-                    Image(systemName: now.symbol)
-                        .symbolRenderingMode(.multicolor)
-                        .font(.system(size: 22))
+                let hours = forecast.hours.prefix(tile.columns > 1 ? 6 : 4).enumerated().map {
+                    index, hour in
+                    (
+                        index == 0 ? "Now" : hour.time.formatted(.dateTime.hour()),
+                        hour.code, "\(hour.temperature)°", nil as String?
+                    )
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(now.label).font(.system(size: 13, weight: .semibold))
-                    if let high = forecast.high, let low = forecast.low {
-                        Text("H:\(high)° L:\(low)°").foregroundStyle(.white.opacity(0.55))
+                if tile.rows == 1 {
+                    // Half height: the summary, with the hours beside it when it is wide.
+                    HStack(alignment: .top, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 4) { summary(forecast) }
+                            .frame(maxWidth: tile.columns > 1 ? 160 : .infinity)
+                        if tile.columns > 1 { strip(hours).frame(maxHeight: .infinity) }
                     }
-                    if let place = model.place { Text(place).foregroundStyle(.white.opacity(0.55)) }
+                } else {
+                    summary(forecast)
+                    Spacer(minLength: 0)
+                    strip(hours)
+                    strip(
+                        forecast.days.prefix(tile.columns > 1 ? 6 : 4).enumerated().map {
+                            index, day in
+                            (
+                                index == 0
+                                    ? "Today"
+                                    : day.date.formatted(.dateTime.weekday(.abbreviated)),
+                                day.code, "\(day.high)°", "\(day.low)°"
+                            )
+                        })
                 }
-                .font(.system(size: 11))
-                Spacer(minLength: 0)
-                strip(
-                    forecast.hours.prefix(4).enumerated().map { index, hour in
-                        (
-                            index == 0
-                                ? "Now"
-                                : hour.time.formatted(.dateTime.hour()),
-                            hour.code, "\(hour.temperature)°", nil
-                        )
-                    })
-                strip(
-                    forecast.days.prefix(4).enumerated().map { index, day in
-                        (
-                            index == 0
-                                ? "Today" : day.date.formatted(.dateTime.weekday(.abbreviated)),
-                            day.code, "\(day.high)°", "\(day.low)°"
-                        )
-                    })
             } else {
                 Spacer()
                 Text(model.weatherNote ?? "Loading the forecast…")
@@ -225,6 +278,28 @@ private struct WeatherCard: View {
                 Spacer()
             }
         }
+    }
+
+    @ViewBuilder private func summary(_ forecast: Forecast) -> some View {
+        let now = Forecast.describe(forecast.code)
+        HStack(alignment: .top) {
+            Text("\(forecast.temperature)°")
+                .font(.system(size: tile.rows == 1 ? 32 : 38, weight: .light))
+            Spacer()
+            Image(systemName: now.symbol)
+                .symbolRenderingMode(.multicolor)
+                .font(.system(size: 22))
+        }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(now.label).font(.system(size: 13, weight: .semibold))
+            if let high = forecast.high, let low = forecast.low {
+                Text("H:\(high)° L:\(low)°").foregroundStyle(.white.opacity(0.55))
+            }
+            if let place = model.place, tile.rows > 1 {
+                Text(place).foregroundStyle(.white.opacity(0.55))
+            }
+        }
+        .font(.system(size: 11))
     }
 
     private func strip(_ cells: [(String, Int, String, String?)]) -> some View {
@@ -249,18 +324,35 @@ private struct WeatherCard: View {
 /// This month at a glance (days with events get a dot), or what is left on today's calendar.
 private struct CalendarCard: View {
     let model: NotchModel
+    let tile: HomeTile
 
-    private var showsToday: Bool { model.settings.calendarShowsToday }
+    /// A wide card shows the month and today side by side, so there is nothing to switch.
+    private var wide: Bool { tile.columns > 1 }
+    private var showsToday: Bool { model.settings.calendarShowsToday && !wide }
 
     var body: some View {
         PageCard(
             title: showsToday ? "Today" : Date().formatted(.dateTime.month(.wide)),
             symbol: "calendar"
         ) {
-            if showsToday { today } else { MonthView(busyDays: model.busyDays) }
+            if wide {
+                HStack(alignment: .top, spacing: 16) {
+                    MonthView(busyDays: model.busyDays)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Today").font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.55))
+                        today
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+            } else if showsToday {
+                today
+            } else {
+                MonthView(busyDays: model.busyDays)
+            }
         } accessory: {
             // Edit mode puts its own buttons in this corner.
-            if !model.homeEditing {
+            if !model.homeEditing, !wide {
                 GlassTabs(
                     values: [false, true], selection: showsToday,
                     select: { model.settings.calendarShowsToday = $0 }
@@ -395,6 +487,7 @@ private struct MonthView: View {
 
 private struct TimerCard: View {
     let model: NotchModel
+    let tile: HomeTile
 
     var body: some View {
         PageCard(title: "Timer", symbol: "timer") {
@@ -427,7 +520,10 @@ private struct TimerCard: View {
                     .frame(height: 4)
                     Spacer(minLength: 0)
                     HStack(spacing: 6) {
-                        ForEach([5, 15, 25, 45], id: \.self) { minutes in
+                        ForEach(
+                            tile.columns > 1 ? [5, 10, 15, 25, 45, 60] : [5, 15, 25, 45], id: \.self
+                        ) {
+                            minutes in
                             chip("\(minutes) min") {
                                 model.startCountdown(Double(minutes) * 60)
                             }
@@ -464,6 +560,7 @@ private struct TimerCard: View {
 
 private struct SystemCard: View {
     let model: NotchModel
+    let tile: HomeTile
 
     private var total: UInt64 { ProcessInfo.processInfo.physicalMemory }
 
@@ -474,13 +571,21 @@ private struct SystemCard: View {
                 let phase =
                     model.renderingStill
                     ? 1 : min(1, max(0, timeline.date.timeIntervalSince(model.loadSampledAt)))
-                VStack(spacing: 8) {
+                // Side by side in a wide card; a narrow short one has room for the CPU only.
+                let charts = Group {
                     LoadChart(
                         title: "CPU", value: model.cpuLoad, values: model.cpuHistory.values,
                         phase: phase, color: Brand.amber)
-                    LoadChart(
-                        title: "GPU", value: model.gpuLoad, values: model.gpuHistory.values,
-                        phase: phase, color: Brand.lavender)
+                    if tile.rows > 1 || tile.columns > 1 {
+                        LoadChart(
+                            title: "GPU", value: model.gpuLoad, values: model.gpuHistory.values,
+                            phase: phase, color: Brand.lavender)
+                    }
+                }
+                if tile.columns > 1 {
+                    HStack(spacing: 12) { charts }
+                } else {
+                    VStack(spacing: 8) { charts }
                 }
             }
             // Side by side when the card is wide enough, stacked in a narrow column.
@@ -493,7 +598,9 @@ private struct SystemCard: View {
 
     @ViewBuilder private var meters: some View {
         memory
-        if let battery = model.battery { batteryBar(battery) }
+        if let battery = model.battery, tile.rows > 1 || tile.columns > 1 {
+            batteryBar(battery)
+        }
     }
 
     private var memory: some View {
@@ -609,5 +716,246 @@ private struct LoadCurve: Shape {
             path.closeSubpath()
         }
         return path
+    }
+}
+
+// MARK: Clock
+
+private struct ClockCard: View {
+    let tile: HomeTile
+
+    var body: some View {
+        PageCard(title: "Clock", symbol: "clock") {
+            TimelineView(.everyMinute) { timeline in
+                let now = timeline.date
+                VStack(alignment: .leading, spacing: 4) {
+                    Spacer(minLength: 0)
+                    Text(now.formatted(date: .omitted, time: .shortened))
+                        .font(
+                            .system(size: tile.columns > 1 ? 56 : 38, weight: .light)
+                                .monospacedDigit()
+                        )
+                        .minimumScaleFactor(0.6).lineLimit(1)
+                    Text(now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        .font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                    // Only a tall card has room for the extra line.
+                    if tile.rows > 1 {
+                        Text(
+                            "Week \(Calendar.current.component(.weekOfYear, from: now)) · day \(Calendar.current.ordinality(of: .day, in: .year, for: now) ?? 0)"
+                        )
+                        .font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+}
+
+// MARK: Playing
+
+private struct PlayingCard: View {
+    let model: NotchModel
+    let tile: HomeTile
+
+    var body: some View {
+        PageCard(title: "Playing", symbol: "music.note") {
+            if let track = model.nowPlaying {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(track.title).font(.system(size: 14, weight: .semibold))
+                        .lineLimit(tile.rows > 1 ? 3 : 1)
+                    Text(track.artist).font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                    if tile.rows > 1, !track.album.isEmpty {
+                        Text(track.album).font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.4)).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                if tile.rows > 1, track.duration > 0 {
+                    TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                        let elapsed =
+                            track.elapsed
+                            + (track.isPlaying
+                                ? timeline.date.timeIntervalSince(track.sampledAt) : 0)
+                        GeometryReader { proxy in
+                            Capsule().fill(.white.opacity(0.18)).overlay(alignment: .leading) {
+                                Capsule().fill(Brand.lavender)
+                                    .frame(
+                                        width: proxy.size.width
+                                            * min(1, max(0, elapsed / track.duration)))
+                            }
+                        }
+                        .frame(height: 4)
+                    }
+                }
+                HStack(spacing: 10) {
+                    if track.canSkipTracks { button("backward.fill", .previousTrack) }
+                    button(track.isPlaying ? "pause.fill" : "play.fill", .togglePlayPause)
+                    if track.canSkipTracks { button("forward.fill", .nextTrack) }
+                }
+            } else {
+                Spacer(minLength: 0)
+                Text("Nothing is playing").font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.5))
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func button(_ symbol: String, _ command: MediaCommand) -> some View {
+        Button {
+            model.perform(command)
+        } label: {
+            Image(systemName: symbol).font(.system(size: 11, weight: .bold))
+                .frame(width: 30, height: 26)
+                .glassSurface(Capsule(), fallback: 0.12)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.notch)
+    }
+}
+
+// MARK: Agents
+
+private struct AgentsCard: View {
+    let model: NotchModel
+    let tile: HomeTile
+
+    private var busy: [AgentSession] {
+        model.sessions.filter { $0.activity == .waitingForUser || $0.activity.isWorking }
+    }
+
+    var body: some View {
+        PageCard(title: "Agents", symbol: "cpu") {
+            HStack(alignment: .top, spacing: 14) {
+                count(model.waitingCount, "waiting", T3Status.waiting)
+                count(model.workingCount, "working", T3Status.working)
+                if tile.columns > 1 { count(model.doneCount, "settled", T3Status.done) }
+            }
+            // A tall card lists what the agents are doing.
+            if tile.rows > 1 {
+                Divider().overlay(.white.opacity(0.1))
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(busy.prefix(4)) { session in
+                        HStack(spacing: 6) {
+                            StatusDot(activity: session.activity)
+                            Text(session.title ?? session.project ?? "Session")
+                                .font(.system(size: 11)).lineLimit(1)
+                        }
+                    }
+                    if busy.isEmpty {
+                        Text("Nothing running").font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.5))
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func count(_ value: Int, _ label: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text("\(value)").font(.system(size: 28, weight: .light).monospacedDigit())
+                .foregroundStyle(value > 0 ? color : .white.opacity(0.35))
+            Text(label).font(.system(size: 10)).foregroundStyle(.white.opacity(0.55))
+        }
+    }
+}
+
+// MARK: Usage
+
+private struct UsageCard: View {
+    let model: NotchModel
+    let tile: HomeTile
+
+    var body: some View {
+        PageCard(title: "Usage", symbol: "chart.bar") {
+            if let account = model.subscriptionUsage.first(where: { !$0.windows.isEmpty }) {
+                let name = model.providerInstances[account.id]?.name ?? account.id
+                TimelineView(.periodic(from: .now, by: 60)) { timeline in
+                    VStack(alignment: .leading, spacing: 10) {
+                        if tile.rows > 1 || tile.columns > 1 {
+                            Text(name).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
+                        }
+                        // The 5-hour window always; the weekly one when there is room for it.
+                        ForEach(
+                            account.windows.prefix(tile.rows > 1 || tile.columns > 1 ? 2 : 1),
+                            id: \.key
+                        ) { window in
+                            let left = window.remaining(at: timeline.date)
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(window.title).font(.system(size: 10))
+                                        .foregroundStyle(.white.opacity(0.55))
+                                    Spacer()
+                                    Text(left.formatted(.percent.precision(.fractionLength(0))))
+                                        .font(
+                                            .system(size: 18, weight: .semibold).monospacedDigit())
+                                    Text("left").font(.system(size: 10))
+                                        .foregroundStyle(.white.opacity(0.4))
+                                }
+                                GeometryReader { proxy in
+                                    Capsule().fill(.white.opacity(0.12)).overlay(
+                                        alignment: .leading
+                                    ) {
+                                        Capsule().fill(
+                                            left < 0.15 ? Color(hex: 0xF43F5E) : Brand.sky
+                                        )
+                                        .frame(width: proxy.size.width * min(1, max(0, left)))
+                                    }
+                                }
+                                .frame(height: 5)
+                            }
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+            } else {
+                Spacer(minLength: 0)
+                Text("No report yet: it appears after a thread runs in T3 Code.")
+                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+                Spacer(minLength: 0)
+            }
+        }
+    }
+}
+
+// MARK: Clipboard
+
+private struct ClipboardCard: View {
+    let model: NotchModel
+    let tile: HomeTile
+
+    var body: some View {
+        PageCard(title: "Clipboard", symbol: "doc.on.clipboard") {
+            let items = model.clipboard.items.prefix(tile.rows > 1 ? 6 : 3)
+            if items.isEmpty {
+                Spacer(minLength: 0)
+                Text("Nothing copied yet").font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.5))
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(items)) { item in
+                        HStack(spacing: 6) {
+                            Image(systemName: symbol(item.kind)).font(.system(size: 10))
+                                .foregroundStyle(.white.opacity(0.5)).frame(width: 14)
+                            Text(item.text.trimmingCharacters(in: .whitespacesAndNewlines))
+                                .font(.system(size: 11)).lineLimit(1)
+                        }
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func symbol(_ kind: ClipKind) -> String {
+        switch kind {
+        case .text: "text.alignleft"
+        case .link: "link"
+        case .color: "paintpalette"
+        case .image: "photo"
+        }
     }
 }

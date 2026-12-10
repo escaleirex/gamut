@@ -42,6 +42,8 @@ enum PreviewRenderer {
         var queue = false
         /// The home page being customized, with the timer taken off.
         var homeEdit = false
+        /// Cards of other sizes and kinds on the home page.
+        var homeLayout: [HomeTile]?
         /// The calendar card listing today instead of the month.
         var calendarToday = false
         /// The Playing page in an instrumental break, its dots half lit.
@@ -115,6 +117,19 @@ enum PreviewRenderer {
                 calendarToday: true),
             Scene(
                 name: "page-home-edit", tab: .home, agentsOpen: true, pages: true, homeEdit: true),
+            Scene(
+                name: "page-home-custom", tab: .home, music: true, agentsOpen: true, pages: true,
+                homeLayout: [
+                    HomeTile(.weather, columns: 2, rows: 1),
+                    HomeTile(.playing, columns: 1, rows: 1),
+                    HomeTile(.agents, columns: 1, rows: 1), HomeTile(.system, columns: 1, rows: 2),
+                ]),
+            Scene(
+                name: "page-home-wide", tab: .home, agentsOpen: true, usage: true, pages: true,
+                homeLayout: [
+                    HomeTile(.calendar, columns: 2, rows: 2), HomeTile(.clock, columns: 1, rows: 1),
+                    HomeTile(.usage, columns: 1, rows: 1),
+                ]),
             Scene(name: "page-playing", tab: .playing, music: true, agentsOpen: true, pages: true),
             Scene(
                 name: "page-playing-interlude", tab: .playing, music: true, agentsOpen: true,
@@ -308,6 +323,7 @@ enum PreviewRenderer {
         model.t3SettledCount = 12
         model.settings.calendarShowsToday = scene.calendarToday
         model.homeEditing = scene.homeEdit
+        if let layout = scene.homeLayout { model.settings.homeLayout = layout }
         if scene.homeEdit {
             model.settings.homeLayout = HomeLayout.standard.filter { $0.widget != .timer }
                 .map { HomeTile($0.widget, tall: true) }

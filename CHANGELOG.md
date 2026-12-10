@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.16.0
+
+- Home: a grid of three columns by two rows. Drag a card's corner to resize it; what it shows adapts to the room it has. Five new cards: Clock, Playing, Agents, Usage and Clipboard. The Calendar shows the month and today side by side when it is wide.
+- Dictation: a Vocabulary setting for the names and terms you use; the cleanup model and Whisper use it, and the words around a mis-heard name pick the right one (Claude, not cloud).
+- CONTRIBUTING.md, AGENTS.md and CLAUDE.md for contributors and coding agents.
+
 ## 1.15.0
 
 - Dictation: Rewrite mode (like Google's Rambler) works out what you meant and writes it clearly; use it every time instead of the plain cleanup, or hold its own key (Right ⌥ by default).

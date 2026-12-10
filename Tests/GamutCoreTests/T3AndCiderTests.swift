@@ -500,6 +500,13 @@ import Testing
         #expect(Dictation.prompt(rewrite: false).contains("Portuguese stays Portuguese"))
     }
 
+    @Test func vocabularyReachesThePromptAndWhisper() {
+        #expect(Dictation.terms(from: "Claude, Sonnet\n Opus ,") == ["Claude", "Sonnet", "Opus"])
+        #expect(Dictation.prompt(rewrite: false, vocabulary: ["Claude"]).contains("uses: Claude."))
+        let (body, _) = Dictation.whisperBody(wav: Data(), vocabulary: ["Claude", "Sonnet"])
+        #expect(String(decoding: body, as: UTF8.self).contains("Claude, Sonnet"))
+    }
+
     @Test func namesModifiersAndSizesTheIsland() {
         #expect(DictationKey.modifier(forKeyCode: 54)?.name == "Right ⌘")
         #expect(DictationKey.modifier(forKeyCode: 0) == nil)

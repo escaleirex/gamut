@@ -405,7 +405,9 @@ final class LocalEngine {
     }
 
     /// Transcribes 16 kHz mono samples; long recordings go in minute-long pieces.
-    func transcribe(_ samples: [Float], using model: SpeechModel) async throws -> String {
+    func transcribe(
+        _ samples: [Float], using model: SpeechModel, vocabulary: [String] = []
+    ) async throws -> String {
         try await ensureSpeech(model)
         defer { touch() }
         if let locale = model.appleLocale {
@@ -421,7 +423,8 @@ final class LocalEngine {
             let body: Data
             if model.isWhisper {
                 request.url = URL(string: "http://127.0.0.1:\(speechPort)/inference")
-                let multipart = Dictation.whisperBody(wav: Dictation.wav(from: chunk))
+                let multipart = Dictation.whisperBody(
+                    wav: Dictation.wav(from: chunk), vocabulary: vocabulary)
                 request.setValue(
                     "multipart/form-data; boundary=\(multipart.boundary)",
                     forHTTPHeaderField: "Content-Type")
@@ -439,8 +442,12 @@ final class LocalEngine {
     }
 
     /// The text tidied by the small local model, or nil if it is not available or not trusted.
-    func clean(_ raw: String, using model: CleanupModel, rewrite: Bool = false) async -> String? {
-        if model.isApple { return await AppleCleanup.clean(raw, rewrite: rewrite) }
+    func clean(
+        _ raw: String, using model: CleanupModel, rewrite: Bool = false, vocabulary: [String] = []
+    ) async -> String? {
+        if model.isApple {
+            return await AppleCleanup.clean(raw, rewrite: rewrite, vocabulary: vocabulary)
+        }
         defer { touch() }
         do {
             try await ensureCleanup(model)
@@ -450,7 +457,9 @@ final class LocalEngine {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             let (data, _) = try await URLSession.shared.upload(
-                for: request, from: Dictation.cleanupRequest(transcript: raw, rewrite: rewrite))
+                for: request,
+                from: Dictation.cleanupRequest(
+                    transcript: raw, rewrite: rewrite, vocabulary: vocabulary))
             return Dictation.cleaned(fromResponse: data, raw: raw)
         } catch {
             return nil

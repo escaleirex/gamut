@@ -77,6 +77,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     /// never, every time (instead of the plain cleanup), or only with its own key.
     public var rewriteMode = RewriteMode.off
     public var rewriteKey = DictationKey.rightOption
+    /// Names and terms the speaker uses, which recognition tends to hear as everyday words.
+    public var dictationVocabulary = "Claude, Sonnet, Opus, Haiku, Anthropic"
     public var speechModel = SpeechModel.defaultID
     public var cleanupModel = CleanupModel.defaultID
     /// Cider's external-app token (Cider → Settings → Connectivity). Empty turns Cider off.
@@ -188,6 +190,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         rewriteKey =
             (try? container.decodeIfPresent(DictationKey.self, forKey: .rewriteKey))
             ?? defaults.rewriteKey
+        dictationVocabulary =
+            try container.decodeIfPresent(String.self, forKey: .dictationVocabulary)
+            ?? defaults.dictationVocabulary
         speechModel =
             try container.decodeIfPresent(String.self, forKey: .speechModel)
             ?? defaults.speechModel

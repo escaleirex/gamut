@@ -214,6 +214,13 @@ struct DictationSettingsSection: View {
             )
             .font(.caption).foregroundStyle(.secondary)
         }
+        Section("Vocabulary") {
+            TextField("Names and terms I use", text: $model.settings.dictationVocabulary)
+            Text(
+                "Separated by commas. Speech recognition often hears them as everyday words (Claude as cloud); the model uses these and the words around them to pick the right one."
+            )
+            .font(.caption).foregroundStyle(.secondary)
+        }
         Section("Memory") {
             Picker("Free the models after", selection: $model.settings.engineIdleSeconds) {
                 ForEach([60, 120, 300, 900], id: \.self) { seconds in

@@ -37,6 +37,7 @@ One hover opens the panel. Switch pages from the tab bar on top.
 | | |
 | --- | --- |
 | **Home**: weather for where you are, your next meetings with a one-click **Join** for video calls, a timer with presets, live CPU and GPU charts, memory and battery. | <img src="docs/screenshots/page-home.png" alt="Home page"> |
+| **Make it yours**: Home is a grid of cards. Press the grid button, drag a card onto another to move it, drag its corner to resize it, remove it with the minus, add more from the list: Weather, Calendar, Timer, System, Clock, Playing, Agents, Usage and Clipboard. A card shows more the more room you give it and hides what no longer fits. | <img src="docs/screenshots/page-home-custom.png" alt="A customized Home page"> |
 | **Playing**: artwork, scrubber and controls, with the line being sung next to them. | <img src="docs/screenshots/page-playing.png" alt="Playing page with synced lyrics"> |
 | **Up next and scrub**: with Cider or the Music app, the list button on the Playing page shows the queue and jumps to any track; drag the progress bar to scrub the song in Cider, Apple Music and Spotify. | <img src="docs/screenshots/page-music-queue.png" alt="Cider queue"> |
 | **Pick music**: press the search button on the Playing page to search the service you pick in Settings (Cider, Apple Music or Spotify) and start a song, album, single or playlist, or choose from what you played lately. Cider has the full search and recents; the Music app searches your library; Spotify plays a pasted link or opens its own search. | <img src="docs/screenshots/page-music-browser.png" alt="Music browser"> |
@@ -93,6 +94,10 @@ Turn on **Rewrite** (like Google's Rambler) and the model also works out what yo
 the rambling and writes it clearly, in the language you spoke. Use it every time instead of the
 plain tidy-up, or hold its own key (<kbd>Right ⌥</kbd> by default). Keys can be a modifier alone
 (including <kbd>fn</kbd>), several together, or a key with modifiers, such as <kbd>fn ⌥ N</kbd>.
+
+Speech recognition sometimes hears a name as an everyday word (Claude as "cloud"). Put the names
+and terms you use in **Settings → Dictation → Vocabulary**; the cleanup model uses them and the
+words around them to pick the right one, and keeps foreign words and units as you said them.
 
 Speech and cleanup models run on your Mac, on loopback, only while you dictate. Nothing leaves
 the machine. Pick the speech and cleanup models in **Settings → Dictation** (**Dictate with
@@ -254,6 +259,21 @@ swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/us
 
 Releases are built on a Mac, not in CI: `scripts/bundle.sh <version>`, then attach
 `dist/Gamut-<version>.dmg` and `.zip` to a GitHub release with `gh release`. See [CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md).
+
+## Contributing
+
+Pull requests are welcome, features included. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the
+rules and [AGENTS.md](AGENTS.md) for the layout and conventions; both are written for people and
+for coding agents.
+
+1. Fork, then `swift build` and run `.build/debug/Gamut`.
+2. Keep logic in `Sources/GamutCore` with a test; `Sources/Gamut` is only the AppKit and SwiftUI layer.
+3. Check a UI change with `Gamut preview <dir>` (demo data only) and attach before and after images.
+4. Run `swift format lint --strict --recursive Sources Tests Package.swift` and `swift test`.
+5. Add a line to [CHANGELOG.md](CHANGELOG.md) and open one pull request per change.
+
+Adding a Home card, a player or an agent provider is a good first feature; the steps for a Home
+card are in CONTRIBUTING.md.
 
 ## License
 

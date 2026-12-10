@@ -377,11 +377,51 @@ import Testing
 }
 
 @Suite struct HomeLayoutTests {
-    @Test func tallCardsStandAloneAndShortOnesPair() {
-        let columns = HomeLayout.columns(HomeLayout.standard)
-        #expect(columns.map { $0.map(\.widget) } == [[.weather], [.calendar, .timer], [.system]])
-        let short = HomeWidget.allCases.map { HomeTile($0, tall: false) }
-        #expect(HomeLayout.columns(short).map(\.count) == [2, 2])
+    @Test func cardsFillTheGridColumnByColumn() {
+        let placed = HomeLayout.place(HomeLayout.standard).map {
+            [$0.tile.widget.rawValue, "\($0.column)\($0.row)"]
+        }
+        #expect(
+            placed == [
+                ["weather", "00"], ["calendar", "10"], ["timer", "11"], ["system", "20"],
+            ])
+    }
+
+    @Test func resizingKeepsEveryCardOnThePage() {
+        let tiles = HomeLayout.standard
+        // The calendar can take the room the timer leaves only if the timer goes elsewhere.
+        #expect(HomeLayout.resizing(.calendar, columns: 2, rows: 1, in: tiles) == tiles)
+        let wide = HomeLayout.resizing(
+            .timer, columns: 1, rows: 1, in: [HomeTile(.timer, tall: false)])
+        #expect(wide.first?.columns == 1)
+        let alone = HomeLayout.resizing(
+            .timer, columns: 3, rows: 2, in: [HomeTile(.timer, tall: false)])
+        #expect(alone.first.map { [$0.columns, $0.rows] } == [3, 2])
+    }
+
+    @Test func addingFallsBackToASmallCardAndStopsWhenFull() {
+        let full = HomeLayout.standard
+        #expect(HomeLayout.adding(.clock, to: full) == full)
+        let room = [HomeTile(.weather, tall: true)]
+        let added = HomeLayout.adding(.system, to: room)
+        #expect(added.last.map { [$0.columns, $0.rows] } == [1, 2])
+        let tight = [
+            HomeTile(.weather, tall: true), HomeTile(.calendar, tall: true),
+            HomeTile(.timer, columns: 1, rows: 1),
+        ]
+        #expect(
+            HomeLayout.adding(.system, to: tight).last.map { [$0.columns, $0.rows] } == [1, 1])
+    }
+
+    @Test func savedLayoutsFromTheTallAndShortDaysStillLoad() throws {
+        let old = Data(
+            #"{"homeLayout":[{"widget":"weather","tall":true},{"widget":"timer","tall":false}]}"#
+                .utf8)
+        let settings = try JSONDecoder().decode(GamutSettings.self, from: old)
+        #expect(
+            settings.homeLayout == [
+                HomeTile(.weather, columns: 1, rows: 2), HomeTile(.timer, columns: 1, rows: 1),
+            ])
     }
 
     @Test func draggingLandsWhereTheTargetWas() {

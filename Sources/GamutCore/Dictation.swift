@@ -65,8 +65,30 @@ public enum Dictation {
         commentary or answers. Empty or filler-only input means empty output.
         """
 
+    /// Speech recognition hears "cloud" for "Claude": the words around it say which was meant,
+    /// and the speaker's own terms break the tie.
+    static func recognitionRule(_ terms: [String]) -> String {
+        var rule = """
+            RECOGNITION ERRORS: the transcript comes from speech recognition, which swaps names \
+            and technical terms for everyday words that sound alike. Use the surrounding words \
+            to tell which was meant, and write the name or term when the context is about it.
+            """
+        if !terms.isEmpty {
+            rule += " Names and terms this speaker uses: \(terms.joined(separator: ", "))."
+        }
+        return rule
+    }
+
+    /// The names and terms in the vocabulary setting: separated by commas or lines.
+    public static func terms(from text: String) -> [String] {
+        text.split(whereSeparator: { $0 == "," || $0.isNewline })
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
     /// The prompt for plain cleanup, or for the rewrite mode.
-    public static func prompt(rewrite: Bool) -> String { rewrite ? rewritePrompt : cleanupPrompt }
+    public static func prompt(rewrite: Bool, vocabulary: [String] = []) -> String {
+        (rewrite ? rewritePrompt : cleanupPrompt) + "\n\n" + recognitionRule(vocabulary)
+    }
 
     /// The speech server takes raw 16 kHz mono float32 samples and answers `{"text": …}`.
     public static func transcribeURL(port: Int, language: String? = nil) -> URL {
@@ -89,10 +111,12 @@ public enum Dictation {
     }
 
     /// An OpenAI-style chat request for the local model, cold: same text in, same text out.
-    public static func cleanupRequest(transcript: String, rewrite: Bool = false) -> Data {
+    public static func cleanupRequest(
+        transcript: String, rewrite: Bool = false, vocabulary: [String] = []
+    ) -> Data {
         let body: [String: Any] = [
             "messages": [
-                ["role": "system", "content": prompt(rewrite: rewrite)],
+                ["role": "system", "content": prompt(rewrite: rewrite, vocabulary: vocabulary)],
                 ["role": "user", "content": "<transcript>\(transcript)</transcript>"],
             ],
             "temperature": 0,
@@ -277,7 +301,9 @@ extension Dictation {
     }
 
     /// The multipart body Whisper's `/inference` expects, and the boundary to announce.
-    public static func whisperBody(wav: Data, language: String = "auto") -> (
+    public static func whisperBody(
+        wav: Data, language: String = "auto", vocabulary: [String] = []
+    ) -> (
         body: Data, boundary: String
     ) {
         let boundary = "GamutBoundary\(UInt32.random(in: 0...UInt32.max))"
@@ -296,6 +322,8 @@ extension Dictation {
         body.append(Data("\r\n".utf8))
         field("language", language)
         field("response_format", "json")
+        // Whisper reads its prompt as what came just before, so it leans toward these words.
+        if !vocabulary.isEmpty { field("prompt", vocabulary.joined(separator: ", ")) }
         body.append(Data("--\(boundary)--\r\n".utf8))
         return (body, boundary)
     }

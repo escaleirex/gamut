@@ -140,6 +140,7 @@ final class DictationController {
         self.model = model
     }
 
+    private var vocabulary: [String] { Dictation.terms(from: model.settings.dictationVocabulary) }
     private var speechModel: SpeechModel { SpeechModel.named(model.settings.speechModel) }
     private var cleanupModel: CleanupModel { CleanupModel.named(model.settings.cleanupModel) }
 
@@ -359,7 +360,8 @@ final class DictationController {
             try? await Task.sleep(for: .milliseconds(700))
             let samples = Array(recorder.snapshot.suffix(16_000 * 25))
             guard recording, samples.count > 8_000,
-                let text = try? await engine.transcribe(samples, using: speechModel), recording
+                let text = try? await engine.transcribe(
+                    samples, using: speechModel, vocabulary: vocabulary), recording
             else { continue }
             model.dictationText = text
         }
@@ -410,14 +412,17 @@ final class DictationController {
         model.dictationStatus = "Transcribing…"
         Task {
             do {
-                var text = try await engine.transcribe(samples, using: speechModel)
+                var text = try await engine.transcribe(
+                    samples, using: speechModel, vocabulary: vocabulary)
                 if model.settings.cleanupDictation || rewrite, engine.isDownloaded(cleanupModel),
                     !text.isEmpty
                 {
                     model.dictationText = text
                     model.dictationStatus = rewrite ? "Rewriting…" : "Cleaning up…"
                     text =
-                        await engine.clean(text, using: cleanupModel, rewrite: rewrite) ?? text
+                        await engine.clean(
+                            text, using: cleanupModel, rewrite: rewrite, vocabulary: vocabulary)
+                        ?? text
                 }
                 // The text goes straight into the field: the island never shows the result.
                 if !text.isEmpty, !Self.type(text) {
