@@ -187,7 +187,7 @@ import Testing
             AgentsLayout.usageHeight(windowCounts: Array(repeating: 2, count: 9))
                 == AgentsLayout.maxHeight)
         #expect(AgentsLayout.clipboardHeight(items: 0) < AgentsLayout.clipboardHeight(items: 6))
-        #expect(AgentsLayout.clipboardHeight(items: 30) == AgentsLayout.maxHeight)
+        #expect(AgentsLayout.clipboardHeight(items: 6) == AgentsLayout.clipboardHeight(items: 30))
         #expect(AgentsLayout.filesHeight(staged: 3) < AgentsLayout.filesHeight(staged: 11))
     }
 }

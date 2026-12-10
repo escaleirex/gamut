@@ -27,6 +27,7 @@ public struct ClipItem: Identifiable, Equatable, Sendable {
     public let text: String
     public let imageData: Data?
     public var pinned = false
+    public let copiedAt = Date()
 
     public init(text: String) {
         self.kind = ClipKind.of(text)

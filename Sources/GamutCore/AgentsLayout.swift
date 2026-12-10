@@ -35,9 +35,9 @@ public enum AgentsLayout {
         return min(max(height, 150), maxHeight)
     }
 
+    /// The clipboard is one row of cards, so it only needs room for the empty note or the row.
     public static func clipboardHeight(items: Int) -> CGFloat {
-        let height: CGFloat = 60 + CGFloat(items) * 42 + 24
-        return min(max(height, 190), maxHeight)
+        items == 0 ? 150 : 208
     }
 
     public static func filesHeight(staged: Int) -> CGFloat {

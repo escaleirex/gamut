@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-10
+
+### Changed
+
+- The Clipboard page is a shelf of cards: images show the image, colours a swatch, links the
+  site and path, text its first lines. Each card says what it is, when it was copied and its
+  ⌘ shortcut; the pin shows on hover. No glass on this page, and the island only grows to fit
+  the one row.
+
 ## [1.7.3] - 2026-12-10
 
 ### Changed
