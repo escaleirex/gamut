@@ -94,11 +94,6 @@ export default async function Page() {
                 <a className="btn btn-primary" href={release.dmg}>
                   Download for Mac
                 </a>
-                {release.zip && (
-                  <a className="btn btn-quiet" href={release.zip}>
-                    .zip
-                  </a>
-                )}
                 <a className="btn btn-quiet" href={`${REPO}/blob/main/CHANGELOG.md`}>
                   What&rsquo;s new
                 </a>
