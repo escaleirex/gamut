@@ -2,7 +2,7 @@ import AppKit
 
 /// A small robot head for the Sessions tab; SF Symbols has none. A template image, so it takes
 /// the colour of the text around it.
-enum RobotIcon {
+@MainActor enum RobotIcon {
     static let image: NSImage = {
         let image = NSImage(size: NSSize(width: 14, height: 14), flipped: false) { _ in
             NSColor.black.setFill()

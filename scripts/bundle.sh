@@ -3,13 +3,17 @@
 #
 #   scripts/bundle.sh 0.1.0
 #
-# The app is signed ad hoc unless SIGN_IDENTITY names a Developer ID certificate.
+# Signed with SIGN_IDENTITY, else the "Gamut Release" certificate if the keychain has it, else ad hoc.
+# A stable identity keeps macOS permissions (microphone, Accessibility) across rebuilds; ad hoc loses them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 version=${1:?usage: scripts/bundle.sh <version>}
 build=$(git rev-list --count HEAD)
-identity=${SIGN_IDENTITY:--}
+identity=${SIGN_IDENTITY:-}
+if [ -z "$identity" ]; then
+    security find-identity -v -p codesigning | grep -q "Gamut Release" && identity="Gamut Release" || identity=-
+fi
 
 swift build -c release --arch arm64 --arch x86_64
 binary=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Gamut
