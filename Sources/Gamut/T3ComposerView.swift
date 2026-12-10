@@ -227,7 +227,7 @@ struct T3ConnectBanner: View {
             HStack(spacing: 8) {
                 Image(systemName: "link").font(.system(size: 11))
                 Text(
-                    "Connect Gamut to T3 Code to stop, steer, attach files and switch models. Choose Full access on the page that opens."
+                    "Connect Gamut to T3 Code to list the threads of your other computers, and to stop, steer, attach files and switch models. Choose Full access on the page that opens."
                 )
                 .font(.system(size: 11))
                 .lineLimit(2)

@@ -303,6 +303,10 @@ struct SessionsListView: View {
             }
             section("Chats", symbol: "bubble.left.and.bubble.right", sessions: groups.chats)
             section("AFK", symbol: "moon.zzz", sessions: groups.listAFK)
+            // Threads of the other linked computers need the connection.
+            if model.settings.showT3, !model.t3Connected, !model.t3Sessions.isEmpty {
+                T3ConnectBanner(model: model)
+            }
         }
     }
 
