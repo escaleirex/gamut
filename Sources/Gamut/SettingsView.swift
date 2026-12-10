@@ -66,7 +66,8 @@ struct SettingsView: View {
                 .foregroundStyle(.white.opacity(0.62))
                 .padding(.horizontal, 10).padding(.vertical, 6)
         }
-        .padding(.horizontal, 10).padding(.bottom, 12).padding(.top, 50)  // below the traffic lights
+        // The top padding clears the traffic lights.
+        .padding(.horizontal, 10).padding(.bottom, 12).padding(.top, 50)
         .frame(width: 188)
         .frame(maxHeight: .infinity)
         .glassSurface(Rectangle(), fallback: 0.06)
