@@ -118,6 +118,8 @@ private struct TabSwitcher: View {
     @Environment(\.stillRender) private var still
     /// Where each tab sits in the bar, to follow a finger dragged across it.
     @State private var frames: [AgentsTab: CGRect] = [:]
+    /// The pointer's x in the bar while the highlight is being dragged along it.
+    @State private var dragX: CGFloat?
 
     /// SF Symbols has no robot; this name draws one (see `RobotIcon`).
     private static let robot = "robot"
@@ -148,20 +150,75 @@ private struct TabSwitcher: View {
             }
         }
         .padding(3)
+        // Behind the icons, above the bar's own surface.
+        .background(alignment: .topLeading) {
+            if let dragX, let pill = dragPill(at: dragX) {
+                highlightPill
+                    .frame(width: pill.width, height: pill.height)
+                    .scaleEffect(1.08)
+                    .offset(x: pill.minX, y: pill.minY)
+                    .allowsHitTesting(false)
+            }
+        }
         .glassSurface(Capsule(), fallback: 0.08)
         .coordinateSpace(name: "tabs")
-        // Drag along the bar to change tab; a plain click still goes to the button.
+        // Drag along the bar: the highlight follows the pointer and the tab under it opens on
+        // release, so the pages don't swap (and the bar doesn't reflow) under the finger.
         .simultaneousGesture(
-            DragGesture(minimumDistance: 6, coordinateSpace: .named("tabs"))
+            DragGesture(minimumDistance: 4, coordinateSpace: .named("tabs"))
                 .onChanged { drag in
-                    guard let hit = frames.first(where: { $0.value.contains(drag.location) })?.key,
-                        hit != tab
-                    else { return }
-                    withAnimation(.snappy(duration: 0.2)) { select(hit) }
+                    if dragX == nil {
+                        withAnimation(.spring(duration: 0.25, bounce: 0.3)) {
+                            dragX = drag.location.x
+                        }
+                    } else {
+                        dragX = drag.location.x
+                    }
+                }
+                .onEnded { drag in
+                    let target = nearestTab(to: drag.location.x)
+                    withAnimation(.spring(duration: 0.35, bounce: 0.2)) {
+                        dragX = nil
+                        if let target, target != tab { select(target) }
+                    }
                 }
         )
         // Titles open and close as the highlight slides to the new tab.
         .animation(.snappy(duration: 0.28), value: tab)
+    }
+
+    /// The tabs left to right, with their frames.
+    private var placed: [(tab: AgentsTab, frame: CGRect)] {
+        Self.pages.compactMap { page in frames[page.tab].map { (page.tab, $0) } }
+    }
+
+    private func nearestTab(to x: CGFloat) -> AgentsTab? {
+        placed.min { abs($0.frame.midX - x) < abs($1.frame.midX - x) }?.tab
+    }
+
+    /// The dragged highlight: centred on the pointer, as wide as the tab under it, blending
+    /// between neighbours' widths so it grows and shrinks smoothly on the way.
+    private func dragPill(at x: CGFloat) -> CGRect? {
+        let tabs = placed
+        guard let first = tabs.first, let last = tabs.last else { return nil }
+        let center = min(max(x, first.frame.midX), last.frame.midX)
+        var width = first.frame.width
+        for (left, right) in zip(tabs, tabs.dropFirst())
+        where center >= left.frame.midX && center <= right.frame.midX {
+            let t = (center - left.frame.midX) / max(right.frame.midX - left.frame.midX, 1)
+            width = left.frame.width + (right.frame.width - left.frame.width) * t
+        }
+        return CGRect(
+            x: center - width / 2, y: first.frame.minY, width: width, height: first.frame.height)
+    }
+
+    private var highlightPill: some View {
+        Capsule().fill(.clear)
+            .glassSurface(
+                Capsule(), fallback: 1, fallbackColor: Brand.lavender,
+                tint: Brand.lavender, tintOpacity: 0.75
+            )
+            .matchedGeometryEffect(id: "tab", in: highlight)
     }
 
     private func icon(_ symbol: String) -> Image {
@@ -206,19 +263,14 @@ private struct TabSwitcher: View {
             .font(.system(size: 11, weight: .semibold))
             .lineLimit(1).fixedSize()
             .foregroundStyle(
-                selected ? (Glass.isAvailable(still: still) ? .white : .black) : .white.opacity(0.7)
+                selected && dragX == nil
+                    ? (Glass.isAvailable(still: still) ? .white : .black) : .white.opacity(0.7)
             )
             .padding(.horizontal, selected && titled ? 10 : 8)
             .padding(.vertical, 4)
             .background {
-                if selected {
-                    Capsule().fill(.clear)
-                        .glassSurface(
-                            Capsule(), fallback: 1, fallbackColor: Brand.lavender,
-                            tint: Brand.lavender, tintOpacity: 0.75
-                        )
-                        .matchedGeometryEffect(id: "tab", in: highlight)
-                }
+                // While dragged, the highlight lives in the bar's overlay instead.
+                if selected && dragX == nil { highlightPill }
             }
             .onGeometryChange(for: CGRect.self) {
                 $0.frame(in: .named("tabs"))

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.10.3
+
+- Dragging across the tab bar is smooth: the highlight lifts and follows the pointer continuously, stretching between tab widths, and the page under it opens when you let go instead of the pages and the bar jumping on every tab crossed.
+
 ## 1.10.2
 
 - The T3 Code "settled" count moved from the bottom of the agents list to the header, next to working and waiting.
