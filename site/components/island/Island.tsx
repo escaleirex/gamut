@@ -120,7 +120,7 @@ export function Island({ version }: { version: string }) {
       const content = panel.current?.offsetHeight ?? 300;
       // Desktop tour: one fixed scale and a floor on the height, so tabs do not resize the island.
       const grow = mode === "open" && !float && room > 0 ? 1.1 : 1;
-      const height = mode === "open" && room > 0 ? Math.max(content, 350) : content;
+      const height = mode === "open" && room > 0 ? content : content;
       const size =
         mode === "open"
           ? { width: openW, height, r: float ? 30 : 32 }
@@ -469,6 +469,19 @@ export function Island({ version }: { version: string }) {
           </button>
         </div>
 
+        <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+          <filter id="gamut-glass" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+            <feImage
+              href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='r'%3E%3Cstop offset='0' stop-color='%23f00'/%3E%3Cstop offset='1' stop-color='%23000'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2300f'/%3E%3Cstop offset='1' stop-color='%23000'/%3E%3C/linearGradient%3E%3Cfilter id='f'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3C/defs%3E%3Crect width='200' height='40' fill='%23808080'/%3E%3Crect width='200' height='40' fill='url(%23r)'/%3E%3Crect width='200' height='40' fill='url(%23b)' style='mix-blend-mode:difference'/%3E%3Crect x='7' y='7' width='186' height='26' rx='13' fill='%23808080' filter='url(%23f)'/%3E%3C/svg%3E"
+              width="100%"
+              height="100%"
+              preserveAspectRatio="none"
+              result="map"
+            />
+            <feGaussianBlur in="SourceGraphic" stdDeviation="0.6" result="b" />
+            <feDisplacementMap in="b" in2="map" scale="14" xChannelSelector="R" yChannelSelector="B" />
+          </filter>
+        </svg>
         {ever && (
           <div ref={panel} className="i-panel" style={{ width: openW }} inert={!open}>
             <div className="i-top">
