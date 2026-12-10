@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-10
+
+### Added
+
+- Dictation pauses whatever is playing (music, video, any app) while you hold the key and
+  resumes it when you let go. Settings → Dictation → "Pause music and video while dictating".
+
 ## [1.3.1] - 2026-12-10
 
 ### Fixed

@@ -57,6 +57,7 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var localDictation = false
     /// Tidy the dictated text with a small local model before it is typed.
     public var cleanupDictation = true
+    public var pauseMediaWhileDictating = true
     public var dictationKey = DictationKey.rightCommand
     public var speechModel = SpeechModel.defaultID
     public var cleanupModel = CleanupModel.defaultID
@@ -134,6 +135,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         localDictation =
             try container.decodeIfPresent(Bool.self, forKey: .localDictation)
             ?? defaults.localDictation
+        pauseMediaWhileDictating =
+            try container.decodeIfPresent(Bool.self, forKey: .pauseMediaWhileDictating)
+            ?? defaults.pauseMediaWhileDictating
         cleanupDictation =
             try container.decodeIfPresent(Bool.self, forKey: .cleanupDictation)
             ?? defaults.cleanupDictation

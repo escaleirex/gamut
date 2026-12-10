@@ -123,6 +123,9 @@ struct DictationSettingsSection: View {
                 Text("Dictate with Gamut")
                 Text("Replaces OpenWhispr. Quit it first, or both would type the text.")
             }
+            Toggle(
+                "Pause music and video while dictating",
+                isOn: $model.settings.pauseMediaWhileDictating)
             LabeledContent("Hold to dictate") {
                 HStack {
                     KeyRecorder(model: model, key: $model.settings.dictationKey)

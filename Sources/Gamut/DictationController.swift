@@ -62,6 +62,11 @@ final class DictationController {
     let engine = LocalEngine()
     private var recorder: Recorder?
     private var held = false
+    /// How the media was paused, so it can be resumed the same way: Gamut's own player
+    /// controls, or the play key for anything else.
+    private var pausedMedia: PausedMedia?
+
+    private enum PausedMedia { case player, key }
     private var recording = false
     private var preparing = false
     private var starter: Task<Void, Never>?
@@ -229,8 +234,14 @@ final class DictationController {
         }
         guard held else { return }
         guard engine.isDownloaded(speechModel) else { return await prepare(inIsland: true) }
+        pauseMedia()
         let recorder = Recorder()
-        do { try recorder.start() } catch { return flash("The microphone could not start.") }
+        do {
+            try recorder.start()
+        } catch {
+            resumeMedia()
+            return flash("The microphone could not start.")
+        }
         self.recorder = recorder
         recording = true
         model.dictationText = ""
@@ -262,8 +273,29 @@ final class DictationController {
         }
     }
 
+    private func pauseMedia() {
+        guard model.settings.pauseMediaWhileDictating, pausedMedia == nil else { return }
+        if model.nowPlaying?.isPlaying == true {
+            model.perform(.togglePlayPause)
+            pausedMedia = .player
+        } else if SystemAudio.isPlaying {
+            SystemAudio.pressPlayPause()
+            pausedMedia = .key
+        }
+    }
+
+    private func resumeMedia() {
+        switch pausedMedia {
+        case .player: model.perform(.togglePlayPause)
+        case .key: SystemAudio.pressPlayPause()
+        case nil: break
+        }
+        pausedMedia = nil
+    }
+
     private func finish() {
         recording = false
+        resumeMedia()
         ticker?.invalidate()
         live?.cancel()
         let samples = recorder?.stop() ?? []
@@ -302,6 +334,7 @@ final class DictationController {
     /// Shows a short problem in the island, then closes it.
     private func flash(_ message: String) {
         recording = false
+        resumeMedia()
         model.dictationText = ""
         model.dictationStatus = message
         model.dictating = true
