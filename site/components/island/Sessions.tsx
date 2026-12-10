@@ -70,19 +70,6 @@ export function demoThreads(now: number): Thread[] {
         { from: "tools", text: "Used 4 tools" },
       ],
     }),
-    base("privacy", {
-      title: "Review clipboard privacy",
-      status: "done",
-      detail: "Done",
-      since: now - 3_600_000,
-      msgs: [
-        { from: "you", text: "Check that concealed copies never reach the history." },
-        {
-          from: "agent",
-          text: "Done: concealed and transient types are skipped, and password managers are ignored. Tests pass.",
-        },
-      ],
-    }),
     base("tokens", {
       project: "Giz",
       title: "Add dark mode tokens",
