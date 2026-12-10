@@ -282,9 +282,11 @@ final class NowPlayingMonitor {
             }
             var tracks: [NowPlaying] = []
             for player in players where player.isRunning {
+                let started = Date()
                 let output = await runner.run(player.stateScript).string ?? ""
                 if let track = NowPlaying.parse(
-                    scriptOutput: output, bundleID: player.bundleID, sampledAt: Date())
+                    scriptOutput: output, bundleID: player.bundleID,
+                    sampledAt: NowPlaying.sampleTime(start: started, end: Date()))
                 {
                     tracks.append(track)
                 }
@@ -325,6 +327,7 @@ final class NowPlayingMonitor {
     /// Cider is Electron: it has no AppleScript dictionary, but serves a local REST API.
     private func ciderTrack() async -> NowPlaying? {
         let token = model.settings.ciderToken
+        let started = Date()
         guard Self.isRunning(CiderPlayback.bundleID),
             let playing = CiderPlayback.request("is-playing", token: token),
             let current = CiderPlayback.request("now-playing", token: token),
@@ -332,7 +335,8 @@ final class NowPlayingMonitor {
             let (info, _) = try? await URLSession.shared.data(for: current)
         else { return nil }
         return CiderPlayback.parse(
-            nowPlaying: info, isPlaying: CiderPlayback.parse(isPlaying: state), sampledAt: Date())
+            nowPlaying: info, isPlaying: CiderPlayback.parse(isPlaying: state),
+            sampledAt: NowPlaying.sampleTime(start: started, end: Date()))
     }
 
     private func schedulePoll(_ rate: PlaybackPollRate?) {

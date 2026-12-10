@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## 1.18.0
 
+- Lyrics: the line now changes on time. The player's position was stamped after the AppleScript read returned, so every slow read (Spotify especially) delayed the lyrics by that latency; it is now stamped in the middle of the read.
 - Displays: with the MacBook and external displays both allowed, the island now shows on all of them at once instead of following the pointer. Music, agents and permissions look the same everywhere; opening the player, the panel or a permission request happens on the display the pointer is on, and the others stay at rest.
 - T3 Code: while Gamut isn't connected, the list says that connecting also brings the threads of your other computers.
 

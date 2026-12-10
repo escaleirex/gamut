@@ -78,3 +78,20 @@ private let sampledAt = Date(timeIntervalSince1970: 1000)
     #expect(SpotifyEmbed.artists(fromHTML: html) == ["Sqwore", "rizza"])
     #expect(SpotifyEmbed.artists(fromHTML: "<html></html>").isEmpty)
 }
+
+@Suite struct SampleTimeTests {
+    @Test func positionIsStampedInTheMiddleOfTheRead() {
+        let start = Date(timeIntervalSince1970: 100)
+        let stamp = NowPlaying.sampleTime(start: start, end: start.addingTimeInterval(0.6))
+        #expect(stamp == start.addingTimeInterval(0.3))
+        // A read of 0.6 s that returned 12 s: half a second later it is at about 12.3 + 0.5.
+        let track = NowPlaying(
+            title: "t", artist: "a", elapsed: 12, sampledAt: stamp, isPlaying: true, bundleID: "x")
+        #expect(abs(track.position(at: start.addingTimeInterval(0.6)) - 12.3) < 0.001)
+    }
+
+    @Test func clockGoingBackwardsIsIgnored() {
+        let start = Date(timeIntervalSince1970: 100)
+        #expect(NowPlaying.sampleTime(start: start, end: start.addingTimeInterval(-1)) == start)
+    }
+}

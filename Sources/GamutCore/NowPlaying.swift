@@ -70,6 +70,13 @@ public struct NowPlaying: Equatable, Sendable {
             && bundleID == other.bundleID
     }
 
+    /// When a position read that ran from `start` to `end` was true: the player answers somewhere
+    /// in between, so the midpoint is the best guess. Stamping it `end` (after the script returned)
+    /// makes the position lag by the whole script latency, which delays the lyrics by as much.
+    public static func sampleTime(start: Date, end: Date) -> Date {
+        start.addingTimeInterval(max(end.timeIntervalSince(start), 0) / 2)
+    }
+
     /// Playback position extrapolated from the last sample.
     public func position(at date: Date) -> TimeInterval {
         let value = isPlaying ? elapsed + date.timeIntervalSince(sampledAt) : elapsed
