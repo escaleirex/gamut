@@ -118,9 +118,12 @@ export function Island({ version }: { version: string }) {
       const el = shell.current;
       if (!el) return;
       const content = panel.current?.offsetHeight ?? 300;
+      // Desktop tour: one fixed scale and a floor on the height, so tabs do not resize the island.
+      const grow = mode === "open" && !float && room > 0 ? 1.1 : 1;
+      const height = mode === "open" && room > 0 ? Math.max(content, 380) : content;
       const size =
         mode === "open"
-          ? { width: openW, height: content, r: float ? 30 : 32 }
+          ? { width: openW, height, r: float ? 30 : 32 }
           : mode === "compact"
             ? float
               ? { width: 210, height: 36, r: 18 }
@@ -129,9 +132,6 @@ export function Island({ version }: { version: string }) {
               ? { width: 120, height: 36, r: 18 }
               : { width: NOTCH, height: BAR, r: 10 };
       const opening = mode === "open";
-      // Desktop tour: scale the panel up into the free space, up to 1.4x.
-      const grow =
-        opening && !float && room > 0 ? Math.max(1, Math.min(1.4, (vw - 48) / openW, room / content)) : 1;
       const d = instant || !motion.current ? 0 : opening ? 0.56 : 0.42;
       gsap.to(el, {
         width: size.width,
@@ -149,7 +149,7 @@ export function Island({ version }: { version: string }) {
         overwrite: "auto",
       });
     },
-    [mode, openW, float, room, vw],
+    [mode, openW, float, room],
   );
   useLayoutEffect(() => morph(), [morph]);
 
