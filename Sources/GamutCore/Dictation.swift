@@ -55,7 +55,8 @@ public enum Dictation {
                 ["role": "user", "content": "<transcript>\(transcript)</transcript>"],
             ],
             "temperature": 0,
-            "max_tokens": max(64, transcript.count * 2),
+            // About one and a half times the transcript: room to tidy it, none to say it twice.
+            "max_tokens": max(64, transcript.count / 2 + 32),
             // The instructions are the same every time, so the server keeps them ready.
             "cache_prompt": true,
             "chat_template_kwargs": ["enable_thinking": false],
@@ -64,10 +65,11 @@ public enum Dictation {
     }
 
     /// The cleaned text, or nil when the model's answer cannot be trusted: empty for a real
-    /// transcript, or far longer than it (it answered instead of cleaning).
+    /// transcript, cut off, longer than it (it answered instead of cleaning) or said twice.
     public static func cleaned(fromResponse data: Data, raw: String) -> String? {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
             let choice = (object["choices"] as? [[String: Any]])?.first,
+            choice["finish_reason"] as? String != "length",
             let message = choice["message"] as? [String: Any],
             let text = message["content"] as? String
         else { return nil }
@@ -80,8 +82,18 @@ public enum Dictation {
             of: "</?transcript>", with: "", options: .regularExpression
         )
         .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, text.count <= raw.count * 2 + 40 else { return nil }
+        // Cleaning adds punctuation at most; small models sometimes repeat the whole answer.
+        guard !text.isEmpty, text.count <= raw.count * 5 / 4 + 20, !isRepeated(text) else {
+            return nil
+        }
         return text
+    }
+
+    /// True when the text is the same words twice in a row, ignoring case and punctuation.
+    static func isRepeated(_ text: String) -> Bool {
+        let words = text.lowercased().split { !$0.isLetter && !$0.isNumber }
+        guard words.count >= 2, words.count % 2 == 0 else { return false }
+        return words[..<(words.count / 2)].elementsEqual(words[(words.count / 2)...])
     }
 
     /// The newest words that fit `limit` characters, starting at a word, with an ellipsis if cut.

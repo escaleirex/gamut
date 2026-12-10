@@ -375,3 +375,42 @@ import Testing
         #expect(!AppleNotes.canEdit(html: "<table><tr><td>1</td></tr></table>"))
     }
 }
+
+@Suite struct HomeLayoutTests {
+    @Test func tallCardsStandAloneAndShortOnesPair() {
+        let columns = HomeLayout.columns(HomeLayout.standard)
+        #expect(columns.map { $0.map(\.widget) } == [[.weather], [.calendar, .timer], [.system]])
+        let short = HomeWidget.allCases.map { HomeTile($0, tall: false) }
+        #expect(HomeLayout.columns(short).map(\.count) == [2, 2])
+    }
+
+    @Test func draggingLandsWhereTheTargetWas() {
+        let order = { (tiles: [HomeTile]) in tiles.map(\.widget) }
+        let tiles = HomeLayout.standard
+        #expect(
+            order(HomeLayout.moving(.weather, to: .timer, in: tiles))
+                == [.calendar, .timer, .weather, .system])
+        #expect(
+            order(HomeLayout.moving(.system, to: .weather, in: tiles))
+                == [.system, .weather, .calendar, .timer])
+    }
+
+    @Test func oldSettingsGetTheStandardLayout() throws {
+        let settings = try JSONDecoder().decode(GamutSettings.self, from: Data("{}".utf8))
+        #expect(settings.homeLayout == HomeLayout.standard)
+        #expect(!settings.calendarShowsToday)
+    }
+
+    @Test func monthGridStartsOnTheFirstWeekday() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let december = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 10)))
+        let weeks = MonthGrid.weeks(of: december, calendar: calendar)
+        #expect(weeks.count == 5)
+        #expect(weeks[0] == [nil, 1, 2, 3, 4, 5, 6])
+        #expect(weeks[4] == [28, 29, 30, 31, nil, nil, nil])
+        #expect(MonthGrid.weekdaySymbols(calendar: calendar).first == "M")
+    }
+}

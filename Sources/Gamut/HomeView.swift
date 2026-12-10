@@ -1,20 +1,176 @@
 import GamutCore
 import SwiftUI
 
-/// Weather, what is on the calendar, a timer and how hard the Mac is working.
+/// The cards the user picked — by default weather, the calendar, a timer and how hard the Mac
+/// is working — in columns. In edit mode they can be dragged, resized, removed and added back.
 struct HomeView: View {
     let model: NotchModel
 
+    private var tiles: [HomeTile] { model.settings.homeLayout }
+    private var hidden: [HomeWidget] {
+        HomeWidget.allCases.filter { widget in !tiles.contains { $0.widget == widget } }
+    }
+
     var body: some View {
         HStack(spacing: 10) {
-            WeatherCard(model: model).frame(width: 215)
-            VStack(spacing: 10) {
-                AgendaCard(model: model)
-                TimerCard(model: model)
+            ForEach(HomeLayout.columns(tiles), id: \.first?.widget) { column in
+                VStack(spacing: 10) {
+                    ForEach(column, id: \.widget) { HomeTileView(model: model, tile: $0) }
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(width: 250)
-            SystemCard(model: model)
+            if model.homeEditing, !hidden.isEmpty {
+                AddWidgets(model: model, widgets: hidden).frame(width: 150)
+            }
         }
+        .overlay {
+            if tiles.isEmpty, !model.homeEditing {
+                Text("Your home is empty. Customize it to add cards.")
+                    .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
+            }
+        }
+        .animation(.smooth(duration: 0.3), value: tiles)
+        .animation(.smooth(duration: 0.25), value: model.homeEditing)
+        .onDisappear { model.homeEditing = false }
+    }
+}
+
+/// One card; in edit mode it can be dragged onto another, resized or removed.
+private struct HomeTileView: View {
+    let model: NotchModel
+    let tile: HomeTile
+    @State private var targeted = false
+
+    private var editing: Bool { model.homeEditing }
+
+    @ViewBuilder private var card: some View {
+        switch tile.widget {
+        case .weather: WeatherCard(model: model)
+        case .calendar: CalendarCard(model: model)
+        case .timer: TimerCard(model: model)
+        case .system: SystemCard(model: model)
+        }
+    }
+
+    private func change(_ edit: (inout [HomeTile]) -> Void) {
+        var tiles = model.settings.homeLayout
+        edit(&tiles)
+        model.settings.homeLayout = tiles
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let base =
+            card
+            .opacity(editing ? 0.55 : 1)
+            .allowsHitTesting(!editing)
+            .overlay {
+                if editing {
+                    shape.strokeBorder(
+                        Brand.lavender.opacity(targeted ? 1 : 0.6),
+                        style: StrokeStyle(lineWidth: targeted ? 2 : 1, dash: [5, 4]))
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if editing {
+                    HStack(spacing: 6) {
+                        control(
+                            tile.tall
+                                ? "arrow.down.right.and.arrow.up.left"
+                                : "arrow.up.left.and.arrow.down.right",
+                            help: tile.tall ? "Half height" : "Full height"
+                        ) {
+                            change { tiles in
+                                if let index = tiles.firstIndex(of: tile) {
+                                    tiles[index].tall.toggle()
+                                }
+                            }
+                        }
+                        control("minus", help: "Remove \(tile.widget.title)") {
+                            change { $0.removeAll { $0.widget == tile.widget } }
+                        }
+                    }
+                    .padding(8)
+                    .transition(.scale.combined(with: .opacity))
+                }
+            }
+        if editing, !model.renderingStill {
+            base
+                .contentShape(shape)
+                .draggable(tile.widget.rawValue) {
+                    Label(tile.widget.title, systemImage: tile.widget.symbol)
+                        .font(.system(size: 12, weight: .semibold)).padding(8)
+                }
+                .dropDestination(for: String.self) { items, _ in
+                    guard let dragged = items.first.flatMap(HomeWidget.init(rawValue:)) else {
+                        return false
+                    }
+                    change { $0 = HomeLayout.moving(dragged, to: tile.widget, in: $0) }
+                    return true
+                } isTargeted: {
+                    targeted = $0
+                }
+                .help("Drag onto another card to move it")
+        } else {
+            base
+        }
+    }
+
+    private func control(_ symbol: String, help: String, action: @escaping () -> Void)
+        -> some View
+    {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(Color(white: 0.22)))
+                .overlay(Circle().strokeBorder(.white.opacity(0.15)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.notch)
+        .help(help)
+    }
+}
+
+/// The cards that are off the home page, one click from coming back.
+private struct AddWidgets: View {
+    let model: NotchModel
+    let widgets: [HomeWidget]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Add").font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.bottom, 2)
+            ForEach(widgets, id: \.self) { widget in
+                Button {
+                    model.settings.homeLayout.append(HomeTile(widget, tall: widget != .timer))
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: widget.symbol).frame(width: 16)
+                        Text(widget.title)
+                        Spacer(minLength: 0)
+                        Image(systemName: "plus").font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Brand.lavender)
+                    }
+                    .font(.system(size: 12))
+                    .padding(.horizontal, 10).padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(.white.opacity(0.07))
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.notch)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .foregroundStyle(.white)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
     }
 }
 
@@ -90,22 +246,59 @@ private struct WeatherCard: View {
 
 // MARK: Calendar
 
-private struct AgendaCard: View {
+/// This month at a glance (days with events get a dot), or what is left on today's calendar.
+private struct CalendarCard: View {
     let model: NotchModel
 
+    private var showsToday: Bool { model.settings.calendarShowsToday }
+
     var body: some View {
-        PageCard(title: "Now", symbol: "calendar") {
-            if model.agenda.isEmpty {
-                Text(model.calendarNote ?? "Nothing else on your calendar today.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer(minLength: 0)
-            } else {
-                TimelineView(.periodic(from: .now, by: 30)) { timeline in
+        PageCard(
+            title: showsToday ? "Today" : Date().formatted(.dateTime.month(.wide)),
+            symbol: "calendar"
+        ) {
+            if showsToday { today } else { MonthView(busyDays: model.busyDays) }
+        } accessory: {
+            // Edit mode puts its own buttons in this corner.
+            if !model.homeEditing {
+                HStack(spacing: 0) {
+                    mode("Month", selected: !showsToday)
+                    mode("Today", selected: showsToday)
+                }
+                .padding(2)
+                .background(Capsule().fill(.white.opacity(0.08)))
+            }
+        }
+    }
+
+    private func mode(_ title: String, selected: Bool) -> some View {
+        Button {
+            withAnimation(.smooth(duration: 0.25)) {
+                model.settings.calendarShowsToday = title == "Today"
+            }
+        } label: {
+            Text(title).font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.white.opacity(selected ? 1 : 0.5))
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(Capsule().fill(.white.opacity(selected ? 0.18 : 0)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.notch)
+    }
+
+    @ViewBuilder private var today: some View {
+        if model.agenda.isEmpty {
+            Text(model.calendarNote ?? "Nothing else on your calendar today.")
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.5))
+            Spacer(minLength: 0)
+        } else {
+            TimelineView(.periodic(from: .now, by: 30)) { timeline in
+                PageScroll(still: model.renderingStill) {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(model.agenda) { event in row(event, now: timeline.date) }
-                        Spacer(minLength: 0)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
@@ -153,6 +346,60 @@ private struct AgendaCard: View {
                 }
                 .frame(height: 4)
             }
+        }
+    }
+}
+
+/// The month as a wall calendar: today filled, days with events dotted, weekends dimmer.
+private struct MonthView: View {
+    let busyDays: Set<Int>
+
+    var body: some View {
+        TimelineView(.everyMinute) { timeline in
+            let calendar = Calendar.current
+            let today = calendar.component(.day, from: timeline.date)
+            let weekend: Set<Int> = [1, 7]  // Sunday and Saturday, as `weekday` numbers
+            Grid(horizontalSpacing: 0, verticalSpacing: 1) {
+                GridRow {
+                    ForEach(Array(MonthGrid.weekdaySymbols().enumerated()), id: \.offset) {
+                        Text($0.element).font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.4))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                ForEach(Array(MonthGrid.weeks(of: timeline.date).enumerated()), id: \.offset) {
+                    _, week in
+                    GridRow {
+                        ForEach(Array(week.enumerated()), id: \.offset) { column, day in
+                            cell(
+                                day, today: day == today,
+                                weekend: weekend.contains(
+                                    (calendar.firstWeekday - 1 + column) % 7 + 1))
+                        }
+                    }
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder private func cell(_ day: Int?, today: Bool, weekend: Bool) -> some View {
+        if let day {
+            // Rows shrink to fit a half-height card; the today circle may overhang them a little.
+            Text("\(day)")
+                .font(.system(size: 10, weight: today ? .bold : .medium).monospacedDigit())
+                .foregroundStyle(today ? .black : .white.opacity(weekend ? 0.45 : 0.85))
+                .frame(maxWidth: .infinity, minHeight: 11, maxHeight: .infinity)
+                .background {
+                    if today { Circle().fill(Brand.lavender).frame(width: 18, height: 18) }
+                }
+                .overlay {
+                    if busyDays.contains(day), !today {
+                        Circle().fill(Brand.lavender).frame(width: 3, height: 3).offset(y: 8)
+                    }
+                }
+        } else {
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
@@ -235,17 +482,31 @@ private struct SystemCard: View {
 
     var body: some View {
         PageCard(title: "System", symbol: "gauge.with.dots.needle.50percent") {
-            LoadChart(
-                title: "CPU", value: model.cpuLoad, values: model.cpuHistory.values,
-                color: Brand.amber)
-            LoadChart(
-                title: "GPU", value: model.gpuLoad, values: model.gpuHistory.values,
-                color: Brand.lavender)
-            HStack(alignment: .top, spacing: 14) {
-                memory
-                if let battery = model.battery { batteryBar(battery) }
+            // Redrawn every display frame so the curves glide between the one-second samples.
+            TimelineView(.animation(paused: model.renderingStill)) { timeline in
+                let phase =
+                    model.renderingStill
+                    ? 1 : min(1, max(0, timeline.date.timeIntervalSince(model.loadSampledAt)))
+                VStack(spacing: 8) {
+                    LoadChart(
+                        title: "CPU", value: model.cpuLoad, values: model.cpuHistory.values,
+                        phase: phase, color: Brand.amber)
+                    LoadChart(
+                        title: "GPU", value: model.gpuLoad, values: model.gpuHistory.values,
+                        phase: phase, color: Brand.lavender)
+                }
+            }
+            // Side by side when the card is wide enough, stacked in a narrow column.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 14) { meters }
+                VStack(spacing: 8) { meters }
             }
         }
+    }
+
+    @ViewBuilder private var meters: some View {
+        memory
+        if let battery = model.battery { batteryBar(battery) }
     }
 
     private var memory: some View {
@@ -271,9 +532,9 @@ private struct SystemCard: View {
     {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).foregroundStyle(.white.opacity(0.55))
+                Text(title).foregroundStyle(.white.opacity(0.55)).fixedSize()
                 Spacer(minLength: 4)
-                Text(value).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+                Text(value).monospacedDigit().lineLimit(1).fixedSize()
             }
             .font(.system(size: 10))
             GeometryReader { geo in
@@ -294,6 +555,8 @@ private struct LoadChart: View {
     let title: String
     let value: Double?
     let values: [Double]
+    /// How far, 0...1, the newest sample has slid in from the right edge.
+    let phase: Double
     let color: Color
 
     var body: some View {
@@ -307,12 +570,12 @@ private struct LoadChart: View {
             }
             ZStack {
                 Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
-                LoadCurve(values: values, closed: true)
+                LoadCurve(values: values, phase: phase, closed: true)
                     .fill(
                         LinearGradient(
                             colors: [color.opacity(0.45), color.opacity(0)], startPoint: .top,
                             endPoint: .bottom))
-                LoadCurve(values: values, closed: false)
+                LoadCurve(values: values, phase: phase, closed: false)
                     .stroke(
                         color,
                         style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
@@ -324,17 +587,21 @@ private struct LoadChart: View {
     }
 }
 
-/// A smoothed history line, right-aligned so new samples slide in from the edge.
-/// `closed` drops to the baseline so the area underneath can be filled.
+/// A smoothed history line, right-aligned; it scrolls left as `phase` goes 0...1 so the
+/// newest sample glides in from beyond the right edge. `closed` drops to the baseline so the
+/// area underneath can be filled.
 private struct LoadCurve: Shape {
     let values: [Double]
+    let phase: Double
     let closed: Bool
 
     func path(in rect: CGRect) -> Path {
         var path = Path()
         guard values.count > 1 else { return path }
-        let step = rect.width / CGFloat(LoadHistory.capacity - 1)
-        let left = rect.width - step * CGFloat(values.count - 1)
+        // One step wider than the samples so the oldest one is already off the left edge
+        // when it is dropped.
+        let step = rect.width / CGFloat(LoadHistory.capacity - 2)
+        let left = rect.width - step * CGFloat(values.count - 1) + step * (1 - phase)
         let inset: CGFloat = 2
         let points = values.enumerated().map { index, value in
             CGPoint(

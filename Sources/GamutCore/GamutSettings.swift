@@ -60,6 +60,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     /// Tidy the dictated text with a small local model before it is typed.
     public var cleanupDictation = true
     public var pauseMediaWhileDictating = true
+    /// How long the dictation key must be held before recording starts, so a quick press
+    /// (a shortcut, a special character) never pauses the music or opens the island.
+    public var dictationDelay = 0.25
     public var dictationKey = DictationKey.rightCommand
     public var speechModel = SpeechModel.defaultID
     public var cleanupModel = CleanupModel.defaultID
@@ -71,6 +74,10 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var keepClipboardHistory = true
     /// Install new releases from GitHub on its own, while the island is idle.
     public var autoUpdate = true
+    /// The home page's cards, in order.
+    public var homeLayout = HomeLayout.standard
+    /// The calendar card lists today's events instead of showing the month.
+    public var calendarShowsToday = false
 
     public init() {}
 
@@ -145,6 +152,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         pauseMediaWhileDictating =
             try container.decodeIfPresent(Bool.self, forKey: .pauseMediaWhileDictating)
             ?? defaults.pauseMediaWhileDictating
+        dictationDelay =
+            try container.decodeIfPresent(Double.self, forKey: .dictationDelay)
+            ?? defaults.dictationDelay
         cleanupDictation =
             try container.decodeIfPresent(Bool.self, forKey: .cleanupDictation)
             ?? defaults.cleanupDictation
@@ -167,6 +177,12 @@ public struct GamutSettings: Codable, Equatable, Sendable {
             ?? defaults.keepClipboardHistory
         autoUpdate =
             try container.decodeIfPresent(Bool.self, forKey: .autoUpdate) ?? defaults.autoUpdate
+        homeLayout =
+            try container.decodeIfPresent([HomeTile].self, forKey: .homeLayout)
+            ?? defaults.homeLayout
+        calendarShowsToday =
+            try container.decodeIfPresent(Bool.self, forKey: .calendarShowsToday)
+            ?? defaults.calendarShowsToday
     }
 
     public static func load(from defaults: UserDefaults, key: String = "settings")

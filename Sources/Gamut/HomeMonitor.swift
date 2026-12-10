@@ -4,12 +4,14 @@ import EventKit
 import Foundation
 import GamutCore
 
-/// Feeds the home page: system load, today's calendar and the forecast. It runs only while the
-/// home page is on screen, so a closed island costs nothing.
+/// Feeds the home page: system load, the calendar and the forecast. System load is sampled
+/// every second all along so its charts are full when the page opens; the calendar and the
+/// forecast load only while the page is on screen.
 @MainActor
 final class HomeMonitor: NSObject, CLLocationManagerDelegate {
     private let model: NotchModel
     private var timer: Timer?
+    private var systemTimer: Timer?
     private var ticks: CPUTicks?
     private var weatherAt = Date.distantPast
     private var weatherBusy = false
@@ -22,17 +24,22 @@ final class HomeMonitor: NSObject, CLLocationManagerDelegate {
         self.model = model
         super.init()
         locator.delegate = self
+        let system = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.sampleSystem() }
+        }
+        system.tolerance = 0.1
+        RunLoop.main.add(system, forMode: .common)
+        systemTimer = system
+        sampleSystem()
     }
 
     func update() {
         guard model.agentsOpen, model.tab == .home, !model.settings.privacyMode else {
             timer?.invalidate()
             timer = nil
-            ticks = nil
             return
         }
         guard timer == nil else { return }
-        sampleSystem()
         refreshAgenda()
         refreshWeather()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
@@ -42,9 +49,9 @@ final class HomeMonitor: NSObject, CLLocationManagerDelegate {
     }
 
     private var tickCount = 0
+    private var samples = 0
 
     private func tick() {
-        sampleSystem()
         tickCount += 1
         if tickCount % 15 == 0 { refreshAgenda() }
         refreshWeather()
@@ -53,6 +60,11 @@ final class HomeMonitor: NSObject, CLLocationManagerDelegate {
     // MARK: System
 
     private func sampleSystem() {
+        guard !model.settings.privacyMode else {
+            ticks = nil
+            return
+        }
+        model.loadSampledAt = Date()
         if let now = SystemSampler.cpuTicks() {
             if let ticks {
                 let load = now.load(since: ticks)
@@ -63,8 +75,12 @@ final class HomeMonitor: NSObject, CLLocationManagerDelegate {
         }
         model.gpuLoad = SystemSampler.gpuLoad()
         if let gpu = model.gpuLoad { model.gpuHistory.add(gpu) }
-        model.memoryUsed = SystemSampler.memoryUsed() ?? 0
-        model.battery = SystemSampler.battery()
+        // Battery and memory move slowly; reading them every few seconds is plenty.
+        samples += 1
+        if samples % 5 == 1 {
+            model.memoryUsed = SystemSampler.memoryUsed() ?? 0
+            model.battery = SystemSampler.battery()
+        }
     }
 
     // MARK: Calendar
@@ -94,7 +110,22 @@ final class HomeMonitor: NSObject, CLLocationManagerDelegate {
     private func loadEvents() {
         model.calendarNote = nil
         let now = Date()
-        let end = Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now
+        let calendar = Calendar.current
+        if let month = calendar.dateInterval(of: .month, for: now) {
+            let monthEvents = events.events(
+                matching: events.predicateForEvents(
+                    withStart: month.start, end: month.end, calendars: nil))
+            model.busyDays = Set(
+                monthEvents.filter { $0.status != .canceled }.flatMap { event in
+                    // Every day an event touches, clipped to this month.
+                    let first = max(event.startDate, month.start)
+                    let last = min(event.endDate.addingTimeInterval(-1), month.end)
+                    return stride(from: first, through: last, by: 86_400).map {
+                        calendar.component(.day, from: $0)
+                    } + [calendar.component(.day, from: last)]
+                })
+        }
+        let end = calendar.date(byAdding: .day, value: 1, to: now) ?? now
         let found = events.events(
             matching: events.predicateForEvents(withStart: now, end: end, calendars: nil)
         )
@@ -105,7 +136,7 @@ final class HomeMonitor: NSObject, CLLocationManagerDelegate {
                 start: $0.startDate, end: $0.endDate,
                 meeting: Agenda.meetingLink(in: [$0.url?.absoluteString, $0.location, $0.notes]))
         }
-        model.agenda = Agenda.upcoming(found, now: now, limit: 2)
+        model.agenda = Agenda.upcoming(found, now: now, limit: 6)
     }
 
     // MARK: Weather

@@ -218,6 +218,12 @@ final class NotchModel {
     var memoryUsed: UInt64 = 0
     var cpuHistory = LoadHistory()
     var gpuHistory = LoadHistory()
+    /// When the last load sample came in: the charts scroll smoothly from it to the next.
+    var loadSampledAt = Date.distantPast
+    /// Days of this month with something on the calendar.
+    var busyDays: Set<Int> = []
+    /// The home page is in edit mode: cards can be moved, resized, removed and added.
+    var homeEditing = false
     var battery: BatteryState?
     /// The Playing page's browser: search and recents in the player chosen at the top.
     var musicBrowserOpen = false

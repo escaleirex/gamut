@@ -422,6 +422,18 @@ import Testing
         #expect(
             Dictation.cleaned(fromResponse: answer("<transcript>Hi.</transcript>"), raw: "hi")
                 == "Hi.")
+        // Said twice, or cut off at the token limit: the raw transcript is typed instead.
+        #expect(
+            Dictation.cleaned(
+                fromResponse: answer(
+                    "Send me the report by Friday.\\n\\nSend me the report by Friday."),
+                raw: raw) == nil)
+        #expect(Dictation.cleaned(fromResponse: answer("Bye. Bye."), raw: "bye bye") == nil)
+        #expect(
+            Dictation.cleaned(
+                fromResponse: Data(
+                    #"{"choices":[{"message":{"content":"Send me"},"finish_reason":"length"}]}"#
+                        .utf8), raw: raw) == nil)
     }
 
     @Test func showsTheNewestWords() {

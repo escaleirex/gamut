@@ -115,7 +115,7 @@ final class DictationController {
             }
             guard event.type == .flagsChanged else { return }
             let bits = UInt(event.modifierFlags.rawValue) & DictationKey.mask
-            press(bits == key.modifiers, delay: 250)
+            press(bits == key.modifiers)
         } else if key.modifierOnly {
             if event.type == .keyDown {
                 // The modifier with another key is a shortcut, not a dictation.
@@ -125,23 +125,24 @@ final class DictationController {
             guard event.type == .flagsChanged, event.keyCode == key.keyCode,
                 let flag = DictationKey.modifier(forKeyCode: key.keyCode)?.flag
             else { return }
-            press(event.modifierFlags.rawValue & flag != 0, delay: 250)
+            press(event.modifierFlags.rawValue & flag != 0)
         } else if event.keyCode == key.keyCode {
             if event.type == .keyDown, !event.isARepeat,
                 event.modifierFlags.rawValue & DictationKey.mask == key.modifiers
             {
-                press(true, delay: 0)
+                press(true)
             } else if event.type == .keyUp {
-                press(false, delay: 0)
+                press(false)
             }
         }
     }
 
-    private func press(_ down: Bool, delay: Int) {
+    private func press(_ down: Bool) {
         if down && !held {
             held = true
+            let delay = model.settings.dictationDelay
             starter = Task {
-                if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
+                if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
                 guard !Task.isCancelled, held else { return }
                 await begin()
             }

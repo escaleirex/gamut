@@ -21,7 +21,7 @@ public struct CPUTicks: Equatable, Sendable {
 
 /// The last minute of CPU load for the sparkline, oldest first.
 public struct LoadHistory: Equatable, Sendable {
-    public static let capacity = 30
+    public static let capacity = 60
     public private(set) var values: [Double] = []
 
     public init() {}

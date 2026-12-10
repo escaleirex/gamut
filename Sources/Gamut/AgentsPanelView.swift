@@ -30,6 +30,35 @@ struct AgentsPanelView: View {
                         .buttonStyle(.notch)
                         .help("New Claude Code session")
                     }
+                    if model.tab == .home {
+                        if model.homeEditing {
+                            Button("Reset") { model.settings.homeLayout = HomeLayout.standard }
+                                .buttonStyle(.notch)
+                                .font(.system(size: 12))
+                                .foregroundStyle(.white.opacity(0.6))
+                                .help("Back to the standard layout")
+                        }
+                        Button {
+                            model.homeEditing.toggle()
+                        } label: {
+                            Group {
+                                if model.homeEditing {
+                                    Text("Done").font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(.black)
+                                        .padding(.horizontal, 10).padding(.vertical, 3)
+                                        .background(Capsule().fill(Brand.lavender))
+                                } else {
+                                    Image(systemName: "square.grid.2x2")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(.white.opacity(0.7))
+                                        .frame(width: 22, height: 22)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.notch)
+                        .help(model.homeEditing ? "Done customizing" : "Customize Home")
+                    }
                     PanelMenu(model: model)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)

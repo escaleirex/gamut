@@ -40,6 +40,10 @@ enum PreviewRenderer {
         var browser = false
         /// Cider's queue on the Playing page.
         var queue = false
+        /// The home page being customized, with the timer taken off.
+        var homeEdit = false
+        /// The calendar card listing today instead of the month.
+        var calendarToday = false
         /// Activities the sessions had a moment ago, to trigger the done checkmark.
         var before: [AgentSession]?
     }
@@ -104,6 +108,11 @@ enum PreviewRenderer {
                 name: "agents-usage", tab: .usage, sessions: listSessions, agentsOpen: true,
                 usage: true),
             Scene(name: "page-home", tab: .home, agentsOpen: true, pages: true),
+            Scene(
+                name: "page-home-today", tab: .home, agentsOpen: true, pages: true,
+                calendarToday: true),
+            Scene(
+                name: "page-home-edit", tab: .home, agentsOpen: true, pages: true, homeEdit: true),
             Scene(name: "page-playing", tab: .playing, music: true, agentsOpen: true, pages: true),
             Scene(name: "page-files", tab: .files, agentsOpen: true, pages: true),
             Scene(name: "page-clipboard", tab: .clipboard, agentsOpen: true, pages: true),
@@ -291,6 +300,12 @@ enum PreviewRenderer {
             "gemini": ProviderInstance(id: "gemini", driver: "gemini"),
         ]
         if scene.quiet { model.settings.alertWhenNeeded = false }
+        model.settings.calendarShowsToday = scene.calendarToday
+        model.homeEditing = scene.homeEdit
+        if scene.homeEdit {
+            model.settings.homeLayout = HomeLayout.standard.filter { $0.widget != .timer }
+                .map { HomeTile($0.widget, tall: true) }
+        }
         if scene.dictating {
             model.dictating = true
             model.dictationText = scene.dictationText
@@ -391,7 +406,8 @@ enum PreviewRenderer {
         model.cpuLoad = 0.76
         model.gpuLoad = 0.38
         model.memoryUsed = 10_300_000_000
-        for (cpu, gpu) in Self.loadSamples {
+        model.busyDays = [2, 5, 9, 10, 16, 18, 23, 29]
+        for (cpu, gpu) in Self.loadSamples + Self.loadSamples {
             model.cpuHistory.add(cpu)
             model.gpuHistory.add(gpu)
         }

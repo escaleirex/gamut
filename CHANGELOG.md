@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.10.0
+
+- Home is yours to arrange: the grid button in the header turns on edit mode, where cards can be dragged onto each other to swap places, switched between full and half height, removed and added back. Reset brings the standard layout back.
+- The calendar card shows the month by default, with today circled and a dot on days that have events, and switches to today's list.
+- CPU and GPU are sampled every second all the time, so the charts are full when Home opens, and they scroll at the display's refresh rate instead of jumping.
+- Dictation: a "Hold before it starts" slider sets how long the key must be held before recording, so quick presses for shortcuts or special characters never pause the music or open the island.
+- Dictation no longer types the text twice when the cleanup model repeats its answer; a cut-off answer falls back to the raw transcript too.
+
 ## 1.9.1
 
 - Files: the AirDrop button is now a card with the real AirDrop mark that says how many items it will send, and you can drop files straight onto it to AirDrop them. The shelf only shows its dashed outline while it is empty.

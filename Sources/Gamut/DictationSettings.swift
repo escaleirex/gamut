@@ -138,6 +138,27 @@ struct DictationSettingsSection: View {
                 "A modifier on its own (⌘ ⌥ ⌃ ⇧ Fn) or a combination such as ⌃⌥Space. Esc cancels."
             )
             .font(.caption).foregroundStyle(.secondary)
+            LabeledContent("Hold before it starts") {
+                HStack {
+                    // No `step`: macOS would draw a tick for every one of them.
+                    Slider(
+                        value: Binding(
+                            get: { model.settings.dictationDelay },
+                            set: { model.settings.dictationDelay = ($0 * 20).rounded() / 20 }),
+                        in: 0...1.5
+                    )
+                    .frame(width: 180)
+                    Text(
+                        model.settings.dictationDelay.formatted(
+                            .number.precision(.fractionLength(2))) + " s"
+                    )
+                    .monospacedDigit().frame(width: 44, alignment: .trailing)
+                }
+            }
+            Text(
+                "A shorter press, or one with another key, stays a normal key press: no recording, no paused music."
+            )
+            .font(.caption).foregroundStyle(.secondary)
         }
         Section("Speech model") {
             Picker("Model", selection: $model.settings.speechModel) {
