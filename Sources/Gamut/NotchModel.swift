@@ -312,7 +312,7 @@ final class NotchModel {
         let music: CGFloat = 80
         let agents =
             StatusLayout.countsWidth(working: workingCount, waiting: waitingCount, done: doneCount)
-            + StatusLayout.limitWidth(percent: limitPercent) + 30
+            + StatusLayout.limitWidth(percent: limitPercent) + 30 + (signal == nil ? 0 : 20)
         let ear = (geometry.panel.size.width - geometry.notch.width) / 2
         return max(0, max(music, agents) - ear)
     }

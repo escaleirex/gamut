@@ -75,7 +75,8 @@ struct CompactMusicView: View {
             HStack(spacing: 0) {
                 ArtworkView(image: model.artwork, size: 22, radius: 6)
                     .overlay(alignment: .bottomTrailing) {
-                        if let signal = model.signal {
+                        // With agents on the right ear the signal joins them there instead.
+                        if let signal = model.signal, model.compactExtraWidth == 0 {
                             SignalView.Icon(signal: signal, blink: blink, size: 9)
                                 .padding(2)
                                 .background(Circle().fill(.black))
@@ -90,6 +91,10 @@ struct CompactMusicView: View {
                     )
                     .padding(.leading, 8)
                     Spacer(minLength: 0)
+                    if let signal = model.signal {
+                        SignalView.Icon(signal: signal, blink: blink, size: 10)
+                            .padding(.trailing, 8)
+                    }
                     AgentCounts(model: model)
                     LimitGauge(model: model).padding(.leading, 8)
                 } else {

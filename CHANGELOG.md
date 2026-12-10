@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-10
+
+### Fixed
+
+- With music and agents in the compact island, the done / needs-you icon sat on top of the album
+  cover; it now goes on the right ear, next to the agent counts.
+
 ## [1.5.0] - 2026-12-10
 
 ### Added
