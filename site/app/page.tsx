@@ -57,7 +57,6 @@ export default async function Page() {
           hero={
             <div className="hero-grid enter">
               <div>
-                <p className="kicker">Free and open source, for macOS 14 and later</p>
                 <h1 id="hero-title">
                   <span>Your notch,</span> <span>now a Dynamic Island</span>
                 </h1>
