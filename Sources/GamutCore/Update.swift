@@ -5,6 +5,14 @@ public enum Update {
     public struct Release: Equatable, Sendable {
         public let version: String
         public let download: URL
+        /// The release's description on GitHub, as written in the changelog.
+        public let notes: String
+    }
+
+    /// The description of a release answer, trimmed; empty when it has none.
+    public static func notes(fromRelease data: Data) -> String {
+        let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        return (root?["body"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
 
     /// `v1.10.0` is newer than `1.9.3`; missing parts count as zero.
@@ -38,6 +46,8 @@ public enum Update {
         guard let link = zip?["browser_download_url"] as? String, let url = URL(string: link),
             url.scheme == "https"
         else { return nil }
-        return Release(version: tag.drop { $0 == "v" }.description, download: url)
+        return Release(
+            version: tag.drop { $0 == "v" }.description, download: url,
+            notes: notes(fromRelease: data))
     }
 }

@@ -259,6 +259,9 @@ final class NotchModel {
     var clipQuery = ""
     /// What the updater last said, for Settings.
     var updateStatus: String?
+    /// Release notes from GitHub by version: the installed one and the latest.
+    var releaseNotes: [String: String] = [:]
+    var latestVersion: String?
     @ObservationIgnored private var countdownEnd: Timer?
     @ObservationIgnored var onClipboardSettingChange: () -> Void = {}
     /// The displays the island may use changed: it moves if it has to.

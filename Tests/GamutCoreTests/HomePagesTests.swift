@@ -169,7 +169,10 @@ import Testing
             """
         let release = Update.release(fromLatest: Data(json.utf8))
         #expect(
-            release == .init(version: "1.2.0", download: URL(string: "https://example.com/a.zip")!))
+            release
+                == .init(
+                    version: "1.2.0", download: URL(string: "https://example.com/a.zip")!,
+                    notes: ""))
         #expect(
             Update.release(fromLatest: Data(#"{"tag_name":"v1","draft":true,"assets":[]}"#.utf8))
                 == nil)

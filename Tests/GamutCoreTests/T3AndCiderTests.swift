@@ -627,3 +627,11 @@ import Testing
     #expect(messages.map(\.id) == ["a", "b"])
     #expect(messages.map(\.role) == [.user, .assistant])
 }
+
+@Test func updateReleaseKeepsItsNotes() {
+    let json = """
+        {"tag_name":"v1.17.0","body":"\\n- One\\n- Two\\n","assets":[{"name":"Gamut-1.17.0.zip","browser_download_url":"https://x.test/g.zip"}]}
+        """
+    #expect(Update.release(fromLatest: Data(json.utf8))?.notes == "- One\n- Two")
+    #expect(Update.notes(fromRelease: Data("{}".utf8)) == "")
+}

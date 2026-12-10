@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.17.1
+
+- Settings: the Updates section shows the installed version, and hovering it or the "Check for updates" button shows the release notes from GitHub (installed and latest).
+
 ## 1.17.0
 
 - T3 Code: threads from the other computers linked to this one now show in the list (read through T3 Code's MCP tools, so Gamut must be connected). Projects are grouped per computer, rows and headers name it, and stop, steer and send work on them. Opening a remote thread shows its messages (tool calls are not included).

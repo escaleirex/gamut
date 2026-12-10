@@ -9,6 +9,8 @@ final class UpdateController {
     private static let latest = URL(
         string: "https://api.github.com/repos/escaleirex/gamut/releases/latest")!
 
+    private static let releases = "https://api.github.com/repos/escaleirex/gamut/releases/"
+
     private let model: NotchModel
     private var timer: Timer?
     private var busy = false
@@ -29,10 +31,30 @@ final class UpdateController {
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.check(manual: false) }
         }
+        Task { await loadNotes() }
         // Not while the app is still opening, and not before the island has settled.
         Task {
             try? await Task.sleep(for: .seconds(20))
             check(manual: false)
+        }
+    }
+
+    /// The notes of the installed release and of the latest one, for the tooltips in Settings.
+    private func loadNotes() async {
+        guard let installed = installedVersion else { return }
+        for (path, version) in [("latest", nil), ("tags/v\(installed)", installed)] {
+            guard let url = URL(string: Self.releases + path),
+                let (data, _) = try? await URLSession.shared.data(from: url)
+            else { continue }
+            let notes = Update.notes(fromRelease: data)
+            let tag =
+                version
+                ?? (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["tag_name"]
+                as? String
+            guard let tag else { continue }
+            let key = tag.drop { $0 == "v" }.description
+            model.releaseNotes[key] = notes
+            if version == nil { model.latestVersion = key }
         }
     }
 
@@ -52,6 +74,8 @@ final class UpdateController {
                     if manual { model.updateStatus = "No release found." }
                     return
                 }
+                model.releaseNotes[release.version] = release.notes
+                model.latestVersion = release.version
                 guard Update.isNewer(release.version, than: installed) else {
                     if manual { model.updateStatus = "Gamut \(installed) is up to date." }
                     return

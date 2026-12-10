@@ -126,7 +126,14 @@ struct SettingsView: View {
                 Text("Update automatically")
                 Text("Installs new releases from GitHub while the island is idle, then reopens.")
             }
+            if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
+                as? String
+            {
+                LabeledContent("Version", value: version)
+                    .help(releaseNotes(version))
+            }
             Button("Check for updates", action: model.onCheckForUpdates)
+                .help(releaseNotes(model.latestVersion))
             if let status = model.updateStatus {
                 Text(status).font(.caption).foregroundStyle(.secondary)
             }
@@ -351,5 +358,15 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+extension SettingsView {
+    /// A release's notes for a tooltip; the changelog bullets are long, so it stops at a page.
+    fileprivate func releaseNotes(_ version: String?) -> String {
+        guard let version, let notes = model.releaseNotes[version], !notes.isEmpty else {
+            return "Release notes load from GitHub."
+        }
+        return "Gamut \(version)\n\n" + String(notes.prefix(1200))
     }
 }
