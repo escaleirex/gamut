@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.13.2
+
+- The speech and cleanup engines install themselves: Gamut fetches them quietly on first launch (38 MB, from its own GitHub release), and starting a cleanup model or downloading one makes sure they are there. OpenWhispr is never needed; errors no longer tell you to install it.
+
 ## 1.13.1
 
 - Dictation asks for the microphone once: during first-time setup, and presses made while macOS is still asking wait for that answer instead of asking again. A second press while a dictation is starting no longer starts another one.

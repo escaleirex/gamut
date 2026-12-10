@@ -87,6 +87,9 @@ final class DictationController {
             // Apple's models are listed by language and checked before anything is prepared.
             model.appleSpeechLocales = await AppleSpeech.locales()
             await AppleSpeech.refresh()
+            // The speech and cleanup engines come with Gamut: fetched once, quietly, on the
+            // first launch (38 MB), so dictation and cleanup never need OpenWhispr.
+            try? await engine.installEngines()
             if model.settings.localDictation, !engine.isDownloaded(speechModel) {
                 await prepare(inIsland: true)
             }
@@ -221,6 +224,9 @@ final class DictationController {
         Task {
             model.dictationFailed = false
             do {
+                if !cleanup.isApple {
+                    try await engine.installEngines { [model] in model.dictationProgress = $0 }
+                }
                 try await engine.download(cleanup) { [model] in model.dictationProgress = $0 }
                 model.dictationProgress = nil
             } catch { fail(error) }

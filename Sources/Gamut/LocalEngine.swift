@@ -4,8 +4,9 @@ import GamutCore
 import ObjectiveC
 
 /// The local speech and cleanup servers (Parakeet on the Neural Engine, Whisper, and a small
-/// llama model), run on loopback and only while dictation needs them. The engines come from
-/// OpenWhispr's app, copied once; the models are downloaded here or copied from its cache.
+/// llama model), run on loopback and only while dictation needs them. The engines are fetched
+/// from Gamut's own release on first launch (or copied from OpenWhispr if it happens to be
+/// installed); the models are downloaded here or copied from its cache.
 @MainActor
 final class LocalEngine {
     typealias Progress = @MainActor @Sendable (String) -> Void
@@ -17,7 +18,7 @@ final class LocalEngine {
         var errorDescription: String? {
             switch self {
             case .missing(let what):
-                "\(what) not found. Install OpenWhispr once so Gamut can copy it."
+                "\(what) is not on this Mac yet. Download it in Settings → Dictation."
             case .notReady(let what): "\(what) did not work."
             }
         }
@@ -329,6 +330,7 @@ final class LocalEngine {
             _ = try? await previous?.value
             await Self.terminate(cleanup)
             cleanup = nil
+            try await installEngines()
             cleanup = try await launch(
                 root.appending(path: "llama/llama-server-darwin-arm64"),
                 [

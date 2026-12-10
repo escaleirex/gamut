@@ -121,7 +121,9 @@ struct DictationSettingsSection: View {
         Section("Dictation") {
             Toggle(isOn: $model.settings.localDictation) {
                 Text("Dictate with Gamut")
-                Text("Replaces OpenWhispr. Quit it first, or both would type the text.")
+                Text(
+                    "Everything it needs comes with Gamut. If OpenWhispr is open, quit it, or both would type."
+                )
             }
             Toggle(
                 "Pause music and video while dictating",
