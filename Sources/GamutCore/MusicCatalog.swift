@@ -95,6 +95,12 @@ public enum MusicCatalog {
         return errors.first?["detail"] as? String ?? errors.first?["title"] as? String
     }
 
+    /// Cider's `/queue`: a bare array of catalog resources, in play order.
+    public static func parse(queue data: Data) -> [MusicItem] {
+        let resources = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]]
+        return (resources ?? []).compactMap(item(from:))
+    }
+
     public static func parse(storefront data: Data) -> String? {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
             let rows = (root["data"] as? [String: Any])?["data"] as? [[String: Any]]

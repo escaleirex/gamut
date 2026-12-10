@@ -38,6 +38,8 @@ enum PreviewRenderer {
         var pages = false
         /// The Playing page's music browser, with recents.
         var browser = false
+        /// Cider's queue on the Playing page.
+        var queue = false
         /// Activities the sessions had a moment ago, to trigger the done checkmark.
         var before: [AgentSession]?
     }
@@ -109,6 +111,9 @@ enum PreviewRenderer {
             Scene(
                 name: "page-music-browser", tab: .playing, music: true, agentsOpen: true,
                 browser: true),
+            Scene(
+                name: "page-music-queue", tab: .playing, music: true, agentsOpen: true,
+                queue: true),
         ]
         try write(
             AppIcon().frame(width: 512, height: 512), to: directory.appending(path: "AppIcon.png"))
@@ -303,6 +308,21 @@ enum PreviewRenderer {
             ]
         }
         if scene.usage { model.subscriptionUsage = sampleUsage }
+        if scene.queue {
+            model.nowPlaying?.bundleID = CiderPlayback.bundleID
+            model.nowPlaying?.trackURI = "2"
+            model.musicQueueOpen = true
+            model.musicQueue = [
+                MusicItem(
+                    kind: .song, id: "1", title: "Give Life Back to Music", subtitle: "Daft Punk"),
+                MusicItem(kind: .song, id: "2", title: "The Game of Love", subtitle: "Daft Punk"),
+                MusicItem(kind: .song, id: "3", title: "Giorgio by Moroder", subtitle: "Daft Punk"),
+                MusicItem(kind: .song, id: "4", title: "Within", subtitle: "Daft Punk"),
+                MusicItem(
+                    kind: .song, id: "5", title: "Instant Crush",
+                    subtitle: "Daft Punk & Julian Casablancas"),
+            ]
+        }
         if scene.browser {
             model.musicBrowserOpen = true
             model.musicRecents = [

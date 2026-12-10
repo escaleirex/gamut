@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-10
+
+### Added
+
+- Scrub the song: drag or click the progress bar on the Playing page and the Now card to jump
+  to that point (Cider, the Music app and Spotify).
+- Cider's queue: the list button on the Playing page shows what is playing and what comes next;
+  click a track to jump to it.
+
 ## [1.4.2] - 2026-12-10
 
 ### Fixed

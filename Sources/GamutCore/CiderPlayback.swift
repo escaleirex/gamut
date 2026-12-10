@@ -32,6 +32,26 @@ public enum CiderPlayback {
         return request
     }
 
+    /// Moves the playhead; Cider takes the position in seconds.
+    public static func seekRequest(seconds: TimeInterval, token: String) -> URLRequest? {
+        jsonPost("seek", ["position": seconds], token: token)
+    }
+
+    /// Jumps to a track of the queue, by its position in `/queue`.
+    public static func jumpRequest(index: Int, token: String) -> URLRequest? {
+        jsonPost("queue/change-to-index", ["index": index], token: token)
+    }
+
+    private static func jsonPost(_ path: String, _ body: [String: Any], token: String)
+        -> URLRequest?
+    {
+        guard var request = request(path, token: token, post: true),
+            let data = try? JSONSerialization.data(withJSONObject: body)
+        else { return nil }
+        request.httpBody = data
+        return request
+    }
+
     /// Starts a song, album, playlist or station.
     public static func playRequest(type: String, id: String, token: String) -> URLRequest? {
         guard var request = request("play-item", token: token, post: true),

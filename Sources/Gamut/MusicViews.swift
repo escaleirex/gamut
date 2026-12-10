@@ -153,7 +153,9 @@ struct ExpandedMusicView: View {
                                 PlayerIcon(bundleID: track.bundleID)
                             }
                         }
-                        ProgressRow(track: track, accent: model.accent)
+                        ProgressRow(
+                            track: track, accent: model.accent,
+                            seek: track.canSkipTracks ? { model.perform(.seek($0)) } : nil)
                         Controls(
                             isPlaying: track.isPlaying, canSkipTracks: track.canSkipTracks,
                             send: model.perform)
@@ -218,10 +220,14 @@ private struct LyricLine: View {
 struct ProgressRow: View {
     let track: NowPlaying
     let accent: Color
+    /// Drag or click the bar to jump; nil when the player can't seek.
+    var seek: ((TimeInterval) -> Void)?
+    @State private var dragging: Double?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
-            let position = track.position(at: timeline.date)
+            let live = track.position(at: timeline.date)
+            let position = dragging.map { $0 * track.duration } ?? live
             let fraction = track.duration > 0 ? position / track.duration : 0
             HStack(spacing: 8) {
                 Text(format(position))
@@ -230,13 +236,31 @@ struct ProgressRow: View {
                         Capsule().fill(.white.opacity(0.18))
                         Capsule().fill(accent).frame(width: proxy.size.width * fraction)
                     }
+                    .frame(height: dragging == nil ? 4 : 6)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(scrub(width: proxy.size.width))
+                    .animation(.easeOut(duration: 0.12), value: dragging == nil)
                 }
-                .frame(height: 4)
+                .frame(height: 16)
                 Text("-" + format(max(track.duration - position, 0)))
             }
             .font(.system(size: 10, weight: .medium).monospacedDigit())
             .foregroundStyle(.white.opacity(0.55))
         }
+    }
+
+    private func scrub(width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                guard seek != nil, track.duration > 0, width > 0 else { return }
+                dragging = min(max(value.location.x / width, 0), 1)
+            }
+            .onEnded { value in
+                defer { dragging = nil }
+                guard let seek, track.duration > 0, width > 0 else { return }
+                seek(min(max(value.location.x / width, 0), 1) * track.duration)
+            }
     }
 
     private func format(_ seconds: TimeInterval) -> String {

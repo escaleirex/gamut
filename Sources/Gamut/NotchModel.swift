@@ -223,6 +223,9 @@ final class NotchModel {
     var musicResults: [MusicItem] = []
     var musicRecents: [MusicItem] = []
     var musicBusy = false
+    /// Cider's play queue, in order, while the Playing page shows it.
+    var musicQueueOpen = false
+    var musicQueue: [MusicItem] = []
     var musicNote: String?
     /// The Notes page's text; loaded at launch and saved by the page as it changes.
     var notes = ""
@@ -338,6 +341,8 @@ final class NotchModel {
     @ObservationIgnored var onCommand: (MediaCommand) -> Void = { _ in }
     @ObservationIgnored var onMusicQuery: () -> Void = {}
     @ObservationIgnored var onMusicPlay: (MusicItem) -> Void = { _ in }
+    @ObservationIgnored var onQueueRefresh: () -> Void = {}
+    @ObservationIgnored var onQueueJump: (Int) -> Void = { _ in }
     @ObservationIgnored var onPlaybackSettingsChange: () -> Void = {}
     @ObservationIgnored var onInstallHooks: (AgentProvider) -> Void = { _ in }
     @ObservationIgnored var onRemoveHooks: (AgentProvider) -> Void = { _ in }
@@ -456,6 +461,7 @@ final class NotchModel {
     func select(_ newTab: AgentsTab) {
         tab = newTab
         musicBrowserOpen = false
+        musicQueueOpen = false
     }
 
     /// Opens a session's conversation; from the office this jumps to the sessions tab.

@@ -107,6 +107,13 @@ extension PreviewRenderer {
         try writePNG(
             image(browser, size: CGSize(width: 840, height: 470)),
             to: directory.appending(path: "page-music-browser.png"))
+        let queue = Step(
+            scene: Scene(
+                name: "", tab: .playing, sessions: t3Sessions, music: true, agentsOpen: true,
+                pages: true, queue: true), seconds: 0)
+        try writePNG(
+            image(queue, size: CGSize(width: 840, height: 470)),
+            to: directory.appending(path: "page-music-queue.png"))
         let notes = Step(scene: page(.notes), seconds: 0)
         try writePNG(
             image(notes, size: CGSize(width: 840, height: 470)),

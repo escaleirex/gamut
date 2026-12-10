@@ -224,6 +224,24 @@ import Testing
         #expect(MusicCatalog.recentlyPlayedPath.hasSuffix("limit=20"))
     }
 
+    @Test func ciderQueueKeepsItsOrder() {
+        let json = """
+            [{"id":"9","type":"songs","attributes":{"name":"Within","artistName":"Daft Punk"}},
+            {"id":"8","type":"songs","attributes":{"name":"Beyond","artistName":"Daft Punk"}}]
+            """
+        #expect(MusicCatalog.parse(queue: Data(json.utf8)).map(\.title) == ["Within", "Beyond"])
+        #expect(MusicCatalog.parse(queue: Data(#"{"error":"x"}"#.utf8)).isEmpty)
+    }
+
+    @Test func seekAndJumpPostJSON() throws {
+        let seek = try #require(CiderPlayback.seekRequest(seconds: 61.5, token: "t"))
+        #expect(seek.url?.path.hasSuffix("/playback/seek") == true)
+        #expect(String(decoding: seek.httpBody ?? Data(), as: UTF8.self) == #"{"position":61.5}"#)
+        let jump = try #require(CiderPlayback.jumpRequest(index: 3, token: "t"))
+        #expect(jump.url?.path.hasSuffix("/queue/change-to-index") == true)
+        #expect(String(decoding: jump.httpBody ?? Data(), as: UTF8.self) == #"{"index":3}"#)
+    }
+
     @Test func spotifyLinksBecomeURIs() {
         #expect(
             MusicCatalog.spotifyURI(

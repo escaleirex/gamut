@@ -9,23 +9,41 @@ struct PlayingPageView: View {
         Group {
             if model.musicBrowserOpen {
                 MusicBrowserView(model: model)
+            } else if model.musicQueueOpen {
+                MusicQueueView(model: model)
             } else {
-                page.overlay(alignment: .topTrailing) { browse }
+                page.overlay(alignment: .topTrailing) {
+                    HStack(spacing: 6) {
+                        if model.nowPlaying?.bundleID == CiderPlayback.bundleID { queue }
+                        browse
+                    }
+                }
             }
         }
         .foregroundStyle(.white)
     }
 
     private var browse: some View {
-        Button(action: model.openMusicBrowser) {
-            Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .semibold))
+        pill("magnifyingglass", help: "Search and pick music", action: model.openMusicBrowser)
+    }
+
+    private var queue: some View {
+        pill("list.bullet", help: "Up next") {
+            model.musicQueueOpen = true
+            model.onQueueRefresh()
+        }
+    }
+
+    private func pill(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.7))
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(.white.opacity(0.1)))
                 .contentShape(Circle())
         }
         .buttonStyle(.notch)
-        .help("Search and pick music")
+        .help(help)
     }
 
     @ViewBuilder private var page: some View {
@@ -40,7 +58,9 @@ struct PlayingPageView: View {
                             .foregroundStyle(.white.opacity(0.6))
                     }
                     .lineLimit(1)
-                    ProgressRow(track: track, accent: model.accent)
+                    ProgressRow(
+                        track: track, accent: model.accent,
+                        seek: track.canSkipTracks ? { model.perform(.seek($0)) } : nil)
                     Controls(
                         isPlaying: track.isPlaying, canSkipTracks: track.canSkipTracks,
                         send: model.perform)

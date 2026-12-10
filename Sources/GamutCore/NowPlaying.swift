@@ -126,8 +126,10 @@ public enum SpotifyEmbed {
     }
 }
 
-public enum MediaCommand: Equatable, Sendable {
+public enum MediaCommand: Hashable, Sendable {
     case togglePlayPause
     case nextTrack
     case previousTrack
+    /// Jump to a position, in seconds.
+    case seek(TimeInterval)
 }

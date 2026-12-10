@@ -13,6 +13,8 @@ final class MusicBrowser {
         self.model = model
         model.onMusicQuery = { [weak self] in self?.refresh() }
         model.onMusicPlay = { [weak self] in self?.play($0) }
+        model.onQueueRefresh = { [weak self] in self?.refreshQueue() }
+        model.onQueueJump = { [weak self] in self?.jump(to: $0) }
     }
 
     func refresh() {
@@ -169,6 +171,29 @@ final class MusicBrowser {
                 kind: .song, id: "spotify:search:\(query)", title: "Search “\(query)” in Spotify",
                 subtitle: "Opens Spotify's own search")
         ]
+    }
+
+    // MARK: Queue
+
+    func refreshQueue() {
+        guard let request = CiderPlayback.request("queue", token: model.settings.ciderToken)
+        else { return }
+        Task {
+            guard let (data, _) = try? await URLSession.shared.data(for: request) else { return }
+            model.musicQueue = MusicCatalog.parse(queue: data)
+        }
+    }
+
+    func jump(to index: Int) {
+        guard
+            let request = CiderPlayback.jumpRequest(
+                index: index, token: model.settings.ciderToken)
+        else { return }
+        Task {
+            _ = try? await URLSession.shared.data(for: request)
+            try? await Task.sleep(for: .milliseconds(400))
+            refreshQueue()
+        }
     }
 
     // MARK: Playing

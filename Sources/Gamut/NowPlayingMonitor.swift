@@ -189,12 +189,17 @@ final class NowPlayingMonitor {
 
     func send(_ command: MediaCommand) {
         guard let track = model.nowPlaying, Self.isRunning(track.bundleID) else { return }
+        if case .seek(let seconds) = command {
+            seek(to: seconds, in: track)
+            return
+        }
         if track.bundleID == CiderPlayback.bundleID {
             let path: String
             switch command {
             case .togglePlayPause: path = "playpause"
             case .nextTrack: path = "next"
             case .previousTrack: path = "previous"
+            case .seek: return
             }
             guard
                 let request = CiderPlayback.request(
@@ -231,6 +236,31 @@ final class NowPlayingMonitor {
             await runner.run(script, cacheScript: track.canSkipTracks)
             nextExtraSample = .distantPast
             refresh()
+        }
+    }
+
+    /// Moves the playhead at once on screen; the player confirms on the next poll.
+    private func seek(to seconds: TimeInterval, in track: NowPlaying) {
+        var moved = track
+        moved.elapsed = seconds
+        moved.sampledAt = Date()
+        model.nowPlaying = moved
+        if track.bundleID == CiderPlayback.bundleID {
+            guard
+                let request = CiderPlayback.seekRequest(
+                    seconds: seconds, token: model.settings.ciderToken)
+            else { return }
+            Task {
+                _ = try? await URLSession.shared.data(for: request)
+                refresh()
+            }
+        } else if players.contains(where: { $0.bundleID == track.bundleID }) {
+            Task {
+                await runner.run(
+                    "tell application id \"\(track.bundleID)\" to set player position to \(Int(seconds))",
+                    cacheScript: false)
+                refresh()
+            }
         }
     }
 
