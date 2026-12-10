@@ -74,6 +74,7 @@ struct WaveformView: View {
 /// Live activity on the notch ears: artwork left, waveform right.
 struct CompactMusicView: View {
     let model: NotchModel
+    @Environment(\.notchGeometry) private var geometry
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !needsYou)) { timeline in
@@ -114,10 +115,10 @@ struct CompactMusicView: View {
                 }
             }
             .padding(.horizontal, 10)
-            .frame(height: model.geometry.notch.height)
+            .frame(height: geometry.notch.height)
             .overlay {
                 if needsYou {
-                    SignalView.outline(blink: blink, roundedTop: !model.geometry.hasHardwareNotch)
+                    SignalView.outline(blink: blink, roundedTop: !geometry.hasHardwareNotch)
                 }
             }
         }
@@ -128,15 +129,16 @@ struct CompactMusicView: View {
 
 struct ExpandedMusicView: View {
     let model: NotchModel
+    @Environment(\.notchGeometry) private var geometry
 
     var body: some View {
         VStack(spacing: 0) {
-            Color.clear.frame(height: model.geometry.notch.height)
+            Color.clear.frame(height: geometry.notch.height)
                 .overlay(alignment: .trailing) {
                     let waiting = model.waitingCount
                     if waiting > 0 {
                         let earWidth =
-                            (NotchLayout.expandedSize.width - model.geometry.notch.width) / 2
+                            (NotchLayout.expandedSize.width - geometry.notch.width) / 2
                         Label("\(waiting) waiting", systemImage: "bell.badge")
                             .font(.system(size: 11, weight: .semibold))
                             .monospacedDigit()

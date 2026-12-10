@@ -43,7 +43,10 @@ enum AgentsTab: Hashable, CaseIterable {
 @MainActor
 @Observable
 final class NotchModel {
+    /// The geometry of the display being used: the one the pointer is on.
     var geometry: NotchGeometry
+    /// That display; the island on every other one shows what it would at rest.
+    var activeDisplay: CGDirectDisplayID = 0
 
     var settings: GamutSettings {
         didSet {
@@ -366,6 +369,8 @@ final class NotchModel {
     var installedHooks: Set<AgentProvider> = []
 
     private(set) var mode: NotchMode = .hidden
+    /// What a display the pointer is not on shows when `mode` is one of the open states.
+    private(set) var restingMode: NotchMode = .hidden
 
     @ObservationIgnored var onCommand: (MediaCommand) -> Void = { _ in }
     @ObservationIgnored var onMusicQuery: () -> Void = {}
@@ -661,6 +666,12 @@ final class NotchModel {
             dictating: dictating && settings.showDictation
         )
         onWaveformActivity(next == .compact && settings.liveWaveform)
+        let resting = NotchMode.resolve(
+            current: .hidden, isPlaying: track?.isPlaying ?? false, hasTrack: track != nil,
+            isHovering: false, agentsOpen: false, signal: current,
+            showStatus: settings.alwaysShowStatus && agentsActive,
+            dictating: dictating && settings.showDictation)
+        if resting != restingMode { restingMode = resting }
         guard next != mode else { return }
         if settings.haptics, let cue = HapticCue.forTransition(from: mode, to: next) {
             onHaptic(cue)

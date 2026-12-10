@@ -8,7 +8,9 @@ let log = Logger(subsystem: "dev.gamut", category: "app")
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var panel: NotchPanel?
+    /// One island per allowed display; they share the model and only the active one reacts.
+    private var panels: [CGDirectDisplayID: (panel: NotchPanel, geometry: NotchGeometry)] = [:]
+    private var panel: NotchPanel? { model.flatMap { panels[$0.activeDisplay]?.panel } }
     private var model: NotchModel?
     private var nowPlaying: NowPlayingMonitor?
     private var waveform: AudioWaveformMonitor?
@@ -89,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let model = NotchModel(geometry: geometry, settings: settings)
+        model.activeDisplay = islandDisplay ?? 0
         configureHooks(for: model)
         enableLaunchAtLoginOnce(for: model)
         model.onOpenSettings = { [weak self] in self?.showSettings() }
@@ -97,12 +100,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 withBundleIdentifier: "com.anthropic.claudefordesktop"
             ).first?.activate()
         }
-
-        let panel = NotchPanel(frame: NotchLayout.panelFrame(for: geometry))
-        panel.contentView = NSHostingView(
-            // The panel never activates the app, and glass goes flat in an inactive window.
-            rootView: NotchRootView(model: model).environment(\.controlActiveState, .key))
-        panel.orderFrontRegardless()
 
         // Felt only on Force Touch trackpads, and only while a finger is on them.
         model.onHaptic = { cue in
@@ -231,8 +228,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             usage?.update()
         }
 
-        self.panel = panel
         self.model = model
+        syncPanels()
         self.nowPlaying = nowPlaying
         self.waveform = waveform
         self.agents = agents
@@ -260,29 +257,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         relocate()
     }
 
-    /// Puts the island on the display it belongs on now, if that changed.
-    private func relocate() {
-        guard let model, let panel,
-            let geometry = currentGeometry(displays: model.settings.islandDisplays),
-            geometry != model.geometry
+    /// Makes the active display the one the pointer is on, and gives every allowed display its
+    /// island.
+    private func relocate(force: Bool = true) {
+        guard let model, let geometry = currentGeometry(displays: model.settings.islandDisplays)
         else { return }
-        model.geometry = geometry
-        panel.setFrame(NotchLayout.panelFrame(for: geometry), display: true)
+        let moved = model.activeDisplay != islandDisplay
+        guard force || moved else { return }
+        model.activeDisplay = islandDisplay ?? 0
+        if geometry != model.geometry { model.geometry = geometry }
+        syncPanels()
         updatePointerTracking(for: model.mode, at: NSEvent.mouseLocation)
     }
 
-    /// With more than one display allowed, the island moves to the one the pointer goes to,
-    /// unless it is open there: then the pointer leaving closes it first.
+    /// One panel per allowed display, placed from that display's own notch; the others go away.
+    private func syncPanels() {
+        guard let model else { return }
+        let screens = NSScreen.screens
+        let allowed = model.settings.islandDisplays.allowed(
+            isBuiltIn: screens.map { CGDisplayIsBuiltin($0.displayID) != 0 }
+        ).map { screens[$0] }
+        let ids = Set(allowed.map(\.displayID))
+        for id in panels.keys where !ids.contains(id) {
+            panels.removeValue(forKey: id)?.panel.orderOut(nil)
+        }
+        for screen in allowed {
+            let id = screen.displayID
+            let geometry = Self.geometry(of: screen)
+            if let existing = panels[id], existing.geometry == geometry { continue }
+            let panel = panels[id]?.panel ?? NotchPanel(frame: .zero)
+            panel.contentView = NSHostingView(
+                // The panel never activates the app, and glass goes flat in an inactive window.
+                rootView: NotchRootView(model: model, display: id, displayGeometry: geometry)
+                    .environment(\.controlActiveState, .key))
+            panel.setFrame(NotchLayout.panelFrame(for: geometry), display: true)
+            panel.orderFrontRegardless()
+            panels[id] = (panel, geometry)
+        }
+        // Only the island being used takes clicks (see `tick`).
+        for (id, entry) in panels where id != model.activeDisplay {
+            entry.panel.ignoresMouseEvents = true
+        }
+    }
+
+    /// With more than one display allowed, the island being used follows the pointer, unless
+    /// it is open: then the pointer leaving closes it first.
     private func followPointerToDisplay() {
         guard let model, model.mode != .agents, model.mode != .permission,
             !islandFrame.contains(NSEvent.mouseLocation)
         else { return }
-        relocate()
+        relocate(force: false)
     }
 
-    /// The display the island is on, to tell when the pointer has left it.
+    /// The display being used, to tell when the pointer has left it.
     private var islandDisplay: CGDirectDisplayID?
     private var islandFrame = CGRect.null
+
+    private static func geometry(of screen: NSScreen) -> NotchGeometry {
+        NotchGeometry(
+            screenFrame: screen.frame, topLeftArea: screen.auxiliaryTopLeftArea,
+            topRightArea: screen.auxiliaryTopRightArea, visibleTop: screen.visibleFrame.maxY)
+    }
 
     private func currentGeometry(displays: IslandDisplays) -> NotchGeometry? {
         let screens = NSScreen.screens
@@ -296,9 +331,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let screen = screens[index]
         islandDisplay = screen.displayID
         islandFrame = screen.frame
-        return NotchGeometry(
-            screenFrame: screen.frame, topLeftArea: screen.auxiliaryTopLeftArea,
-            topRightArea: screen.auxiliaryTopRightArea, visibleTop: screen.visibleFrame.maxY)
+        return Self.geometry(of: screen)
     }
 
     private func toggleAgentsPanel() {

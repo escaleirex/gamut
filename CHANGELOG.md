@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.18.0
+
+- Displays: with the MacBook and external displays both allowed, the island now shows on all of them at once instead of following the pointer. Music, agents and permissions look the same everywhere; opening the player, the panel or a permission request happens on the display the pointer is on, and the others stay at rest.
+
 ## 1.17.1
 
 - Settings: the Updates section shows the installed version, and hovering it or the "Check for updates" button shows the release notes from GitHub (installed and latest).

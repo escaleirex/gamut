@@ -508,4 +508,26 @@ import Testing
         // Lid closed, MacBook only: the island still shows on an external display.
         #expect(macbook.screen(isBuiltIn: [false], pointer: 0, current: nil) == 0)
     }
+
+    @Test func everyAllowedDisplayGetsAnIsland() {
+        let screens = [true, false, false]
+        #expect(IslandDisplays().allowed(isBuiltIn: screens) == [0])
+        #expect(
+            IslandDisplays(builtIn: false, external: true).allowed(isBuiltIn: screens) == [1, 2])
+        #expect(
+            IslandDisplays(builtIn: true, external: true).allowed(isBuiltIn: screens) == [0, 1, 2])
+        // Nothing allowed connected: every screen gets one.
+        #expect(IslandDisplays().allowed(isBuiltIn: [false, false]) == [0, 1])
+        #expect(IslandDisplays().allowed(isBuiltIn: []).isEmpty)
+    }
+
+    @Test func openStatesStayOnTheActiveDisplay() {
+        #expect(NotchMode.agents.shown(onActiveDisplay: true, resting: .compact) == .agents)
+        #expect(NotchMode.agents.shown(onActiveDisplay: false, resting: .compact) == .compact)
+        #expect(NotchMode.expanded.shown(onActiveDisplay: false, resting: .hidden) == .hidden)
+        #expect(
+            NotchMode.permission.shown(onActiveDisplay: false, resting: .attention) == .attention)
+        #expect(NotchMode.compact.shown(onActiveDisplay: false, resting: .hidden) == .compact)
+        #expect(NotchMode.dictating.shown(onActiveDisplay: false, resting: .hidden) == .dictating)
+    }
 }

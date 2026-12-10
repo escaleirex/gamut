@@ -56,6 +56,7 @@ final class DictationMonitor {
 /// "Listening": mic and bars on the notch ears and, once words arrive, the text below.
 struct DictationView: View {
     let model: NotchModel
+    @Environment(\.notchGeometry) private var geometry
 
     var body: some View {
         VStack(spacing: 0) {
@@ -65,11 +66,11 @@ struct DictationView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(T3Status.waiting)
                     .frame(width: NotchLayout.dictatingEar - 6)
-                Spacer(minLength: model.geometry.notch.width)
+                Spacer(minLength: geometry.notch.width)
                 bars.frame(width: NotchLayout.dictatingEar - 6)
             }
             .padding(.horizontal, 3)
-            .frame(height: model.geometry.notch.height)
+            .frame(height: geometry.notch.height)
             .opacity(model.dictationStatus == nil ? 1 : 0)
             if let status = model.dictationStatus {
                 Text(status)

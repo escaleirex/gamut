@@ -6,6 +6,7 @@ import SwiftUI
 /// `AppDelegate.tick`).
 struct StatusView: View {
     let model: NotchModel
+    @Environment(\.notchGeometry) private var geometry
 
     var body: some View {
         HStack(spacing: 0) {
@@ -24,7 +25,7 @@ struct StatusView: View {
                     .frame(width: model.statusEarWidth, alignment: .trailing)
             }
         }
-        .frame(height: model.geometry.notch.height)
+        .frame(height: geometry.notch.height)
     }
 }
 

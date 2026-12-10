@@ -234,7 +234,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     }
 }
 
-/// Which displays the island may sit on. With both, it follows the pointer between them.
+/// Which displays the island sits on. With both, it sits on every display at once; only the one
+/// the pointer is on reacts.
 public struct IslandDisplays: Codable, Equatable, Sendable {
     public var builtIn = true
     public var external = false
@@ -244,11 +245,17 @@ public struct IslandDisplays: Codable, Equatable, Sendable {
         self.external = external
     }
 
-    /// The screen (an index into `isBuiltIn`) the island belongs on: the pointer's if allowed,
-    /// else the one it is on, else the first allowed. With none allowed connected, any will do.
+    /// The screens (indices into `isBuiltIn`) that get an island. With none allowed connected
+    /// (lid closed, MacBook only), every connected screen does.
+    public func allowed(isBuiltIn: [Bool]) -> [Int] {
+        let allowed = isBuiltIn.indices.filter { isBuiltIn[$0] ? builtIn : external }
+        return allowed.isEmpty ? Array(isBuiltIn.indices) : allowed
+    }
+
+    /// The allowed screen that reacts to the pointer: the pointer's, else the one that did, else
+    /// the first.
     public func screen(isBuiltIn: [Bool], pointer: Int?, current: Int?) -> Int? {
-        var allowed = isBuiltIn.indices.filter { isBuiltIn[$0] ? builtIn : external }
-        if allowed.isEmpty { allowed = Array(isBuiltIn.indices) }
+        let allowed = allowed(isBuiltIn: isBuiltIn)
         if let pointer, allowed.contains(pointer) { return pointer }
         if let current, allowed.contains(current) { return current }
         return allowed.first

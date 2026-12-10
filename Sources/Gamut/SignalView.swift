@@ -6,6 +6,7 @@ import SwiftUI
 /// artwork instead (see `CompactMusicView`).
 struct SignalView: View {
     let model: NotchModel
+    @Environment(\.notchGeometry) private var geometry
 
     var body: some View {
         if let signal = model.signal {
@@ -18,10 +19,10 @@ struct SignalView: View {
                     // The right ear stays empty so the hardware notch reads as one quiet pill.
                     Spacer()
                 }
-                .frame(height: model.geometry.notch.height)
+                .frame(height: geometry.notch.height)
                 .overlay {
                     if signal.isNeedsYou {
-                        Self.outline(blink: blink, roundedTop: !model.geometry.hasHardwareNotch)
+                        Self.outline(blink: blink, roundedTop: !geometry.hasHardwareNotch)
                     }
                 }
             }

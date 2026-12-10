@@ -4,10 +4,11 @@ import SwiftUI
 /// The permission request opened by hovering the warning.
 struct PermissionView: View {
     let model: NotchModel
+    @Environment(\.notchGeometry) private var geometry
 
     var body: some View {
         VStack(spacing: 0) {
-            Color.clear.frame(height: model.geometry.notch.height)
+            Color.clear.frame(height: geometry.notch.height)
             if let request = model.permissionRequest {
                 PermissionCard(model: model, session: request.session, prompt: request.prompt)
                     .padding(.horizontal, 18)
