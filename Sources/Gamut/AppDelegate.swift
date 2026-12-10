@@ -341,8 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let rect = NotchLayout.visibleRect(
             for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
-            dictationRows: model.dictationRows, agentsBody: model.agentsBody,
-            dictationBand: model.dictationBandWidth)
+            dictationRows: model.dictationRows, agentsBody: model.agentsBody)
         let rate = PointerPollRate.resolve(pointer: pointer, island: rect, previous: hoverRate)
         guard hoverRate != rate else { return }
         hoverTimer?.invalidate()
@@ -397,8 +396,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let rect = NotchLayout.visibleRect(
             for: model.mode, geometry: model.geometry, lyrics: model.lyrics != nil,
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
-            dictationRows: model.dictationRows, agentsBody: model.agentsBody,
-            dictationBand: model.dictationBandWidth)
+            dictationRows: model.dictationRows, agentsBody: model.agentsBody)
         let hovering = rect.insetBy(dx: -2, dy: -2).contains(pointer)
         let agentsOnHover = model.settings.openAgentsOnHover && !model.settings.privacyMode
         // With music playing the island splits in three: the left ear opens the panel on the

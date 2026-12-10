@@ -342,19 +342,6 @@ final class NotchModel {
         let ear = (geometry.panel.size.width - geometry.notch.width) / 2
         return max(0, max(music, agents) - ear)
     }
-    var dictationBand: Dictation.Band {
-        .resolve(
-            musicPlaying: settings.showMusic && nowPlaying?.isPlaying == true,
-            agentsActive: agentsActive)
-    }
-    /// Width of the music or agent ears that stay on screen while dictating; 0 when there are none.
-    var dictationBandWidth: CGFloat {
-        switch dictationBand {
-        case .music: geometry.panel.size.width + compactExtraWidth * 2
-        case .agents: geometry.notch.width + statusEarWidth * 2
-        case .none: 0
-        }
-    }
     private var limitPercent: Int? {
         statusRing.map { Int(($0.window.remaining(at: Date()) * 100).rounded()) }
     }
@@ -718,8 +705,7 @@ enum NotchLayout {
     static func size(
         for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
         statusEar: CGFloat = StatusLayout.minEar, compactExtra: CGFloat = 0,
-        dictationRows: Int = 0, agentsBody: CGFloat = agentsSize.height,
-        dictationBand: CGFloat = 0
+        dictationRows: Int = 0, agentsBody: CGFloat = agentsSize.height
     ) -> CGSize {
         let notch = geometry.notch.size
         switch mode {
@@ -741,18 +727,14 @@ enum NotchLayout {
             return CGSize(
                 width: permissionSize.width, height: notch.height + permissionSize.height)
         case .dictating:
-            // With the music or agent ears on screen, they stay as the band and the dictation
-            // (at least a "Listening" row) sits below them.
-            let band = max(dictationBand, 0)
             if dictationRows == 0 {
-                if band > 0 { return CGSize(width: band, height: notch.height + 26) }
                 return CGSize(width: notch.width + dictatingEar * 2, height: notch.height)
             }
             if dictationRows < 0 {
-                return CGSize(width: max(dictatingStatusWidth, band), height: notch.height + 40)
+                return CGSize(width: dictatingStatusWidth, height: notch.height + 40)
             }
             return CGSize(
-                width: max(dictatingTextWidth, band),
+                width: dictatingTextWidth,
                 height: notch.height + 20 + CGFloat(dictationRows) * lineHeight)
         }
     }
@@ -783,13 +765,11 @@ enum NotchLayout {
     static func visibleRect(
         for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
         statusEar: CGFloat = StatusLayout.minEar, compactExtra: CGFloat = 0,
-        dictationRows: Int = 0, agentsBody: CGFloat = agentsSize.height,
-        dictationBand: CGFloat = 0
+        dictationRows: Int = 0, agentsBody: CGFloat = agentsSize.height
     ) -> CGRect {
         let size = size(
             for: mode, geometry: geometry, lyrics: lyrics, statusEar: statusEar,
-            compactExtra: compactExtra, dictationRows: dictationRows, agentsBody: agentsBody,
-            dictationBand: dictationBand)
+            compactExtra: compactExtra, dictationRows: dictationRows, agentsBody: agentsBody)
         return CGRect(
             x: geometry.notch.midX - size.width / 2, y: geometry.notch.maxY - size.height,
             width: size.width, height: size.height)

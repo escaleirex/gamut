@@ -99,10 +99,3 @@ import Testing
             Data(#"{"conversationId":"c","hookEventName":"Stop"}"#.utf8), from: .antigravity,
             socketPath: "/nonexistent.sock") == Data("{}".utf8))
 }
-
-@Test func dictationKeepsWhateverTheIslandWasShowing() {
-    #expect(Dictation.Band.resolve(musicPlaying: true, agentsActive: true) == .music)
-    #expect(Dictation.Band.resolve(musicPlaying: true, agentsActive: false) == .music)
-    #expect(Dictation.Band.resolve(musicPlaying: false, agentsActive: true) == .agents)
-    #expect(Dictation.Band.resolve(musicPlaying: false, agentsActive: false) == .none)
-}
