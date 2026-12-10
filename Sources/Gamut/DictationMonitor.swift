@@ -59,18 +59,36 @@ struct DictationView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                // While the words are being finished there is nothing left to listen to.
-                Image(systemName: "mic.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(T3Status.waiting)
-                    .frame(width: NotchLayout.dictatingEar - 6)
-                Spacer(minLength: model.geometry.notch.width)
-                bars.frame(width: NotchLayout.dictatingEar - 6)
+            if model.dictationBandWidth > 0 {
+                // The music and agent ears stay live above the words.
+                if model.dictationBand == .music {
+                    CompactMusicView(model: model)
+                } else {
+                    StatusView(model: model)
+                }
             }
-            .padding(.horizontal, 3)
-            .frame(height: model.geometry.notch.height)
-            .opacity(model.dictationStatus == nil ? 1 : 0)
+            if model.dictationBandWidth == 0
+                || (model.dictationStatus == nil && model.dictationText.isEmpty)
+            {
+                HStack {
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(T3Status.waiting)
+                        .frame(width: NotchLayout.dictatingEar - 6)
+                    // With the ears above, the row is a "Listening" line instead of the notch band.
+                    if model.dictationBandWidth > 0 {
+                        Text("Listening").font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.65))
+                        Spacer(minLength: 0)
+                    } else {
+                        Spacer(minLength: model.geometry.notch.width)
+                    }
+                    bars.frame(width: NotchLayout.dictatingEar - 6)
+                }
+                .padding(.horizontal, model.dictationBandWidth > 0 ? 14 : 3)
+                .frame(height: model.dictationBandWidth > 0 ? 26 : model.geometry.notch.height)
+                .opacity(model.dictationStatus == nil ? 1 : 0)
+            }
             if let status = model.dictationStatus {
                 Text(status)
                     .font(.system(size: 13, weight: .medium))

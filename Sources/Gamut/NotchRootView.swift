@@ -9,7 +9,8 @@ struct NotchRootView: View {
         NotchLayout.size(
             for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
-            dictationRows: model.dictationRows, agentsBody: model.agentsBody)
+            dictationRows: model.dictationRows, agentsBody: model.agentsBody,
+            dictationBand: model.dictationBandWidth)
     }
     /// How far the island's top corners flare out into the screen edge, like a notch's shoulders.
     private var flare: CGFloat {

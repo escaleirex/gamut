@@ -17,7 +17,7 @@ let arguments = CommandLine.arguments.dropFirst()
 private func hookProvider() -> AgentProvider {
     guard let name = arguments.dropFirst().first else { return .claude }
     guard let provider = AgentProvider(rawValue: name), arguments.count == 2 else {
-        fail("expected provider claude, codex, cursor or copilot")
+        fail("expected provider claude, codex, cursor, copilot or antigravity")
     }
     return provider
 }

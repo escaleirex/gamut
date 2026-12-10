@@ -241,6 +241,16 @@ extension Dictation {
         return (body, boundary)
     }
 
+    /// What stays on the notch band while dictating: the now-playing ears (which already carry
+    /// the agent counts when agents are active), the agent counts alone, or nothing.
+    public enum Band: Equatable, Sendable {
+        case music, agents, none
+
+        public static func resolve(musicPlaying: Bool, agentsActive: Bool) -> Band {
+            musicPlaying ? .music : agentsActive ? .agents : .none
+        }
+    }
+
     /// How tall the dictating island is: 0 only the notch band, -1 a centred status, otherwise
     /// the number of lines of text (up to three).
     public static func rows(text: String, hasStatus: Bool) -> Int {

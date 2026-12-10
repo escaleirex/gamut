@@ -23,6 +23,11 @@ public enum HookInstaller {
         .stop, .interrupt, .sessionEnd,
     ]
 
+    /// Tool starts aren't hooked: a PreToolUse hook must answer with an allow/deny decision.
+    private static let antigravityEvents = ["SessionStart", "PostToolUse", "Stop"]
+    /// Our entry's key in Antigravity's hooks.json.
+    private static let antigravityKey = "gamut"
+
     private static func events(for provider: AgentProvider) -> [AgentEvent.Kind] {
         provider == .codex ? codexEvents : events
     }
@@ -32,6 +37,7 @@ public enum HookInstaller {
         case .cursor: AgentEvent.cursorEvents.keys.sorted()
         case .copilot:
             ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "SessionEnd"]
+        case .antigravity: antigravityEvents
         case .claude, .codex, .t3: events(for: provider).map(\.rawValue)
         }
     }
@@ -51,6 +57,17 @@ public enum HookInstaller {
     public static func installing(
         into settings: [String: Any], command: String, provider: AgentProvider = .claude
     ) -> [String: Any] {
+        if provider.usesNamedHooks {
+            let handler: [String: Any] = ["type": "command", "command": command, "timeout": 5]
+            var entry: [String: Any] = ["enabled": true]
+            for event in antigravityEvents {
+                entry[event] =
+                    event == "PostToolUse" ? [["matcher": "*", "hooks": [handler]]] : [handler]
+            }
+            var result = settings
+            result[antigravityKey] = entry
+            return result
+        }
         var result = removing(from: settings, provider: provider)
         var hooks = result["hooks"] as? [String: Any] ?? [:]
         if provider.usesFlatHooks {
@@ -90,6 +107,11 @@ public enum HookInstaller {
     public static func removing(
         from settings: [String: Any], provider: AgentProvider = .claude
     ) -> [String: Any] {
+        if provider.usesNamedHooks {
+            var result = settings
+            result[antigravityKey] = nil
+            return result
+        }
         guard var hooks = settings["hooks"] as? [String: Any] else { return settings }
         for (event, value) in hooks {
             guard let groups = value as? [Any] else { continue }
@@ -122,7 +144,7 @@ public enum HookInstaller {
         if provider.usesFlatHooks, let version = settings["version"], version as? Int != 1 {
             throw InstallError.unsupportedVersion
         }
-        if let hooks = settings["hooks"] {
+        if !provider.usesNamedHooks, let hooks = settings["hooks"] {
             guard hooks is [String: [[String: Any]]]
             else { throw InstallError.invalidHooks }
         }
@@ -151,9 +173,20 @@ public enum HookInstaller {
     public static func needsUpdate(
         settingsURL: URL, executablePath: String, provider: AgentProvider = .claude
     ) -> Bool {
-        guard let settings = try? readSettings(at: settingsURL),
-            let hooks = settings["hooks"] as? [String: [[String: Any]]]
-        else { return false }
+        guard let settings = try? readSettings(at: settingsURL) else { return false }
+        if provider.usesNamedHooks {
+            guard let entry = settings[antigravityKey] as? [String: Any] else { return false }
+            let found = antigravityEvents.map { event -> String? in
+                let groups = entry[event] as? [[String: Any]] ?? []
+                let handlers =
+                    event == "PostToolUse"
+                    ? groups.flatMap { $0["hooks"] as? [[String: Any]] ?? [] } : groups
+                return handlers.count == 1 ? handlers[0]["command"] as? String : nil
+            }
+            let expected = command(executablePath: executablePath, provider: provider)
+            return found.contains { $0 != expected }
+        }
+        guard let hooks = settings["hooks"] as? [String: [[String: Any]]] else { return false }
         let expected = command(executablePath: executablePath, provider: provider)
         func commands(_ groups: [[String: Any]]) -> [String] {
             let entries =
@@ -179,6 +212,7 @@ public enum HookInstaller {
     private static func hasGamutHooks(in settings: [String: Any], provider: AgentProvider)
         -> Bool
     {
+        if provider.usesNamedHooks { return settings[antigravityKey] is [String: Any] }
         guard let hooks = settings["hooks"] as? [String: [[String: Any]]] else { return false }
         if provider.usesFlatHooks { return hooks.values.joined().contains(where: isGamutEntry) }
         return hooks.values.joined().contains { group in

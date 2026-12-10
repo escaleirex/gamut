@@ -149,6 +149,19 @@ public struct AgentEvent: Decodable, Equatable, Sendable {
                 ?? (object["workspace_roots"] as? [String])?.first
             object["user_email"] = nil
         }
+        if provider == .antigravity {
+            // camelCase payload: the conversation is the session, the tool call nests name and args.
+            object[CodingKeys.sessionID.rawValue] = object["conversationId"]
+            object[CodingKeys.kind.rawValue] = object["hookEventName"]
+            if object[CodingKeys.cwd.rawValue] as? String == nil
+                || (object[CodingKeys.cwd.rawValue] as? String)?.isEmpty == true
+            {
+                object[CodingKeys.cwd.rawValue] = (object["workspacePaths"] as? [String])?.first
+            }
+            let call = object["toolCall"] as? [String: Any]
+            object[CodingKeys.toolName.rawValue] = call?["name"]
+            object[CodingKeys.toolInput.rawValue] = call?["args"]
+        }
         if !provider.supportsTranscript { object[CodingKeys.transcriptPath.rawValue] = nil }
         object[CodingKeys.terminalTTY.rawValue] = terminalTab?.tty
         object[CodingKeys.terminalLeader.rawValue] = terminalTab?.sessionLeader

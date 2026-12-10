@@ -42,6 +42,12 @@ public enum GamutPaths {
         FileManager.default.homeDirectoryForCurrentUser.appending(path: ".cursor/hooks.json")
     }
 
+    /// Antigravity's global hooks, shared by its app, IDE and CLI.
+    public static var antigravityHooks: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appending(
+            path: ".gemini/config/hooks.json")
+    }
+
     public static var copilotHooks: URL {
         if let home = ProcessInfo.processInfo.environment["COPILOT_HOME"], !home.isEmpty {
             return URL(fileURLWithPath: home, isDirectory: true).appending(

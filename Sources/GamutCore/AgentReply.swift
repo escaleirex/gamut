@@ -15,7 +15,7 @@ public enum AgentReply {
         switch session.provider {
         case .claude: return !session.activity.isWorking
         case .t3: return true
-        case .codex, .cursor, .copilot: return false
+        case .codex, .cursor, .copilot, .antigravity: return false
         }
     }
 

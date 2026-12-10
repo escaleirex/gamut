@@ -18,6 +18,7 @@ public enum HookForwarder {
                 ?? Data()
         }
         try? AgentSocket.send(payload, to: socketPath)
-        return Data()
+        // Antigravity parses every hook's stdout as JSON; an empty object means no decision.
+        return provider == .antigravity ? Data("{}".utf8) : Data()
     }
 }
