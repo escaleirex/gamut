@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - Lyrics: the line being sung sits in the middle of the column, and the interlude dots breathe from rest.
 - Keep Liquid Glass active while the island isn't the key window.
 - Antigravity provider.
+- Home: the Memory and Battery meters keep a gap between name and value, and stack when they do not fit side by side.
 
 ## 1.14.1
 
