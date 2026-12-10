@@ -97,6 +97,7 @@ export function Island({ version }: { version: string }) {
   const openW = float ? vw - 16 : Math.min(800, vw - 24);
 
   // ---- open / close -------------------------------------------------------
+  const wasOpen = useRef(false);
   const show = useCallback((t?: Tab, pin = false) => {
     clearTimeout(hoverTimer.current);
     if (pin) pinned.current = true;
@@ -120,10 +121,9 @@ export function Island({ version }: { version: string }) {
       const content = panel.current?.offsetHeight ?? 300;
       // Desktop tour: one fixed scale and a floor on the height, so tabs do not resize the island.
       const grow = mode === "open" && !float && room > 0 ? 1.1 : 1;
-      const height = mode === "open" && room > 0 ? content : content;
       const size =
         mode === "open"
-          ? { width: openW, height, r: float ? 30 : 32 }
+          ? { width: openW, height: content, r: float ? 30 : 32 }
           : mode === "compact"
             ? float
               ? { width: 210, height: 36, r: 18 }
@@ -132,7 +132,9 @@ export function Island({ version }: { version: string }) {
               ? { width: 120, height: 36, r: 18 }
               : { width: NOTCH, height: BAR, r: 10 };
       const opening = mode === "open";
-      const d = instant || !motion.current ? 0 : opening ? 0.56 : 0.42;
+      const settled = wasOpen.current && opening;
+      wasOpen.current = opening;
+      const d = instant || !motion.current ? 0 : settled ? 0.4 : opening ? 0.56 : 0.42;
       gsap.to(el, {
         width: size.width,
         height: size.height,
@@ -140,7 +142,7 @@ export function Island({ version }: { version: string }) {
         scale: grow,
         transformOrigin: "50% 0%",
         duration: d,
-        ease: opening ? "back.out(1.15)" : "power3.out",
+        ease: settled ? "power2.inOut" : opening ? "back.out(1.15)" : "power3.out",
         overwrite: "auto",
       });
       gsap.to(el, {
@@ -195,6 +197,8 @@ export function Island({ version }: { version: string }) {
     setHomeEdit(false);
     setTab(t);
   };
+  const selectRef = useRef(select);
+  selectRef.current = select;
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each tab change to animate it
   useLayoutEffect(() => {
     if (flip.current) {
@@ -284,8 +288,10 @@ export function Island({ version }: { version: string }) {
       const { tab: t, room: r } = (e as CustomEvent<{ tab: Tab | null; room: number }>).detail;
       touring.current = t !== null;
       setRoom(t ? r : 0);
-      if (t) show(t);
-      else hide(); // leaving the tour always folds it, even if a tab click pinned it
+      if (t) {
+        if (open) selectRef.current(t);
+        else show(t);
+      } else hide(); // leaving the tour always folds it, even if a tab click pinned it
     };
     const outside = (e: PointerEvent) => {
       if (open && !touring.current && !shell.current?.contains(e.target as Node)) hide();
