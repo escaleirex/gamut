@@ -89,6 +89,11 @@ app has focus.
 
 <img src="docs/gifs/dictation.gif" width="584" alt="Dictating: the words appear, then are cleaned up and typed">
 
+Turn on **Rewrite** (like Google's Rambler) and the model also works out what you meant: it drops
+the rambling and writes it clearly, in the language you spoke. Use it every time instead of the
+plain tidy-up, or hold its own key (<kbd>Right ⌥</kbd> by default). Keys can be a modifier alone
+(including <kbd>fn</kbd>), several together, or a key with modifiers, such as <kbd>fn ⌥ N</kbd>.
+
 Speech and cleanup models run on your Mac, on loopback, only while you dictate. Nothing leaves
 the machine. Pick the speech and cleanup models in **Settings → Dictation** (**Dictate with
 Gamut** on); the engine (about 38 MB) and the models are downloaded the first time, and
