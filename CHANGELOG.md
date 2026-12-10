@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.13.3
+
+- Clipboard: a hovered card no longer gets its top cut off.
+
 ## 1.13.2
 
 - The speech and cleanup engines install themselves: Gamut fetches them quietly on first launch (38 MB, from its own GitHub release), and starting a cleanup model or downloading one makes sure they are there. OpenWhispr is never needed; errors no longer tell you to install it.

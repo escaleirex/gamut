@@ -70,7 +70,8 @@ struct ClipboardView: View {
         if model.renderingStill {
             cards.frame(maxWidth: .infinity, alignment: .leading).clipped()
         } else {
-            ScrollView(.horizontal) { cards }.scrollIndicators(.never)
+            // Room inside the scroll view for a hovered card to grow, without moving the shelf.
+            ScrollView(.horizontal) { cards.padding(6) }.scrollIndicators(.never).padding(-6)
         }
     }
 
