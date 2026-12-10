@@ -237,26 +237,9 @@ private struct PanelMenu: View {
             .contentShape(Rectangle())
     }
 
+    /// Hooks, privacy and quitting all live in Settings, so the gear is one click.
     private var menu: some View {
-        Menu {
-            Button("Settings…", action: model.onOpenSettings)
-            Button("Hide Agent Details") { model.settings.privacyMode = true }
-            Divider()
-            ForEach(AgentProvider.hooked, id: \.self) { provider in
-                if model.installedHooks.contains(provider) {
-                    Button("Remove \(provider.name) Hooks") { model.onRemoveHooks(provider) }
-                } else {
-                    Button("Install \(provider.name) Hooks") { model.onInstallHooks(provider) }
-                }
-            }
-            Divider()
-            Button("Quit Gamut") { NSApp.terminate(nil) }
-        } label: {
-            icon
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
+        Button(action: model.onOpenSettings) { icon }.buttonStyle(.plain)
     }
 }
 
