@@ -8,8 +8,8 @@ const RAW =
 const CLEAN =
   "So the thing I want to change is how the island opens when I hold the key, and the words show up while I'm still talking.";
 
-// Plays once when scrolled into view: words appear as spoken, get tidied, then are typed.
-export function Dictation() {
+// Plays each time its tour step comes on: words appear as spoken, get tidied, then are typed.
+export function Dictation({ active }: { active: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
   const [phase, setPhase] = useState<"listen" | "tidy" | "typed">("listen");
@@ -54,20 +54,13 @@ export function Dictation() {
           },
         });
       tl.current = t;
-      const io = new IntersectionObserver(
-        ([e]) => {
-          if (e.isIntersecting) {
-            t.play(0);
-            io.disconnect();
-          }
-        },
-        { threshold: 0.5 },
-      );
-      io.observe(el);
-      return () => io.disconnect();
     });
     return () => mm.revert();
   }, []);
+
+  useEffect(() => {
+    if (active) tl.current?.play(0);
+  }, [active]);
 
   return (
     <div ref={root} className="dict">

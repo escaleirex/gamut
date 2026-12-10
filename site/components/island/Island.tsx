@@ -41,9 +41,10 @@ const TABS: { id: Tab; title: string; Icon: ComponentType<{ size?: number }> }[]
 
 /** Open the island from anywhere on the page: `openIsland("clipboard")`. */
 export const openIsland = (tab: Tab) => window.dispatchEvent(new CustomEvent("gamut:open", { detail: tab }));
-/** The scroll tour drives the island: a tab holds it open there, null hands it back. */
-export const tourIsland = (tab: Tab | null) =>
-  window.dispatchEvent(new CustomEvent("gamut:tour", { detail: tab }));
+/** The scroll tour drives the island: a tab holds it open there, null hands it back.
+ *  `room` is the free height under the screen edge; the open island grows into it. */
+export const tourIsland = (tab: Tab | null, room = 0) =>
+  window.dispatchEvent(new CustomEvent("gamut:tour", { detail: { tab, room } }));
 
 const NOTCH = 188;
 const BAR = 32;
@@ -62,6 +63,7 @@ export function Island({ version }: { version: string }) {
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const [booted, setBooted] = useState(false);
+  const [room, setRoom] = useState(0);
   const [open, setOpen] = useState(false);
   const [ever, setEver] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
@@ -127,11 +129,16 @@ export function Island({ version }: { version: string }) {
               ? { width: 120, height: 36, r: 18 }
               : { width: NOTCH, height: BAR, r: 10 };
       const opening = mode === "open";
+      // Desktop tour: scale the panel up into the free space, up to 1.4x.
+      const grow =
+        opening && !float && room > 0 ? Math.max(1, Math.min(1.4, (vw - 48) / openW, room / content)) : 1;
       const d = instant || !motion.current ? 0 : opening ? 0.56 : 0.42;
       gsap.to(el, {
         width: size.width,
         height: size.height,
         "--r": `${size.r}px`,
+        scale: grow,
+        transformOrigin: "50% 0%",
         duration: d,
         ease: opening ? "back.out(1.15)" : "power3.out",
         overwrite: "auto",
@@ -142,7 +149,7 @@ export function Island({ version }: { version: string }) {
         overwrite: "auto",
       });
     },
-    [mode, openW, float],
+    [mode, openW, float, room, vw],
   );
   useLayoutEffect(() => morph(), [morph]);
 
@@ -274,10 +281,11 @@ export function Island({ version }: { version: string }) {
   useEffect(() => {
     const onOpen = (e: Event) => show((e as CustomEvent<Tab>).detail, true);
     const onTour = (e: Event) => {
-      const t = (e as CustomEvent<Tab | null>).detail;
+      const { tab: t, room: r } = (e as CustomEvent<{ tab: Tab | null; room: number }>).detail;
       touring.current = t !== null;
+      setRoom(t ? r : 0);
       if (t) show(t);
-      else if (!pinned.current) hide();
+      else hide(); // leaving the tour always folds it, even if a tab click pinned it
     };
     const outside = (e: PointerEvent) => {
       if (open && !touring.current && !shell.current?.contains(e.target as Node)) hide();

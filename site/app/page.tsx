@@ -1,26 +1,9 @@
 import Image from "next/image";
 import { CopyCommand } from "@/components/Bits";
-import { Dictation } from "@/components/Dictation";
 import { Island } from "@/components/island/Island";
 import { Tour } from "@/components/Tour";
 import { media } from "./media";
 import { getRelease, REPO } from "./release";
-
-type Shot = (typeof media)[keyof typeof media];
-function Still({ shot, sizes, priority }: { shot: Shot; sizes: string; priority?: boolean }) {
-  return (
-    <figure className="still">
-      <Image
-        src={shot.src}
-        width={shot.width}
-        height={shot.height}
-        alt={shot.alt}
-        sizes={sizes}
-        priority={priority}
-      />
-    </figure>
-  );
-}
 
 function Mark({ size = 22 }: { size?: number }) {
   return <Image src={media.icon.src} width={size} height={size} alt="" className="mark" />;
@@ -105,24 +88,6 @@ export default async function Page() {
           }
         />
 
-        <section id="dictation" className="sec" aria-labelledby="dictation-title">
-          <div className="wrap">
-            <header className="sec-head">
-              <h2 id="dictation-title">
-                Hold <kbd className="big-kbd">Right ⌘</kbd> and talk
-              </h2>
-              <p className="lede">
-                Your words appear as you say them, get punctuation from a small model on your Mac, and are
-                typed into the app you were in.
-              </p>
-            </header>
-            <div className="dict-row">
-              <Dictation />
-              <Still shot={media.dictationSettings} sizes="(max-width: 960px) 100vw, 480px" />
-            </div>
-          </div>
-        </section>
-
         <section className="sec statement" aria-label="Under the hood">
           <div className="wrap">
             <p>
@@ -182,8 +147,8 @@ export default async function Page() {
             Gamut
           </span>
           <p>
-            MIT licensed. A fork of <a href="https://github.com/asykixd/spectrum">Spectrum</a> by asykixd. The
-            screens on this page are drawn by Gamut from demo data.
+            MIT licensed, forked from <a href="https://github.com/asykixd/spectrum">Spectrum</a> by asykixd.
+            Screens use demo data.
           </p>
           <nav aria-label="Project links" className="foot-links">
             <a href={REPO}>GitHub</a>
