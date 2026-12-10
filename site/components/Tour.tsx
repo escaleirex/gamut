@@ -17,7 +17,14 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
 }
 
 // tab null: the island folds and the dictation demo takes its place.
-const STEPS: { tab: Tab | null; id: string; label: string; title: ReactNode; text: ReactNode }[] = [
+const STEPS: {
+  tab: Tab | null;
+  id: string;
+  label: string;
+  title: ReactNode;
+  text: ReactNode;
+  statement?: boolean;
+}[] = [
   {
     tab: "playing",
     id: "music",
@@ -85,6 +92,19 @@ const STEPS: { tab: Tab | null; id: string; label: string; title: ReactNode; tex
       </>
     ),
     text: "Words appear as you say them, get punctuation from a small model on your Mac, and are typed into your app.",
+  },
+  {
+    tab: null,
+    id: "under-the-hood",
+    label: "Under the hood",
+    statement: true,
+    title: (
+      <>
+        <b>Under 1% CPU</b> while it waits, and nothing polled while it is closed. <b>No account</b>, no
+        analytics. <b>Liquid Glass</b> on macOS 26. <b>Updates itself</b> from GitHub releases.
+      </>
+    ),
+    text: "",
   },
 ];
 const DICT = STEPS.findIndex((s) => s.tab === null);
@@ -164,8 +184,14 @@ export function Tour({ hero }: { hero: ReactNode }) {
           <div className="tour-caps">
             {STEPS.map((s, i) => (
               <div key={s.id} className="tour-cap" data-on={i === step}>
-                <h2>{s.title}</h2>
-                <p className="lede">{s.text}</p>
+                {s.statement ? (
+                  <p className="tour-statement">{s.title}</p>
+                ) : (
+                  <>
+                    <h2>{s.title}</h2>
+                    <p className="lede">{s.text}</p>
+                  </>
+                )}
               </div>
             ))}
           </div>

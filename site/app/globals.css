@@ -433,7 +433,7 @@ h3 {
   border-radius: 10px;
   padding: 0.1em 0.4em;
 }
-.statement p {
+.tour-statement {
   margin: 0;
   max-width: 24ch;
   font: 600 clamp(32px, 4.6vw, 66px) / 1.06 var(--display);
@@ -441,7 +441,7 @@ h3 {
   color: var(--text-3);
   text-wrap: balance;
 }
-.statement b {
+.tour-statement b {
   font-weight: 600;
   color: var(--text);
 }
@@ -613,6 +613,9 @@ h3 {
 /* ---- download ---- */
 .dl {
   border-top: 1px solid var(--hair);
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
 }
 .dl-row {
   display: grid;

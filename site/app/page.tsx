@@ -88,15 +88,6 @@ export default async function Page() {
           }
         />
 
-        <section className="sec statement" aria-label="Under the hood">
-          <div className="wrap">
-            <p>
-              <b>Under 1% CPU</b> while it waits, and nothing polled while it is closed. <b>No account</b>, no
-              analytics. <b>Liquid Glass</b> on macOS 26. <b>Updates itself</b> from GitHub releases.
-            </p>
-          </div>
-        </section>
-
         <section id="download" className="sec dl" aria-labelledby="download-title">
           <div className="wrap dl-row">
             <div>
