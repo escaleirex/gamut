@@ -253,6 +253,7 @@ kbd {
   min-height: 28px;
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
   color: var(--text-3);
   text-decoration: none;
   transition: color 0.2s;
