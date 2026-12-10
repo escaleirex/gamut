@@ -64,4 +64,27 @@ public enum T3Environments {
         }
         .sorted { $0.updatedAt > $1.updatedAt }
     }
+
+    /// The messages of `t3_thread_read`, oldest first. Tool calls aren't included.
+    public static func messages(fromRead data: Data) -> [TranscriptMessage] {
+        struct Read: Decodable {
+            struct Item: Decodable {
+                let position: Int
+                let itemId: String
+                let type: String
+                let text: String?
+            }
+            let items: [Item]
+        }
+        let items = (try? JSONDecoder().decode(Read.self, from: data))?.items ?? []
+        return items.sorted { $0.position < $1.position }.compactMap { item in
+            guard let text = item.text, !text.isEmpty else { return nil }
+            switch item.type {
+            case "user_message": return TranscriptMessage(id: item.itemId, role: .user, text: text)
+            case "assistant_message":
+                return TranscriptMessage(id: item.itemId, role: .assistant, text: text)
+            default: return nil
+            }
+        }
+    }
 }

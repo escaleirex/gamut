@@ -614,3 +614,16 @@ import Testing
         #expect(T3Threads.activity(for: thread) == .thinking)
     }
 }
+
+@Test func remoteThreadReadGivesItsMessagesOldestFirst() {
+    let json = """
+        {"items":[
+        {"position":9,"itemId":"b","type":"assistant_message","text":"Done."},
+        {"position":3,"itemId":"a","type":"user_message","text":"Fix it"},
+        {"position":5,"itemId":"t","type":"tool_call","text":"ls"},
+        {"position":6,"itemId":"e","type":"assistant_message","text":""}]}
+        """
+    let messages = T3Environments.messages(fromRead: Data(json.utf8))
+    #expect(messages.map(\.id) == ["a", "b"])
+    #expect(messages.map(\.role) == [.user, .assistant])
+}

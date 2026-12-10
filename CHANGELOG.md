@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## 1.17.0
 
-- T3 Code: threads from the other computers linked to this one now show in the list (read through T3 Code's MCP tools, so Gamut must be connected). Projects are grouped per computer, rows and headers name it, and stop, steer and send work on them. Opening a remote thread's conversation is not supported yet.
+- T3 Code: threads from the other computers linked to this one now show in the list (read through T3 Code's MCP tools, so Gamut must be connected). Projects are grouped per computer, rows and headers name it, and stop, steer and send work on them. Opening a remote thread shows its messages (tool calls are not included).
 
 ## 1.16.0
 

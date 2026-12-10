@@ -295,10 +295,19 @@ final class T3Monitor {
     private func loadConversation() {
         guard !loadingConversation, !model.settings.privacyMode, model.agentsOpen,
             model.tab == .sessions, let session = model.selectedSession,
-            let id = T3Threads.threadID(of: session),
-            model.t3Control?.environmentID(ofThread: id) == nil
+            let id = T3Threads.threadID(of: session)
         else { return }
         loadingConversation = true
+        if model.t3Control?.environmentID(ofThread: id) != nil {
+            Task {
+                let messages = await model.t3Control?.remoteMessages(threadID: id)
+                loadingConversation = false
+                guard model.selectedSessionID == session.id, let messages else { return }
+                if model.transcript != messages { model.transcript = messages }
+                if !model.t3Subagents.isEmpty { model.t3Subagents = [] }
+            }
+            return
+        }
         Task {
             let (messages, subagents) = await Task.detached(priority: .userInitiated) {
                 T3CLI.conversation(threadID: id)

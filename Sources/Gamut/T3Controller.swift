@@ -119,6 +119,19 @@ final class T3Controller {
         return linked.values.flatMap { $0 }
     }
 
+    /// The latest messages of a thread that lives in another linked environment.
+    func remoteMessages(threadID: String) async -> [TranscriptMessage]? {
+        guard let environment = remoteThreads[threadID],
+            let text = try? await api.call(
+                "t3_thread_read",
+                [
+                    "threadId": threadID, "environmentId": environment, "limit": 40,
+                    "maxCharsPerItem": 8000,
+                ])
+        else { return nil }
+        return T3Environments.messages(fromRead: Data(text.utf8))
+    }
+
     func refresh() async {
         let connected = await api.isConnected
         if model.t3Connected != connected { model.t3Connected = connected }
