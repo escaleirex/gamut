@@ -26,7 +26,7 @@ struct MusicQueueView: View {
             } label: {
                 Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
                     .frame(width: 26, height: 26)
-                    .background(Circle().fill(.white.opacity(0.12)))
+                    .glassSurface(Circle(), fallback: 0.12)
                     .contentShape(Circle())
             }
             .buttonStyle(.notch)
@@ -73,9 +73,9 @@ struct MusicQueueView: View {
             }
             .padding(5)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(.white.opacity(isCurrent ? 0.12 : 0.06))
+            .glassSurface(
+                RoundedRectangle(cornerRadius: 10, style: .continuous),
+                fallback: isCurrent ? 0.12 : 0.06, tint: isCurrent ? model.accent : nil
             )
             .contentShape(Rectangle())
         }

@@ -45,7 +45,7 @@ struct PlayingPageView: View {
             Image(systemName: symbol).font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.7))
                 .frame(width: 28, height: 28)
-                .background(Circle().fill(.white.opacity(0.1)))
+                .glassSurface(Circle(), fallback: 0.1)
                 .contentShape(Circle())
         }
         .buttonStyle(.notch)
@@ -89,33 +89,38 @@ struct PlayingPageView: View {
 
     @ViewBuilder private func lyrics(for track: NowPlaying) -> some View {
         if let lyrics = model.lyrics, model.settings.showLyrics {
-            // Word by word needs a smooth clock; whole lines only change a few times a second.
-            TimelineView(.animation(minimumInterval: lyrics.hasWords ? 1.0 / 30 : 0.25)) {
-                timeline in
+            // Driven by the display's refresh rate, so words and line changes move at 120 Hz.
+            TimelineView(.animation) { timeline in
                 let position = track.position(at: timeline.date)
                 let current = lyrics.index(at: position) ?? -1
-                let window = (current - 2)...(current + 3)
+                // A line grows and the one before it shrinks over the first 0.4 s of the new
+                // line: the song's clock drives the change, so it needs no animation of its own.
+                let ramp =
+                    current >= 0
+                    ? Self.smooth((position - lyrics.lines[current].time) / 0.4) : 0
+                // The point the rows are measured from; it glides from line to line.
+                let focus = Double(current - 1) + ramp
+                // The window follows the line being sung, but stops at either end of the song:
+                // the first lines sit at the top at first, the last ones at the bottom.
+                let rows = 6
+                let first = min(max(current - 2, 0), max(lyrics.lines.count - rows, 0))
+                let window = first..<min(first + rows, lyrics.lines.count)
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(window), id: \.self) { index in
-                        let isCurrent = index == current
-                        Group {
-                            if lyrics.lines.indices.contains(index) {
-                                text(lyrics.lines[index], at: position, isCurrent: isCurrent)
-                            } else {
-                                Text(" ")
-                            }
-                        }
-                        .font(.system(size: isCurrent ? 27 : 15, weight: .bold))
-                        .foregroundStyle(
-                            .white.opacity(
-                                isCurrent ? 1 : 0.5 - 0.12 * Double(abs(index - current)))
-                        )
-                        .lineLimit(isCurrent ? 2 : 1)
-                        .fixedSize(horizontal: false, vertical: true)
+                        let weight =
+                            index == current ? ramp : index == current - 1 ? 1 - ramp : 0
+                        let size = 15 + 12 * weight
+                        let dim = max(0.5 - 0.12 * abs(Double(index) - focus), 0.14)
+                        text(lyrics.lines[index], at: position, size: size, active: weight > 0.01)
+                            .font(.system(size: size, weight: .bold))
+                            .foregroundStyle(.white.opacity(dim + (1 - dim) * weight))
+                            .lineLimit(weight > 0.5 ? 2 : 1)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .animation(.easeInOut(duration: 0.3), value: current)
+                // When the window moves a row, the rows slide instead of jumping.
+                .animation(.smooth(duration: 0.4), value: first)
             }
         } else {
             Text(model.settings.showLyrics ? "No synced lyrics for this track" : "Lyrics are off")
@@ -125,15 +130,21 @@ struct PlayingPageView: View {
         }
     }
 
-    /// The line's text; the line being sung lights up letter by letter when the source times words.
+    /// The line's text; a line being sung (or just sung) shows its words lit letter by letter
+    /// when the source times words.
     @ViewBuilder private func text(
-        _ line: Lyrics.Line, at position: TimeInterval, isCurrent: Bool
+        _ line: Lyrics.Line, at position: TimeInterval, size: CGFloat, active: Bool
     ) -> some View {
-        if isCurrent, !line.words.isEmpty {
-            KaraokeLineView(line: line, position: position, size: 27)
+        if active, !line.words.isEmpty {
+            KaraokeLineView(line: line, position: position, size: size)
         } else {
             Text(display(line))
         }
+    }
+
+    private static func smooth(_ value: Double) -> Double {
+        let k = min(max(value, 0), 1)
+        return k * k * (3 - 2 * k)
     }
 
     private func display(_ line: Lyrics.Line) -> String {

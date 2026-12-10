@@ -69,8 +69,7 @@ private struct AccountCard: View {
             }
         }
         .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.06)))
+        .glassSurface(RoundedRectangle(cornerRadius: 14, style: .continuous), fallback: 0.06)
     }
 }
 

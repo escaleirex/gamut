@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-10
+
+### Added
+
+- Liquid Glass on macOS 26 and later: the tab bar, buttons, search fields and cards inside the
+  island are glass; older systems keep the flat fill.
+
+### Fixed
+
+- Word-by-word lyrics and the change from one line to the next run at the display's refresh
+  rate (120 Hz on ProMotion) instead of 30 fps; the line being sung grows and the one before
+  it shrinks smoothly.
+
+- Lyrics start at the top of the page and end at the bottom, instead of leaving empty rows
+  before the first line and after the last one; the line being sung moves down (or up) to the
+  middle as the song goes on.
+
 ## [1.7.0] - 2026-12-10
 
 ### Added

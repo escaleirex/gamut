@@ -14,9 +14,8 @@ struct NotesView: View {
             }
             editor
                 .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(.white.opacity(0.07)))
+                .glassSurface(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous), fallback: 0.07)
         }
         .foregroundStyle(.white)
     }

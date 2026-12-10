@@ -209,7 +209,7 @@ private struct TimerCard: View {
             Text(title).font(.system(size: 11, weight: .semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
-                .background(Capsule().fill(.white.opacity(0.12)))
+                .glassSurface(Capsule(), fallback: 0.12)
                 .contentShape(Capsule())
         }
         .buttonStyle(.notch)
@@ -219,7 +219,7 @@ private struct TimerCard: View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 11, weight: .bold))
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(.white.opacity(0.12)))
+                .glassSurface(Circle(), fallback: 0.12)
                 .contentShape(Circle())
         }
         .buttonStyle(.notch)

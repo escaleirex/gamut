@@ -17,8 +17,7 @@ struct PageCard<Content: View>: View {
         .padding(12)
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.07)))
+        .glassSurface(RoundedRectangle(cornerRadius: 14, style: .continuous), fallback: 0.07)
     }
 }
 

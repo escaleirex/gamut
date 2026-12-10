@@ -22,7 +22,7 @@ struct ConversationView: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(.white.opacity(0.8))
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(.white.opacity(0.1)))
+                        .glassSurface(Circle(), fallback: 0.1)
                 }
                 .buttonStyle(.notch)
                 AgentAvatar(session: session, style: model.settings.characters)
@@ -80,7 +80,7 @@ struct ConversationView: View {
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.8))
                             .frame(width: 26, height: 26)
-                            .background(Circle().fill(.white.opacity(0.1)))
+                            .glassSurface(Circle(), fallback: 0.1)
                     }
                     .buttonStyle(.notch)
                     .help("Open in \(session.provider.name)")
@@ -370,7 +370,7 @@ struct ConversationView: View {
             .padding(.leading, 12)
             .padding(.trailing, 5)
             .padding(.vertical, 5)
-            .background(Capsule().fill(.white.opacity(0.09)))
+            .glassSurface(Capsule(), fallback: 0.09)
             if let error = model.replyError {
                 Text(error)
                     .font(.system(size: 10))
@@ -444,9 +444,8 @@ private struct MessageBubble: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(.white.opacity(0.09)))
+                    .glassSurface(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous), fallback: 0.09)
             }
         case .assistant:
             // Like T3 Code: the answer is plain text on the page, not a bubble.
@@ -484,8 +483,7 @@ private struct MessageBubble: View {
                         .textSelection(.enabled)
                         .padding(8)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)))
                 }
             }
         }

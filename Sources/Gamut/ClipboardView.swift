@@ -19,7 +19,7 @@ struct ClipboardView: View {
                 Text("\(model.clipboard.items.count)")
                     .font(.system(size: 10, weight: .semibold))
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Capsule().fill(.white.opacity(0.12)))
+                    .glassSurface(Capsule(), fallback: 0.12)
                 Spacer()
                 Text("⌘1–9 to paste").font(.system(size: 11)).foregroundStyle(.white.opacity(0.4))
                 Button {
@@ -27,7 +27,7 @@ struct ClipboardView: View {
                 } label: {
                     Text("Clear").font(.system(size: 11, weight: .semibold))
                         .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(Capsule().fill(.white.opacity(0.12)))
+                        .glassSurface(Capsule(), fallback: 0.12)
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.notch)
@@ -65,8 +65,7 @@ struct ClipboardView: View {
         }
         .font(.system(size: 12))
         .padding(.horizontal, 10).frame(height: 28)
-        .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.white.opacity(0.08)))
+        .glassSurface(RoundedRectangle(cornerRadius: 9, style: .continuous), fallback: 0.08)
     }
 
     private func note(_ text: String) -> some View {
@@ -99,14 +98,12 @@ private struct ClipRow: View {
                 Text("\(number)").font(.system(size: 10, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.5))
                     .frame(width: 20, height: 20)
-                    .background(RoundedRectangle(cornerRadius: 5).fill(.white.opacity(0.1)))
+                    .glassSurface(RoundedRectangle(cornerRadius: 5), fallback: 0.1)
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 5)
         .frame(minHeight: 40)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.white.opacity(0.0001))
-        )
+        .glassSurface(RoundedRectangle(cornerRadius: 10, style: .continuous), fallback: 0.0001)
         .contentShape(Rectangle())
         .onTapGesture { model.onPasteClip(item) }
         .background {

@@ -25,6 +25,7 @@ struct NotchRootView: View {
         ZStack(alignment: .top) {
             shape.fill(.black)
             content
+                .environment(\.stillRender, model.renderingStill)
                 .padding(.horizontal, flare)
                 .transition(
                     model.renderingStill

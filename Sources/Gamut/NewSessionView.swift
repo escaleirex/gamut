@@ -18,7 +18,7 @@ struct NewSessionView: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(.white.opacity(0.8))
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(.white.opacity(0.1)))
+                        .glassSurface(Circle(), fallback: 0.1)
                 }
                 .buttonStyle(.notch)
                 Text(
@@ -167,7 +167,7 @@ struct NewSessionView: View {
             .padding(.leading, 12)
             .padding(.trailing, 5)
             .padding(.vertical, 5)
-            .background(Capsule().fill(.white.opacity(0.09)))
+            .glassSurface(Capsule(), fallback: 0.09)
             if let error = model.newSessionError {
                 Text(error)
                     .font(.system(size: 10))

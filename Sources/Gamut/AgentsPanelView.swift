@@ -114,7 +114,7 @@ private struct TabSwitcher: View {
             }
         }
         .padding(3)
-        .background(Capsule().fill(.white.opacity(0.08)))
+        .glassSurface(Capsule(), fallback: 0.08)
         // Titles open and close as the highlight slides to the new tab.
         .animation(.snappy(duration: 0.28), value: tab)
     }
@@ -540,7 +540,7 @@ private struct SessionRow: View {
                         Image(systemName: "arrowshape.turn.up.left")
                             .font(.system(size: 11, weight: .semibold))
                             .frame(width: 22, height: 22)
-                            .background(Circle().fill(.white.opacity(0.12)))
+                            .glassSurface(Circle(), fallback: 0.12)
                     }
                     .buttonStyle(.notch)
                     .help("Reply from Gamut")
@@ -551,7 +551,7 @@ private struct SessionRow: View {
                         Image(systemName: "terminal")
                             .font(.system(size: 11, weight: .semibold))
                             .frame(width: 22, height: 22)
-                            .background(Circle().fill(.white.opacity(0.12)))
+                            .glassSurface(Circle(), fallback: 0.12)
                     }
                     .buttonStyle(.notch)
                     .help("Open in Terminal")
@@ -562,7 +562,7 @@ private struct SessionRow: View {
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(.white.opacity(0.7))
                         .frame(width: 22, height: 22)
-                        .background(Circle().fill(.white.opacity(0.12)))
+                        .glassSurface(Circle(), fallback: 0.12)
                 }
                 .buttonStyle(.notch)
                 .help("Remove from the list until it does something new")

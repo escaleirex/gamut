@@ -24,7 +24,7 @@ struct MusicBrowserView: View {
             } label: {
                 Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
                     .frame(width: 26, height: 26)
-                    .background(Circle().fill(.white.opacity(0.12)))
+                    .glassSurface(Circle(), fallback: 0.12)
                     .contentShape(Circle())
             }
             .buttonStyle(.notch)
@@ -58,8 +58,7 @@ struct MusicBrowserView: View {
         }
         .font(.system(size: 12))
         .padding(.horizontal, 10).frame(height: 28)
-        .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.white.opacity(0.08)))
+        .glassSurface(RoundedRectangle(cornerRadius: 9, style: .continuous), fallback: 0.08)
     }
 
     @ViewBuilder private var content: some View {
@@ -130,9 +129,7 @@ struct MusicBrowserView: View {
             }
             .padding(5)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.white.opacity(0.06))
-            )
+            .glassSurface(RoundedRectangle(cornerRadius: 10, style: .continuous), fallback: 0.06)
             .contentShape(Rectangle())
         }
         .buttonStyle(.notch)
