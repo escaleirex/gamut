@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-10
+
+### Fixed
+
+- With seven pages the tab bar ran under the hardware notch. It now drops the open page's
+  title and shows icons only when the space beside the notch is too narrow.
+
 ## [1.3.0] - 2026-12-09
 
 ### Added

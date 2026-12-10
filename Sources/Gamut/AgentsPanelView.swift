@@ -86,9 +86,20 @@ private struct TabSwitcher: View {
         (.usage, "Usage", "gauge.with.dots.needle.50percent"),
     ]
 
+    /// The open page's title goes first; where the ear beside the notch is too narrow for it,
+    /// every page is just an icon.
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            bar(titled: true)
+            bar(titled: false)
+        }
+    }
+
+    private func bar(titled: Bool) -> some View {
         HStack(spacing: 2) {
-            ForEach(Self.pages, id: \.tab) { item($0.tab, title: $0.title, symbol: $0.symbol) }
+            ForEach(Self.pages, id: \.tab) {
+                item($0.tab, title: $0.title, symbol: $0.symbol, titled: titled)
+            }
         }
         .padding(3)
         .background(Capsule().fill(.white.opacity(0.08)))
@@ -104,14 +115,16 @@ private struct TabSwitcher: View {
 
     /// Seven tabs don't fit the ear beside the notch with titles, so only the open one has a
     /// title; the others show their icon (and a count where there is one).
-    private func item(_ value: AgentsTab, title: String, symbol: String) -> some View {
+    private func item(_ value: AgentsTab, title: String, symbol: String, titled: Bool)
+        -> some View
+    {
         let selected = tab == value
         let badge = count(value)
         return Button {
             withAnimation(.snappy(duration: 0.2)) { select(value) }
         } label: {
             Group {
-                if selected {
+                if selected && titled {
                     Label(badge > 0 ? "\(title) \(badge)" : title, systemImage: symbol)
                 } else if badge > 0 {
                     Label("\(badge)", systemImage: symbol)
@@ -122,7 +135,7 @@ private struct TabSwitcher: View {
             .font(.system(size: 11, weight: .semibold))
             .lineLimit(1).fixedSize()
             .foregroundStyle(selected ? .black : .white.opacity(0.7))
-            .padding(.horizontal, selected ? 10 : 8)
+            .padding(.horizontal, selected && titled ? 10 : 8)
             .padding(.vertical, 4)
             .background(Capsule().fill(selected ? Brand.lavender : .clear))
             .contentShape(Capsule())
