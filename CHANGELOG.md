@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.17.0
+
+- T3 Code: threads from the other computers linked to this one now show in the list (read through T3 Code's MCP tools, so Gamut must be connected). Projects are grouped per computer, rows and headers name it, and stop, steer and send work on them. Opening a remote thread's conversation is not supported yet.
+
 ## 1.16.0
 
 - Home: a grid of three columns by two rows. Drag a card's corner to resize it; what it shows adapts to the room it has. Five new cards: Clock, Playing, Agents, Usage and Clipboard. The Calendar shows the month and today side by side when it is wide.

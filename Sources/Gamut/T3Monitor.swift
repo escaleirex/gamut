@@ -274,6 +274,12 @@ final class T3Monitor {
 
     func send(_ text: String, to session: AgentSession) {
         guard let id = T3Threads.threadID(of: session) else { return }
+        if model.t3Control?.environmentID(ofThread: id) != nil {
+            // Another computer's thread: the local CLI doesn't know it.
+            model.t3Control?.send(text, mode: .auto, attachments: [], threadID: id)
+            model.replyDraft = ""
+            return
+        }
         model.replyError = nil
         model.replyDraft = ""
         Task {
@@ -289,7 +295,8 @@ final class T3Monitor {
     private func loadConversation() {
         guard !loadingConversation, !model.settings.privacyMode, model.agentsOpen,
             model.tab == .sessions, let session = model.selectedSession,
-            let id = T3Threads.threadID(of: session)
+            let id = T3Threads.threadID(of: session),
+            model.t3Control?.environmentID(ofThread: id) == nil
         else { return }
         loadingConversation = true
         Task {
@@ -321,11 +328,23 @@ final class T3Monitor {
             let instances = await Task.detached(priority: .utility) { T3CLI.providerInstances() }
                 .value
             if model.providerInstances != instances { model.providerInstances = instances }
+            // The environments linked to this computer, when Gamut is connected to T3 Code.
+            let remote = await model.t3Control?.linkedSessions() ?? []
+            // With several computers in the list, the local rows say which one they are.
+            let name = Host.current().localizedName
+            let all =
+                (remote.isEmpty
+                    ? sessions
+                    : sessions.map {
+                        var session = $0
+                        session.environment = name
+                        return session
+                    }) + remote
             polling = false
             // Each poll spawns the CLI: slow down when nothing is happening and nobody looks.
-            let busy = model.agentsOpen || sessions.contains { $0.activity != .idle }
+            let busy = model.agentsOpen || all.contains { $0.activity != .idle }
             nextPoll = Date().addingTimeInterval(busy ? 3 : 15)
-            if model.t3Sessions != sessions { model.t3Sessions = sessions }
+            if model.t3Sessions != all { model.t3Sessions = all }
         }
     }
 }

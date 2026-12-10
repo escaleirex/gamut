@@ -15,6 +15,12 @@ public struct T3Thread: Decodable, Equatable, Sendable {
     /// The account the thread runs on and its model, as `t3 thread list` reports them.
     public let providerInstanceId: String?
     public let model: String?
+    /// The project it belongs to; the MCP list gives the id, the title comes from the projects.
+    public var projectId: String?
+    /// Set on a subagent's thread, which is shown inside its parent, not as a row.
+    public var parentThreadId: String?
+    /// A thread whose run waits on another thread is working, not waiting on the user.
+    public var blockedOnThreadWait: Bool?
 }
 
 /// Turns T3 Code's thread list into agent sessions.
@@ -70,8 +76,11 @@ public enum T3Threads {
 
     /// A thread waits on the user when it has pending requests, whatever its run status says.
     public static func activity(for thread: T3Thread) -> AgentActivity {
-        if settled.contains(thread.status.lowercased()) { return .idle }
-        return (thread.pendingRequestCount ?? 0) > 0 ? .waitingForUser : .thinking
+        let status = thread.status.lowercased()
+        if settled.contains(status) { return .idle }
+        // The MCP list says "waiting" itself; the CLI's list only knows from the pending count.
+        let asking = status == "waiting" && thread.blockedOnThreadWait != true
+        return (thread.pendingRequestCount ?? 0) > 0 || asking ? .waitingForUser : .thinking
     }
 
     /// Whether `t3 thread list` shows enough: only a working thread can have pending requests.

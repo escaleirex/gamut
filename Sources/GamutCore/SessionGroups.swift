@@ -12,9 +12,12 @@ public struct SessionGroups: Equatable, Sendable {
     /// A project's sessions, the way T3 Code's sidebar files them.
     public struct ProjectGroup: Equatable, Sendable, Identifiable {
         public let name: String
+        /// The computer the project lives on, when sessions come from more than one.
+        public let environment: String?
         public var sessions: [AgentSession]
         public var icon: URL? { sessions.lazy.compactMap(\.projectIcon).first }
-        public var id: String { name }
+        /// Two computers may have a project of the same name: they stay separate groups.
+        public var id: String { "\(environment ?? "")/\(name)" }
     }
 
     /// T3 Code sessions by project, the most recently active project first. The office still
@@ -30,12 +33,20 @@ public struct SessionGroups: Equatable, Sendable {
             }
         }
         let t3 = sessions.filter { $0.provider == .t3 }.sorted { $0.updatedAt > $1.updatedAt }
-        t3Projects = Dictionary(grouping: t3) { $0.project ?? "No project" }
-            .map { ProjectGroup(name: $0.key, sessions: $0.value) }
-            .sorted {
-                ($0.sessions.first?.updatedAt ?? .distantPast)
-                    > ($1.sessions.first?.updatedAt ?? .distantPast)
-            }
+        struct Key: Hashable {
+            let environment: String?
+            let project: String
+        }
+        t3Projects = Dictionary(grouping: t3) {
+            Key(environment: $0.environment, project: $0.project ?? "No project")
+        }
+        .map {
+            ProjectGroup(name: $0.key.project, environment: $0.key.environment, sessions: $0.value)
+        }
+        .sorted {
+            ($0.sessions.first?.updatedAt ?? .distantPast)
+                > ($1.sessions.first?.updatedAt ?? .distantPast)
+        }
     }
 
     /// Providers that get a section of their own; T3 Code has its project groups instead.
@@ -54,7 +65,7 @@ public struct SessionGroups: Equatable, Sendable {
     /// its header and hides its rows.
     public func sectionRows(collapsed: Set<String> = []) -> [Int] {
         (Self.sectionProviders.map { code(for: $0).count }
-            + t3Projects.map { collapsed.contains($0.name) ? 0 : $0.sessions.count }
+            + t3Projects.map { collapsed.contains($0.id) ? 0 : $0.sessions.count }
             + [chats.count, listAFK.count])
             .enumerated().compactMap { index, count in
                 // A project is a section even when it is folded; the others only with rows.
@@ -68,7 +79,7 @@ public struct SessionGroups: Equatable, Sendable {
     /// Top to bottom as the list draws them; `collapsed` projects hide their rows.
     public func listOrder(collapsed: Set<String> = []) -> [AgentSession] {
         Self.sectionProviders.flatMap(code(for:))
-            + t3Projects.filter { !collapsed.contains($0.name) }.flatMap(\.sessions)
+            + t3Projects.filter { !collapsed.contains($0.id) }.flatMap(\.sessions)
             + chats + listAFK
     }
 }

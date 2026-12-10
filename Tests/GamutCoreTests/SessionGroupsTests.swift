@@ -53,7 +53,7 @@ private func t3(_ id: String, project: String?, age: TimeInterval, _ activity: A
     // They get project groups, not a provider section or a seat among the idle ones.
     #expect(groups.listAFK.isEmpty)
     #expect(groups.listOrder().map(\.id) == ["claude", "busy", "new", "old", "loose"])
-    #expect(groups.listOrder(collapsed: ["Hopper"]).map(\.id) == ["claude", "busy", "loose"])
+    #expect(groups.listOrder(collapsed: ["/Hopper"]).map(\.id) == ["claude", "busy", "loose"])
     // The office still has them at their desks.
     #expect(groups.code.contains { $0.id == "busy" })
 }
@@ -98,4 +98,16 @@ private func t3(_ id: String, project: String?, age: TimeInterval, _ activity: A
         #expect(SessionFilter.done.matches(session(.finished)))
         #expect(SessionFilter.all.matches(session(.idle)))
     }
+}
+
+@Test func sameProjectNameOnTwoComputersStaysTwoGroups() {
+    var here = t3("here", project: "Web", age: 5, .thinking)
+    here.environment = "Mac"
+    var there = t3("there", project: "Web", age: 10, .thinking)
+    there.environment = "PT-DESCALEIRA"
+    let groups = SessionGroups([here, there])
+
+    #expect(groups.t3Projects.map(\.environment) == ["Mac", "PT-DESCALEIRA"])
+    #expect(groups.t3Projects.map(\.id) == ["Mac/Web", "PT-DESCALEIRA/Web"])
+    #expect(groups.listOrder(collapsed: ["Mac/Web"]).map(\.id) == ["there"])
 }

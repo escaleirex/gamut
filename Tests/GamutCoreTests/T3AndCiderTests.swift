@@ -556,3 +556,61 @@ import Testing
                 == nil)
     }
 }
+
+@Suite struct T3EnvironmentTests {
+    private let links = Data(
+        #"""
+        {"environmentId":"local","links":[
+         {"environmentId":"e1","label":"PT-DESCALEIRA","status":"reachable","access":"full-access"},
+         {"environmentId":"e2","label":"toxicity","status":"unreachable","lastError":"timeout"},
+         {"environmentId":"e3","status":"reachable"}]}
+        """#.utf8)
+
+    private let list = Data(
+        #"""
+        {"threads":[
+         {"threadId":"t1","projectId":"p1","title":"Audit","status":"running","settled":false,
+          "updatedAt":"2026-12-10T22:45:44.832Z","providerInstanceId":"claudeAgent","model":"claude-opus-5-5",
+          "link":"t3-thread://v2/e1/t1","parentThreadId":null},
+         {"threadId":"thread:subagent:x","projectId":"p1","title":"Child","status":"running",
+          "parentThreadId":"t1","relationshipToParent":"subagent"},
+         {"threadId":"t2","projectId":"p2","title":"Ask","status":"waiting","settled":false},
+         {"threadId":"t3","projectId":"p2","title":"Rest","status":"completed","settled":false},
+         {"threadId":"t4","projectId":"p2","title":"Done","status":"completed","settled":true}],
+         "nextCursor":null,"total":5}
+        """#.utf8)
+
+    @Test func onlyReachableEnvironmentsAreRead() {
+        let found = T3Environments.reachable(fromLinks: links)
+        #expect(found.map(\.id) == ["e1", "e3"])
+        #expect(found.map(\.label) == ["PT-DESCALEIRA", "e3"])
+    }
+
+    @Test func subagentsAreNotRows() {
+        #expect(T3Environments.threads(fromList: list).map(\.threadId) == ["t1", "t2", "t3", "t4"])
+    }
+
+    @Test func threadsBecomeSessionsLabelledWithTheirEnvironment() {
+        let environment = T3Environment(id: "e1", label: "PT-DESCALEIRA")
+        let sessions = T3Environments.sessions(
+            T3Environments.threads(fromList: list), in: environment,
+            projects: ["p1": "Construct", "p2": "Hopper"], now: Date())
+        let byTitle = Dictionary(uniqueKeysWithValues: sessions.map { ($0.title ?? "", $0) })
+        // The settled, finished thread stays out; the others are all there.
+        #expect(Set(byTitle.keys) == ["Audit", "Ask", "Rest"])
+        #expect(byTitle["Audit"]?.activity == .thinking)
+        #expect(byTitle["Ask"]?.activity == .waitingForUser)
+        #expect(byTitle["Rest"]?.activity == .idle)
+        #expect(sessions.allSatisfy { $0.environment == "PT-DESCALEIRA" && $0.cwd == nil })
+        #expect(byTitle["Audit"]?.project == "Construct")
+        #expect(byTitle["Audit"]?.id == "t3:t1")
+    }
+
+    @Test func waitingOnAnotherThreadIsNotWaitingOnTheUser() throws {
+        let data = Data(
+            #"{"threads":[{"threadId":"a","title":"A","status":"waiting","blockedOnThreadWait":true}]}"#
+                .utf8)
+        let thread = try #require(T3Threads.decode(data).first)
+        #expect(T3Threads.activity(for: thread) == .thinking)
+    }
+}

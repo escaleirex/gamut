@@ -309,14 +309,14 @@ struct SessionsListView: View {
     /// A T3 Code project, folded open or shut like in its sidebar.
     @ViewBuilder
     private func projectSection(_ project: SessionGroups.ProjectGroup) -> some View {
-        let collapsed = model.collapsedProjects.contains(project.name)
+        let collapsed = model.collapsedProjects.contains(project.id)
         VStack(alignment: .leading, spacing: 6) {
             Button {
                 withAnimation(.snappy) {
                     if collapsed {
-                        model.collapsedProjects.remove(project.name)
+                        model.collapsedProjects.remove(project.id)
                     } else {
-                        model.collapsedProjects.insert(project.name)
+                        model.collapsedProjects.insert(project.id)
                     }
                 }
             } label: {
@@ -325,6 +325,11 @@ struct SessionsListView: View {
                     Text(project.name)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.85))
+                    if let environment = project.environment {
+                        Text(environment)
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.35))
+                    }
                     Text("\(project.sessions.count)")
                         .font(.system(size: 10, weight: .medium).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.35))
@@ -337,7 +342,9 @@ struct SessionsListView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.notch)
-            .accessibilityLabel("\(project.name), \(collapsed ? "collapsed" : "expanded")")
+            .accessibilityLabel(
+                "\(project.name)\(project.environment.map { " on \($0)" } ?? ""), \(collapsed ? "collapsed" : "expanded")"
+            )
             if !collapsed {
                 ForEach(project.sessions) { row(for: $0) }
             }

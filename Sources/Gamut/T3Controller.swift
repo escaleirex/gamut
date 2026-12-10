@@ -60,6 +60,65 @@ final class T3Controller {
         Task { await refresh() }
     }
 
+    /// What each linked environment showed last time, so one that fails to answer for a moment
+    /// keeps its rows instead of blinking out of the list.
+    private var linked: [String: [AgentSession]] = [:]
+    private var projectTitles: [String: [String: String]] = [:]
+    /// The linked environment each remote thread lives in, by thread id.
+    private var remoteThreads: [String: String] = [:]
+
+    func environmentID(ofThread threadID: String) -> String? { remoteThreads[threadID] }
+
+    private nonisolated static func target(
+        _ threadID: String, in environment: String?, _ extra: [String: Any] = [:]
+    ) -> [String: Any] {
+        var args: [String: Any] = extra
+        args["threadId"] = threadID
+        if let environment { args["environmentId"] = environment }
+        return args
+    }
+
+    /// The open threads of the environments linked to this computer, read through T3 Code's MCP
+    /// tools; nil while Gamut isn't connected, since `t3 thread list` only sees this computer.
+    func linkedSessions() async -> [AgentSession]? {
+        guard await api.isConnected,
+            let answer = try? await api.call("t3_environment_links", [:])
+        else {
+            linked = [:]
+            return nil
+        }
+        let environments = T3Environments.reachable(fromLinks: Data(answer.utf8))
+        linked = linked.filter { id, _ in environments.contains { $0.id == id } }
+        for environment in environments {
+            guard
+                let list = try? await api.call(
+                    "t3_thread_list",
+                    [
+                        "allProjects": true, "environmentId": environment.id, "settled": false,
+                        "limit": 100,
+                    ])
+            else { continue }
+            let threads = T3Environments.threads(fromList: Data(list.utf8))
+            var titles = projectTitles[environment.id] ?? [:]
+            if threads.contains(where: { $0.projectId.map { titles[$0] == nil } ?? false }),
+                let projects = try? await api.call(
+                    "t3_project_list", ["environmentId": environment.id, "limit": 200])
+            {
+                titles = T3Environments.projectTitles(fromList: Data(projects.utf8))
+                projectTitles[environment.id] = titles
+            }
+            linked[environment.id] = T3Environments.sessions(
+                threads, in: environment, projects: titles, now: Date())
+        }
+        remoteThreads = [:]
+        for (id, sessions) in linked {
+            for session in sessions {
+                if let thread = T3Threads.threadID(of: session) { remoteThreads[thread] = id }
+            }
+        }
+        return linked.values.flatMap { $0 }
+    }
+
     func refresh() async {
         let connected = await api.isConnected
         if model.t3Connected != connected { model.t3Connected = connected }
@@ -106,16 +165,22 @@ final class T3Controller {
     }
 
     func stop(threadID: String) {
-        run { try await self.api.call("t3_thread_interrupt", ["threadId": threadID]) }
+        let environment = remoteThreads[threadID]
+        run {
+            try await self.api.call(
+                "t3_thread_interrupt", Self.target(threadID, in: environment))
+        }
     }
 
     func send(_ text: String, mode: T3SendMode, attachments: [ComposerAttachment], threadID: String)
     {
+        let environment = remoteThreads[threadID]
         run {
             if attachments.isEmpty {
                 try await self.api.call(
                     "t3_thread_send",
-                    ["threadId": threadID, "message": text, "mode": mode.rawValue])
+                    Self.target(
+                        threadID, in: environment, ["message": text, "mode": mode.rawValue]))
                 return
             }
             var sent: [[String: Any]] = []
@@ -146,7 +211,7 @@ final class T3Controller {
             }
             try await self.api.call(
                 "t3_thread_send_attachments",
-                ["threadId": threadID, "message": text, "attachments": sent])
+                Self.target(threadID, in: environment, ["message": text, "attachments": sent]))
         }
     }
 
