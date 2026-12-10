@@ -4,6 +4,7 @@ import SwiftUI
 /// Opened with a double tap: who is doing what, as a list or as an office.
 struct AgentsPanelView: View {
     let model: NotchModel
+    @Environment(\.notchGeometry) private var geometry
 
     private var working: Int { model.sessions.filter { $0.activity.isWorking }.count }
 
@@ -16,7 +17,7 @@ struct AgentsPanelView: View {
                     select: model.select
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Spacer().frame(width: model.geometry.notch.width)
+                Spacer().frame(width: geometry.notch.width)
                 HStack(spacing: 12) {
                     if model.tab == .sessions {
                         StatusSummary(
@@ -66,7 +67,7 @@ struct AgentsPanelView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .padding(.horizontal, 16)
-            .frame(height: max(model.geometry.notch.height, 32))
+            .frame(height: max(geometry.notch.height, 32))
 
             // The old page fades out as the new one fades in.
             ZStack {

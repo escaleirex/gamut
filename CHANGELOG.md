@@ -4,8 +4,9 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.18.0
 
+- Displays: with the MacBook and external displays both allowed, the island now shows on all of them at once instead of following the pointer. Music, agents and permissions look the same everywhere; opening the player, the panel or a permission request happens on the display the pointer is on, and the others stay at rest.
 - T3 Code: while Gamut isn't connected, the list says that connecting also brings the threads of your other computers.
 
 ## 1.17.1

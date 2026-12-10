@@ -196,7 +196,7 @@ struct SettingsView: View {
                 .fixedSize()
             }
             Text(
-                "With both, the island moves to the display the pointer is on. A Mac without a built-in display always uses its external ones."
+                "With both, the island shows on every display; only the one the pointer is on opens. A Mac without a built-in display always uses its external ones."
             )
             .font(.caption).foregroundStyle(.secondary)
         }

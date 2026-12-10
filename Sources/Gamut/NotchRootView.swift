@@ -1,24 +1,47 @@
+import CoreGraphics
 import GamutCore
 import SwiftUI
 
+private struct NotchGeometryKey: EnvironmentKey {
+    static let defaultValue = NotchGeometry(
+        screenFrame: CGRect(x: 0, y: 0, width: 1440, height: 900), topLeftArea: nil,
+        topRightArea: nil)
+}
+
+extension EnvironmentValues {
+    /// The display this island is on; each display has its own.
+    var notchGeometry: NotchGeometry {
+        get { self[NotchGeometryKey.self] }
+        set { self[NotchGeometryKey.self] = newValue }
+    }
+}
+
 struct NotchRootView: View {
     let model: NotchModel
+    /// The display this view is for; nil is the model's own (previews).
+    var display: CGDirectDisplayID?
+    var displayGeometry: NotchGeometry?
 
-    private var mode: NotchMode { model.mode }
+    private var geometry: NotchGeometry { displayGeometry ?? model.geometry }
+    private var mode: NotchMode {
+        model.mode.shown(
+            onActiveDisplay: display == nil || display == model.activeDisplay,
+            resting: model.restingMode)
+    }
     private var size: CGSize {
         NotchLayout.size(
-            for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
+            for: mode, geometry: geometry, lyrics: model.lyrics != nil,
             statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
             dictationRows: model.dictationRows, agentsBody: model.agentsBody)
     }
     /// How far the island's top corners flare out into the screen edge, like a notch's shoulders.
     private var flare: CGFloat {
-        model.geometry.hasHardwareNotch && mode != .hidden ? NotchShape.flare : 0
+        geometry.hasHardwareNotch && mode != .hidden ? NotchShape.flare : 0
     }
     private var shape: NotchShape {
         let radius = NotchLayout.bottomRadius(for: mode, dictationRows: model.dictationRows)
         return NotchShape(
-            radius: radius, flare: flare, topRadius: model.geometry.hasHardwareNotch ? 0 : radius)
+            radius: radius, flare: flare, topRadius: geometry.hasHardwareNotch ? 0 : radius)
     }
 
     var body: some View {
@@ -31,6 +54,7 @@ struct NotchRootView: View {
                     model.renderingStill
                         ? .identity : .opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
         }
+        .environment(\.notchGeometry, geometry)
         .frame(width: size.width + 2 * flare, height: size.height)
         .clipShape(shape)
         .shadow(
@@ -39,7 +63,7 @@ struct NotchRootView: View {
             radius: 18, y: 8
         )
         // Without a hardware notch the hidden island would be a visible black pill.
-        .opacity(mode == .hidden && !model.geometry.hasHardwareNotch ? 0 : 1)
+        .opacity(mode == .hidden && !geometry.hasHardwareNotch ? 0 : 1)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         // Stills must show the settled state, not the first frame of a transition.
         .animation(

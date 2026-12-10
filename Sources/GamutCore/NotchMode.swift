@@ -26,6 +26,12 @@ public enum NotchMode: Hashable, Sendable {
         pointerOverIsland && [.expanded, .agents, .attention, .permission].contains(self)
     }
 
+    /// What a display the pointer is not on shows. The open states (player, panel, permission)
+    /// belong to the display being used; the others show what that display would at rest.
+    public func shown(onActiveDisplay active: Bool, resting: NotchMode) -> NotchMode {
+        active || ![.expanded, .agents, .permission].contains(self) ? self : resting
+    }
+
     public static func resolve(
         current: NotchMode, isPlaying: Bool, hasTrack: Bool, isHovering: Bool,
         agentsOpen: Bool, signal: AttentionTracker.Signal? = nil, showStatus: Bool = false,
