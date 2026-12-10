@@ -11,7 +11,7 @@ struct ClipboardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            header
+            header.padding(.trailing, 16)
             if !model.settings.keepClipboardHistory {
                 note("Clipboard history is off in Settings → General → Privacy.")
             } else if shown.isEmpty {
@@ -21,6 +21,9 @@ struct ClipboardView: View {
             }
         }
         .foregroundStyle(.white)
+        // The shelf runs to the island's right and bottom edges instead of stopping at the page margin.
+        .padding(.trailing, -16)
+        .padding(.bottom, -10)
     }
 
     private var header: some View {
