@@ -435,7 +435,11 @@ final class NotchModel {
             return AgentsLayout.clipboardHeight(items: clipboard.matching(clipQuery).count)
         case .files:
             return AgentsLayout.filesHeight(staged: staged.count)
-        case .home, .playing, .notes: return NotchLayout.agentsSize.height
+        case .playing:
+            // The player and its lyrics need less room than the lists do.
+            return musicBrowserOpen || musicQueueOpen
+                ? NotchLayout.agentsSize.height : NotchLayout.playingHeight
+        case .home, .notes: return NotchLayout.agentsSize.height
         }
     }
 
@@ -655,6 +659,8 @@ final class NotchModel {
 enum NotchLayout {
     static let expandedSize = CGSize(width: 440, height: 128)
     static let agentsSize = CGSize(width: 800, height: 340)
+    /// The Playing page: artwork, controls and a handful of lyric lines.
+    static let playingHeight: CGFloat = 272
     static let permissionSize = CGSize(width: 440, height: 96)
     /// The dictating island is a notch band; the words open it downward.
     static let dictatingEar: CGFloat = 58

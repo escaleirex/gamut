@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-10
+
+### Changed
+
+- The Playing page is shorter: the island no longer leaves empty space under the player. It
+  still grows for the search and the queue.
+
 ## [1.6.1] - 2026-12-10
 
 ### Added
