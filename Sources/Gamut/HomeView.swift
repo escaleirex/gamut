@@ -261,29 +261,16 @@ private struct CalendarCard: View {
         } accessory: {
             // Edit mode puts its own buttons in this corner.
             if !model.homeEditing {
-                HStack(spacing: 0) {
-                    mode("Month", selected: !showsToday)
-                    mode("Today", selected: showsToday)
+                GlassTabs(
+                    values: [false, true], selection: showsToday,
+                    select: { model.settings.calendarShowsToday = $0 }
+                ) { today in
+                    Text(today ? "Today" : "Month")
+                        .font(.system(size: 10, weight: .semibold))
+                        .padding(.horizontal, 8).padding(.vertical, 2)
                 }
-                .padding(2)
-                .background(Capsule().fill(.white.opacity(0.08)))
             }
         }
-    }
-
-    private func mode(_ title: String, selected: Bool) -> some View {
-        Button {
-            withAnimation(.smooth(duration: 0.25)) {
-                model.settings.calendarShowsToday = title == "Today"
-            }
-        } label: {
-            Text(title).font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.white.opacity(selected ? 1 : 0.5))
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(Capsule().fill(.white.opacity(selected ? 0.18 : 0)))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.notch)
     }
 
     @ViewBuilder private var today: some View {

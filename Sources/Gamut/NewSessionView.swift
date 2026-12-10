@@ -29,8 +29,14 @@ struct NewSessionView: View {
                 .foregroundStyle(.white)
                 Spacer()
                 if model.availableAgents.count > 1 {
-                    HStack(spacing: 4) {
-                        ForEach(model.availableAgents, id: \.self, content: agentButton)
+                    GlassTabs(
+                        values: model.availableAgents, selection: model.newSessionAgent,
+                        tint: ClaudeLook.orange, select: model.chooseNewSessionAgent
+                    ) { agent in
+                        Text(agent.name)
+                            .font(.system(size: 10, weight: .semibold))
+                            .padding(.horizontal, 9)
+                            .frame(height: 20)
                     }
                 }
             }
@@ -57,22 +63,6 @@ struct NewSessionView: View {
         model.newSessionAgent == .t3
             ? "No projects in T3 Code yet. Add one there first."
             : "No recent folders yet. Choose one."
-    }
-
-    private func agentButton(_ agent: NewSession.Agent) -> some View {
-        let selected = model.newSessionAgent == agent
-        return Button {
-            model.chooseNewSessionAgent(agent)
-        } label: {
-            Text(agent.name)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(selected ? .black : .white.opacity(0.7))
-                .padding(.horizontal, 9)
-                .frame(height: 22)
-                .background(Capsule().fill(selected ? ClaudeLook.orange : .white.opacity(0.09)))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.notch)
     }
 
     private var otherFolderButton: some View {

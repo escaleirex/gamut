@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.10.4
+
+- The selected-tab highlight keeps its lavender tint when the island opens; macOS greyed tinted glass out until the panel was clicked.
+- Every segmented choice in the island now works like the main tab bar, Liquid Glass and drag included: the agents filter (All · Working · Waiting · Done), the calendar's Month/Today and the new-session agent picker.
+
 ## 1.10.3
 
 - Dragging across the tab bar is smooth: the highlight lifts and follows the pointer continuously, stretching between tab widths, and the page under it opens when you let go instead of the pages and the bar jumping on every tab crossed.
