@@ -1,7 +1,7 @@
 import Foundation
 
 /// The players Gamut can browse and start music in.
-public enum MusicSource: String, CaseIterable, Identifiable, Sendable {
+public enum MusicSource: String, CaseIterable, Identifiable, Codable, Sendable {
     case cider, appleMusic, spotify
 
     public var id: String { rawValue }

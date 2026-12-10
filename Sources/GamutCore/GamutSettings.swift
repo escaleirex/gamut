@@ -63,6 +63,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var cleanupModel = CleanupModel.defaultID
     /// Cider's external-app token (Cider → Settings → Connectivity). Empty turns Cider off.
     public var ciderToken = ""
+    /// The service the music browser and the queue work with.
+    public var musicProvider = MusicSource.cider
     /// The clipboard page remembers what was copied, in memory only.
     public var keepClipboardHistory = true
     /// Install new releases from GitHub on its own, while the island is idle.
@@ -152,6 +154,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
             ?? defaults.cleanupModel
         ciderToken =
             try container.decodeIfPresent(String.self, forKey: .ciderToken) ?? defaults.ciderToken
+        musicProvider =
+            try container.decodeIfPresent(MusicSource.self, forKey: .musicProvider)
+            ?? defaults.musicProvider
         keepClipboardHistory =
             try container.decodeIfPresent(Bool.self, forKey: .keepClipboardHistory)
             ?? defaults.keepClipboardHistory

@@ -176,25 +176,77 @@ final class MusicBrowser {
     // MARK: Queue
 
     func refreshQueue() {
+        switch model.nowPlaying?.bundleID {
+        case CiderPlayback.bundleID: refreshCiderQueue()
+        case MusicSource.appleMusic.bundleID:
+            Task {
+                let items = MusicCatalog.parse(rows: await script(Self.queueScript))
+                model.musicQueue = items
+                model.musicQueueCurrent = items.isEmpty ? nil : 0
+            }
+        default: break
+        }
+    }
+
+    private func refreshCiderQueue() {
         guard let request = CiderPlayback.request("queue", token: model.settings.ciderToken)
         else { return }
         Task {
             guard let (data, _) = try? await URLSession.shared.data(for: request) else { return }
-            model.musicQueue = MusicCatalog.parse(queue: data)
+            let items = MusicCatalog.parse(queue: data)
+            model.musicQueue = items
+            let id = model.nowPlaying?.trackURI
+            model.musicQueueCurrent = items.firstIndex { $0.id == id }
         }
     }
 
     func jump(to index: Int) {
-        guard
-            let request = CiderPlayback.jumpRequest(
-                index: index, token: model.settings.ciderToken)
-        else { return }
-        Task {
-            _ = try? await URLSession.shared.data(for: request)
-            try? await Task.sleep(for: .milliseconds(400))
-            refreshQueue()
+        switch model.nowPlaying?.bundleID {
+        case CiderPlayback.bundleID:
+            guard
+                let request = CiderPlayback.jumpRequest(
+                    index: index, token: model.settings.ciderToken)
+            else { return }
+            Task {
+                _ = try? await URLSession.shared.data(for: request)
+                try? await Task.sleep(for: .milliseconds(400))
+                refreshQueue()
+            }
+        case MusicSource.appleMusic.bundleID:
+            guard model.musicQueue.indices.contains(index),
+                let position = Int(model.musicQueue[index].id)
+            else { return }
+            Task {
+                _ = await script(
+                    "tell application id \"com.apple.Music\" to play track \(position) of current playlist"
+                )
+                try? await Task.sleep(for: .milliseconds(400))
+                refreshQueue()
+            }
+        default: break
         }
     }
+
+    /// The rest of the playlist the Music app is playing from, starting at the current track.
+    /// Rows are `song \t position \t title \t artist`, like the other scripts.
+    private static let queueScript = """
+        tell application id "com.apple.Music"
+            set out to ""
+            try
+                set total to count of tracks of current playlist
+                set startAt to index of current track
+                set endAt to startAt + 59
+                if endAt > total then set endAt to total
+                set slice to tracks startAt thru endAt of current playlist
+                set titles to name of slice
+                set performers to artist of slice
+                repeat with i from 1 to count of titles
+                    set out to out & "song" & tab & (startAt + i - 1) & tab & (item i of titles) & tab & (item i of performers) & linefeed
+                end repeat
+            end try
+            return out
+        end tell
+        """
 
     // MARK: Playing
 

@@ -258,3 +258,41 @@ import Testing
         #expect(MusicCatalog.quote("a\"b\\c") == "\"a\\\"b\\\\c\"")
     }
 }
+
+@Suite struct AppleLyricsTests {
+    private let wordTTML = """
+        <tt><body><div>\
+        <p begin="1:02.500" end="1:05.000"><span begin="1:02.500" end="1:03.000">Like</span> \
+        <span begin="1:03.000" end="1:03.500">the</span> <span begin="1:03.500" end="1:04.000">Phoe</span>\
+        <span begin="1:04.000" end="1:05.000">nix</span>\
+        <span ttm:role="x-bg"><span begin="1:04.000" end="1:05.000">(oh)</span></span></p>\
+        <p begin="70.5s" end="72s">Plain line</p></div></body></tt>
+        """
+
+    @Test func wordsKeepTheirTimingAndSpacing() throws {
+        let lyrics = try #require(TTML.lyrics(from: wordTTML))
+        #expect(lyrics.lines.map(\.time) == [62.5, 70.5])
+        #expect(lyrics.lines[0].text == "Like the Phoenix")
+        let words = lyrics.lines[0].words
+        #expect(words.map(\.text) == ["Like", "the", "Phoe", "nix"])
+        #expect(words.map(\.spaceAfter) == [true, true, false, false])
+        #expect(lyrics.lines[1].words.isEmpty)
+        #expect(lyrics.hasWords)
+        #expect(words[0].progress(at: 62.75) == 0.5)
+    }
+
+    @Test func clockFormats() {
+        #expect(TTML.clock("1:02.706") == 62.706)
+        #expect(TTML.clock("6.728s") == 6.728)
+        #expect(TTML.clock("1:00:01") == 3601)
+        #expect(TTML.clock("x") == nil)
+    }
+
+    @Test func amapiReplyCarriesTheTTML() throws {
+        let reply = try JSONSerialization.data(withJSONObject: [
+            "data": ["data": [["attributes": ["ttml": wordTTML]]]]
+        ])
+        #expect(AppleLyrics.lyrics(amapi: reply)?.lines.count == 2)
+        #expect(AppleLyrics.lyrics(amapi: Data(#"{"data":{"errors":[]}}"#.utf8)) == nil)
+    }
+}

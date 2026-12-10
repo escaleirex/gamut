@@ -5,10 +5,7 @@ import SwiftUI
 struct MusicQueueView: View {
     let model: NotchModel
 
-    private var current: Int? {
-        guard let id = model.nowPlaying?.trackURI else { return nil }
-        return model.musicQueue.firstIndex { $0.id == id }
-    }
+    private var current: Int? { model.musicQueueCurrent }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -17,7 +14,9 @@ struct MusicQueueView: View {
         }
         .foregroundStyle(.white)
         // The queue moves on by itself when a track ends.
-        .task(id: model.nowPlaying?.trackURI) { model.onQueueRefresh() }
+        .task(id: "\(model.nowPlaying?.trackURI ?? "")|\(model.nowPlaying?.title ?? "")") {
+            model.onQueueRefresh()
+        }
     }
 
     private var header: some View {

@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-10
+
+### Added
+
+- Word-by-word lyrics: with Cider, songs that Apple times by word or syllable light up as they
+  are sung, like in Apple Music. Other songs keep line-by-line lyrics (Apple's own through
+  Cider, otherwise lrclib.net).
+- Settings → Music service: pick Cider, Apple Music or Spotify. The Playing page's search and
+  recents work with that service, so the switch between the three is gone.
+- The queue also works with the Music app (the rest of the playlist it is playing from).
+  Spotify does not let other apps read its queue.
+
+### Changed
+
+- The line being sung is larger on the Playing page.
+
 ## [1.5.2] - 2026-12-10
 
 ### Changed

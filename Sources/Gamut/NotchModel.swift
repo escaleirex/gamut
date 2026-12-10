@@ -218,7 +218,8 @@ final class NotchModel {
     var battery: BatteryState?
     /// The Playing page's browser: search and recents in the player chosen at the top.
     var musicBrowserOpen = false
-    var musicSource: MusicSource = .cider
+    /// What the browser searches: the service picked in Settings.
+    var musicSource: MusicSource { settings.musicProvider }
     var musicQuery = ""
     var musicResults: [MusicItem] = []
     var musicRecents: [MusicItem] = []
@@ -226,6 +227,8 @@ final class NotchModel {
     /// Cider's play queue, in order, while the Playing page shows it.
     var musicQueueOpen = false
     var musicQueue: [MusicItem] = []
+    /// Where the playing track sits in `musicQueue`.
+    var musicQueueCurrent: Int?
     var musicNote: String?
     /// The Notes page's text; loaded at launch and saved by the page as it changes.
     var notes = ""
@@ -445,14 +448,7 @@ final class NotchModel {
         onCommand(command)
     }
 
-    /// Opens the browser in the player that is playing, or the first one that is running.
     func openMusicBrowser() {
-        let running = MusicSource.allCases.filter {
-            !NSRunningApplication.runningApplications(withBundleIdentifier: $0.bundleID).isEmpty
-        }
-        musicSource =
-            nowPlaying.flatMap { MusicSource(bundleID: $0.bundleID) } ?? running.first
-            ?? musicSource
         musicQuery = ""
         musicBrowserOpen = true
         onMusicQuery()

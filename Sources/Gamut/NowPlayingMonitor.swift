@@ -135,6 +135,7 @@ final class NowPlayingMonitor {
     private var nextExtraSample = Date.distantPast
     /// Full artist lists by Spotify track URI; AppleScript only knows the first artist.
     private let spotifyArtists = NSCache<NSString, NSString>()
+    private var ciderStorefront: String?
     private let mediaCache = MediaDiskCache(directory: GamutPaths.mediaCache)
 
     init(model: NotchModel) {
@@ -414,7 +415,35 @@ final class NowPlayingMonitor {
         }
     }
 
+    /// Apple's own lyrics, through Cider: timed word by word for many songs.
+    private func loadAppleLyrics(for track: NowPlaying) async -> Lyrics? {
+        let token = model.settings.ciderToken
+        guard track.bundleID == CiderPlayback.bundleID, let id = track.trackURI,
+            !id.isEmpty, id.allSatisfy(\.isNumber)
+        else { return nil }
+        if ciderStorefront == nil,
+            let request = CiderPlayback.amapiRequest(
+                path: MusicCatalog.storefrontPath, token: token),
+            let (data, _) = try? await URLSession.shared.data(for: request)
+        {
+            ciderStorefront = MusicCatalog.parse(storefront: data)
+        }
+        let path = AppleLyrics.path(songID: id, storefront: ciderStorefront ?? "us")
+        let key = "apple-lyrics:\(path)"
+        if let cached = await mediaCache.data(for: key) { return AppleLyrics.lyrics(amapi: cached) }
+        guard let request = CiderPlayback.amapiRequest(path: path, token: token),
+            let (data, _) = try? await URLSession.shared.data(for: request),
+            let lyrics = AppleLyrics.lyrics(amapi: data)
+        else { return nil }
+        await mediaCache.insert(data, for: key)
+        return lyrics
+    }
+
     private func loadLyrics(for track: NowPlaying) async {
+        if let lyrics = await loadAppleLyrics(for: track) {
+            if model.nowPlaying?.isSameTrack(as: track) == true { model.lyrics = lyrics }
+            return
+        }
         guard let url = LRCLib.url(for: track) else { return }
         let key = "lyrics:" + url.absoluteString
         if let cached = await mediaCache.data(for: key), let lyrics = LRCLib.lyrics(from: cached) {

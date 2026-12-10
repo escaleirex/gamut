@@ -241,6 +241,21 @@ enum PreviewRenderer {
         [02:05.00] And we are home
         """
 
+    /// The sample lyrics with the line at 1:05 timed word by word, as Apple's lyrics are.
+    static func wordSyncedSample() -> Lyrics? {
+        guard let plain = Lyrics(lrc: sampleLyricsText) else { return nil }
+        let words = ["Like", "a", "diamond", "in", "the", "sky"]
+        let timed = words.enumerated().map {
+            Lyrics.Word(
+                time: 68.5 + Double($0.offset) * 0.9, end: 69.4 + Double($0.offset) * 0.9,
+                text: $0.element)
+        }
+        return Lyrics(
+            lines: plain.lines.map {
+                $0.time == 65 ? Lyrics.Line(time: 65, text: $0.text, words: timed) : $0
+            })
+    }
+
     static func makeModel(_ scene: Scene, geometry sceneGeometry: NotchGeometry) -> NotchModel {
         let model = NotchModel(geometry: sceneGeometry)
         model.renderingStill = true
@@ -311,6 +326,7 @@ enum PreviewRenderer {
         if scene.queue {
             model.nowPlaying?.bundleID = CiderPlayback.bundleID
             model.nowPlaying?.trackURI = "2"
+            model.musicQueueCurrent = 1
             model.musicQueueOpen = true
             model.musicQueue = [
                 MusicItem(
@@ -339,7 +355,7 @@ enum PreviewRenderer {
         }
         if scene.pages {
             fillPages(model, now: Date())
-            model.lyrics = Lyrics(lrc: sampleLyricsText)
+            model.lyrics = Self.wordSyncedSample()
         }
         if scene.newSession {
             model.newSessionOpen = true

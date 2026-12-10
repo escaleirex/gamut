@@ -215,6 +215,14 @@ struct SettingsView: View {
                 Text("Safari and Chrome require Allow JavaScript from Apple Events.")
             }
             .disabled(!model.settings.showMusic)
+            Picker("Music service", selection: $model.settings.musicProvider) {
+                ForEach(MusicSource.allCases) { Text($0.name).tag($0) }
+            }
+            Text(
+                "What the Playing page's search, recents and queue work with. Spotify can play a pasted link and open its own search; it has no queue or recents for other apps."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
             SecureField("Cider API token", text: $model.settings.ciderToken)
                 .disabled(!model.settings.showMusic)
             Text(

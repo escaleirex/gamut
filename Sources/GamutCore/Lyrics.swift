@@ -2,12 +2,49 @@ import Foundation
 
 /// Time-synced lyrics in the LRC format: `[mm:ss.xx] text`.
 public struct Lyrics: Equatable, Sendable {
+    /// A word, or a syllable, with the time it is sung; Apple's "Word" and "Syllable" lyrics.
+    public struct Word: Equatable, Sendable {
+        public let time: TimeInterval
+        public let end: TimeInterval
+        public let text: String
+        /// False inside a split word, like "Phoe" + "nix".
+        public let spaceAfter: Bool
+
+        public init(time: TimeInterval, end: TimeInterval, text: String, spaceAfter: Bool = true) {
+            self.time = time
+            self.end = end
+            self.text = text
+            self.spaceAfter = spaceAfter
+        }
+
+        /// 0 before the word is sung, 1 once it is done.
+        public func progress(at position: TimeInterval) -> Double {
+            guard end > time else { return position >= time ? 1 : 0 }
+            return min(max((position - time) / (end - time), 0), 1)
+        }
+    }
+
     public struct Line: Equatable, Sendable {
         public let time: TimeInterval
         public let text: String
+        /// Empty when the source only times whole lines.
+        public let words: [Word]
+
+        public init(time: TimeInterval, text: String, words: [Word] = []) {
+            self.time = time
+            self.text = text
+            self.words = words
+        }
     }
 
     public let lines: [Line]
+
+    public init(lines: [Line]) {
+        self.lines = lines
+    }
+
+    /// True when at least one line is timed word by word.
+    public var hasWords: Bool { lines.contains { !$0.words.isEmpty } }
 
     /// Nil when the text has no timed lines, e.g. plain lyrics.
     public init?(lrc: String) {
@@ -47,6 +84,128 @@ public struct Lyrics: Equatable, Sendable {
         guard parts.count == 2, let minutes = Double(parts[0]), let seconds = Double(parts[1])
         else { return nil }
         return minutes * 60 + seconds
+    }
+}
+
+/// Apple Music's lyrics as TTML, through Cider's proxy of the Apple Music API: line timing for
+/// most songs, word or syllable timing for many.
+public enum AppleLyrics {
+    public static func path(songID: String, storefront: String) -> String {
+        "/v1/catalog/\(storefront)/songs/\(songID)/syllable-lyrics"
+    }
+
+    /// The reply of `amapi/run-v3`: `{"data":{"data":[{"attributes":{"ttml":"…"}}]}}`.
+    public static func lyrics(amapi data: Data) -> Lyrics? {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+            let rows = (root["data"] as? [String: Any])?["data"] as? [[String: Any]],
+            let ttml = (rows.first?["attributes"] as? [String: Any])?["ttml"] as? String
+        else { return nil }
+        return TTML.lyrics(from: ttml)
+    }
+}
+
+/// Reads `<p begin>` lines and the `<span begin end>` words inside them. Background vocals
+/// (`ttm:role="x-bg"`) are left out: they would crowd the line.
+enum TTML {
+    static func lyrics(from ttml: String) -> Lyrics? {
+        let reader = Reader()
+        let parser = XMLParser(data: Data(ttml.utf8))
+        parser.delegate = reader
+        guard parser.parse(), !reader.lines.isEmpty else { return nil }
+        return Lyrics(lines: reader.lines.sorted { $0.time < $1.time })
+    }
+
+    /// `1:02.706`, `46.220`, `6.728s` or `1:02:03.5`.
+    static func clock(_ text: String?) -> TimeInterval? {
+        guard var text else { return nil }
+        if text.hasSuffix("s") { text.removeLast() }
+        var total = 0.0
+        for part in text.split(separator: ":", omittingEmptySubsequences: false) {
+            guard let value = Double(part) else { return nil }
+            total = total * 60 + value
+        }
+        return total
+    }
+
+    private final class Reader: NSObject, XMLParserDelegate {
+        var lines: [Lyrics.Line] = []
+        private var inLine = false
+        private var begin: TimeInterval?
+        private var text = ""
+        private var words: [(begin: TimeInterval?, end: TimeInterval?, text: String, space: Bool)] =
+            []
+        private var spanDepth = 0
+        private var backgroundDepth = 0
+        private var wordBegin: TimeInterval?
+        private var wordEnd: TimeInterval?
+        private var wordText = ""
+
+        func parser(
+            _ parser: XMLParser, didStartElement element: String, namespaceURI: String?,
+            qualifiedName: String?, attributes: [String: String] = [:]
+        ) {
+            if element == "p" {
+                inLine = true
+                begin = TTML.clock(attributes["begin"])
+                text = ""
+                words = []
+            } else if element == "span", inLine {
+                if backgroundDepth > 0 || attributes["ttm:role"] == "x-bg" {
+                    backgroundDepth += 1
+                } else {
+                    spanDepth += 1
+                    if spanDepth == 1 {
+                        wordBegin = TTML.clock(attributes["begin"])
+                        wordEnd = TTML.clock(attributes["end"])
+                        wordText = ""
+                    }
+                }
+            }
+        }
+
+        func parser(_ parser: XMLParser, foundCharacters string: String) {
+            guard inLine, backgroundDepth == 0 else { return }
+            if spanDepth > 0 {
+                wordText += string
+            } else {
+                text += string
+                if !words.isEmpty, string.contains(where: \.isWhitespace) {
+                    words[words.count - 1].space = true
+                }
+            }
+        }
+
+        func parser(
+            _ parser: XMLParser, didEndElement element: String, namespaceURI: String?,
+            qualifiedName: String?
+        ) {
+            if element == "span", inLine {
+                if backgroundDepth > 0 {
+                    backgroundDepth -= 1
+                } else {
+                    spanDepth -= 1
+                    if spanDepth == 0 {
+                        let word = wordText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !word.isEmpty {
+                            words.append((wordBegin, wordEnd, word, false))
+                            text += word
+                        }
+                    }
+                }
+            } else if element == "p", inLine {
+                inLine = false
+                guard let begin else { return }
+                let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                let timed = words.compactMap { word -> Lyrics.Word? in
+                    guard let start = word.begin, let end = word.end else { return nil }
+                    return Lyrics.Word(
+                        time: start, end: end, text: word.text, spaceAfter: word.space)
+                }
+                lines.append(
+                    Lyrics.Line(
+                        time: begin, text: line, words: timed.count == words.count ? timed : []))
+            }
+        }
     }
 }
 

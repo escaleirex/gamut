@@ -28,28 +28,8 @@ struct MusicBrowserView: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.notch)
-            HStack(spacing: 2) {
-                ForEach(MusicSource.allCases) { source in sourceChip(source) }
-            }
-            .padding(3)
-            .background(Capsule().fill(.white.opacity(0.08)))
             search
         }
-    }
-
-    private func sourceChip(_ source: MusicSource) -> some View {
-        let selected = model.musicSource == source
-        return Button {
-            model.musicSource = source
-            model.onMusicQuery()
-        } label: {
-            Text(source.name).font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(selected ? .black : .white.opacity(0.7))
-                .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(Capsule().fill(selected ? Brand.lavender : .clear))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.notch)
     }
 
     private var placeholder: String {
