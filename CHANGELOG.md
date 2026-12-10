@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-10
+
+### Added
+
+- A music browser on the Playing page: search and recents (playlists, albums, singles, songs,
+  stations) in Cider, with one click to play. The Music app searches your library; Spotify plays a
+  pasted link or opens its own search, since it has no search without signing in.
+
 ## [1.3.2] - 2026-12-10
 
 ### Added

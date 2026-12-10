@@ -6,7 +6,26 @@ struct PlayingPageView: View {
     let model: NotchModel
 
     var body: some View {
-        page.foregroundStyle(.white)
+        Group {
+            if model.musicBrowserOpen {
+                MusicBrowserView(model: model)
+            } else {
+                page.overlay(alignment: .topTrailing) { browse }
+            }
+        }
+        .foregroundStyle(.white)
+    }
+
+    private var browse: some View {
+        Button(action: model.openMusicBrowser) {
+            Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.7))
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(.white.opacity(0.1)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.notch)
+        .help("Search and pick music")
     }
 
     @ViewBuilder private var page: some View {

@@ -216,6 +216,14 @@ final class NotchModel {
     var cpuHistory = LoadHistory()
     var gpuHistory = LoadHistory()
     var battery: BatteryState?
+    /// The Playing page's browser: search and recents in the player chosen at the top.
+    var musicBrowserOpen = false
+    var musicSource: MusicSource = .cider
+    var musicQuery = ""
+    var musicResults: [MusicItem] = []
+    var musicRecents: [MusicItem] = []
+    var musicBusy = false
+    var musicNote: String?
     /// The Notes page's text; loaded at launch and saved by the page as it changes.
     var notes = ""
     /// Files dropped on the Files page; the files stay where they are.
@@ -328,6 +336,8 @@ final class NotchModel {
     private(set) var mode: NotchMode = .hidden
 
     @ObservationIgnored var onCommand: (MediaCommand) -> Void = { _ in }
+    @ObservationIgnored var onMusicQuery: () -> Void = {}
+    @ObservationIgnored var onMusicPlay: (MusicItem) -> Void = { _ in }
     @ObservationIgnored var onPlaybackSettingsChange: () -> Void = {}
     @ObservationIgnored var onInstallHooks: (AgentProvider) -> Void = { _ in }
     @ObservationIgnored var onRemoveHooks: (AgentProvider) -> Void = { _ in }
@@ -430,8 +440,22 @@ final class NotchModel {
         onCommand(command)
     }
 
+    /// Opens the browser in the player that is playing, or the first one that is running.
+    func openMusicBrowser() {
+        let running = MusicSource.allCases.filter {
+            !NSRunningApplication.runningApplications(withBundleIdentifier: $0.bundleID).isEmpty
+        }
+        musicSource =
+            nowPlaying.flatMap { MusicSource(bundleID: $0.bundleID) } ?? running.first
+            ?? musicSource
+        musicQuery = ""
+        musicBrowserOpen = true
+        onMusicQuery()
+    }
+
     func select(_ newTab: AgentsTab) {
         tab = newTab
+        musicBrowserOpen = false
     }
 
     /// Opens a session's conversation; from the office this jumps to the sessions tab.

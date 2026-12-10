@@ -100,6 +100,13 @@ extension PreviewRenderer {
             image(usage, size: CGSize(width: 840, height: 470)),
             to: directory.appending(path: "agents-usage.png"))
 
+        let browser = Step(
+            scene: Scene(
+                name: "", tab: .playing, sessions: t3Sessions, music: true, agentsOpen: true,
+                pages: true, browser: true), seconds: 0)
+        try writePNG(
+            image(browser, size: CGSize(width: 840, height: 470)),
+            to: directory.appending(path: "page-music-browser.png"))
         let notes = Step(scene: page(.notes), seconds: 0)
         try writePNG(
             image(notes, size: CGSize(width: 840, height: 470)),

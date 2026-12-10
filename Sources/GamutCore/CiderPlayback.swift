@@ -19,6 +19,28 @@ public enum CiderPlayback {
         return request
     }
 
+    /// Apple Music API calls through Cider: search and what you played lately.
+    public static func amapiRequest(path: String, token: String) -> URLRequest? {
+        guard !token.isEmpty, let url = URL(string: "http://localhost:10767/api/v1/amapi/run-v3"),
+            let body = try? JSONSerialization.data(withJSONObject: ["path": path])
+        else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.httpMethod = "POST"
+        request.setValue(token, forHTTPHeaderField: "apptoken")
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.httpBody = body
+        return request
+    }
+
+    /// Starts a song, album, playlist or station.
+    public static func playRequest(type: String, id: String, token: String) -> URLRequest? {
+        guard var request = request("play-item", token: token, post: true),
+            let body = try? JSONSerialization.data(withJSONObject: ["type": type, "id": id])
+        else { return nil }
+        request.httpBody = body
+        return request
+    }
+
     private struct Response: Decodable {
         struct Info: Decodable {
             let name: String

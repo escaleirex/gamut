@@ -200,3 +200,35 @@ import Testing
         #expect(BatteryState(level: 0.5, charging: false).detail == "On battery")
     }
 }
+
+@Suite struct MusicCatalogTests {
+    @Test func searchAndRecentsBecomeItems() {
+        let json = """
+            {"data":{"results":{"albums":{"data":[{"id":"1","type":"albums","attributes":{
+            "name":"Unfazed. - Single","artistName":"Season 25",
+            "artwork":{"url":"https://x/{w}x{h}bb.jpg"}}}]},
+            "songs":{"data":[{"id":"2","type":"songs","attributes":{"name":"Get Lucky","artistName":"Daft Punk"}}]}}}}
+            """
+        let items = MusicCatalog.parse(amapi: Data(json.utf8))
+        #expect(items.map(\.kind) == [.song, .single])
+        #expect(items[0].apiType == "songs")
+        #expect(items[1].title == "Unfazed.")
+        #expect(items[1].artworkURL?.absoluteString == "https://x/240x240bb.jpg")
+    }
+
+    @Test func spotifyLinksBecomeURIs() {
+        #expect(
+            MusicCatalog.spotifyURI(
+                from: "https://open.spotify.com/intl-pt/album/4aawyAB9vmqN3uQ7FjRGTy?si=x")
+                == "spotify:album:4aawyAB9vmqN3uQ7FjRGTy")
+        #expect(MusicCatalog.spotifyURI(from: "spotify:track:abc") == "spotify:track:abc")
+        #expect(MusicCatalog.spotifyURI(from: "daft punk") == nil)
+    }
+
+    @Test func scriptRowsAndQuoting() {
+        let rows = MusicCatalog.parse(
+            rows: "song\tABC\tOne More Time\tDaft Punk\nplaylist\tMix\tMix\t")
+        #expect(rows.map(\.title) == ["One More Time", "Mix"])
+        #expect(MusicCatalog.quote("a\"b\\c") == "\"a\\\"b\\\\c\"")
+    }
+}

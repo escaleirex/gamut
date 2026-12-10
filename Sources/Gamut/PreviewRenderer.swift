@@ -36,6 +36,8 @@ enum PreviewRenderer {
         var newSession = false
         /// Sample weather, calendar, system load, shelf and clipboard for the pages.
         var pages = false
+        /// The Playing page's music browser, with recents.
+        var browser = false
         /// Activities the sessions had a moment ago, to trigger the done checkmark.
         var before: [AgentSession]?
     }
@@ -104,6 +106,9 @@ enum PreviewRenderer {
             Scene(name: "page-files", tab: .files, agentsOpen: true, pages: true),
             Scene(name: "page-clipboard", tab: .clipboard, agentsOpen: true, pages: true),
             Scene(name: "page-notes", tab: .notes, agentsOpen: true, pages: true),
+            Scene(
+                name: "page-music-browser", tab: .playing, music: true, agentsOpen: true,
+                browser: true),
         ]
         try write(
             AppIcon().frame(width: 512, height: 512), to: directory.appending(path: "AppIcon.png"))
@@ -298,6 +303,20 @@ enum PreviewRenderer {
             ]
         }
         if scene.usage { model.subscriptionUsage = sampleUsage }
+        if scene.browser {
+            model.musicBrowserOpen = true
+            model.musicRecents = [
+                MusicItem(
+                    kind: .playlist, id: "1", title: "Deep Focus", subtitle: "Apple Music Chill"),
+                MusicItem(
+                    kind: .playlist, id: "2", title: "Êxitos de Natal",
+                    subtitle: "Apple Music Festas"),
+                MusicItem(
+                    kind: .album, id: "3", title: "Random Access Memories", subtitle: "Daft Punk"),
+                MusicItem(kind: .album, id: "4", title: "Discovery", subtitle: "Daft Punk"),
+                MusicItem(kind: .single, id: "5", title: "Unfazed.", subtitle: "Season 25"),
+            ]
+        }
         if scene.pages {
             fillPages(model, now: Date())
             model.lyrics = Lyrics(lrc: sampleLyricsText)

@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var boss: BossMonitor?
     private var home: HomeMonitor?
     private var clipboard: ClipboardMonitor?
+    private var musicBrowser: MusicBrowser?
     private var updates: UpdateController?
     private var launcher: SessionLauncher?
     private var replies: ReplySender?
@@ -114,6 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let waveform = AudioWaveformMonitor(model: model)
         model.onWaveformActivity = { [weak waveform] active in waveform?.setActive(active) }
         model.onCommand = { [weak nowPlaying] in nowPlaying?.send($0) }
+        musicBrowser = MusicBrowser(model: model)
         model.onPlaybackSettingsChange = { [weak nowPlaying] in nowPlaying?.settingsChanged() }
         nowPlaying.start()
 
