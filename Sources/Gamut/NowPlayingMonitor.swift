@@ -390,6 +390,8 @@ final class NowPlayingMonitor {
         model.artwork = nil
         model.accent = .white
         model.lyrics = nil
+        model.animatedCover = nil
+        Task { await loadMotionCover(for: track) }
         Task { await loadArtwork(for: track) }
         if track.canSkipTracks && model.settings.showLyrics {
             // The player's own artist field: featured artists added later would miss the match.
@@ -415,20 +417,47 @@ final class NowPlayingMonitor {
         }
     }
 
+    private func storefront() async -> String {
+        if ciderStorefront == nil,
+            let request = CiderPlayback.amapiRequest(
+                path: MusicCatalog.storefrontPath, token: model.settings.ciderToken),
+            let (data, _) = try? await URLSession.shared.data(for: request)
+        {
+            ciderStorefront = MusicCatalog.parse(storefront: data)
+        }
+        return ciderStorefront ?? "us"
+    }
+
+    private func amapi(_ path: String) async -> Data? {
+        guard let request = CiderPlayback.amapiRequest(path: path, token: model.settings.ciderToken)
+        else { return nil }
+        return try? await URLSession.shared.data(for: request).0
+    }
+
+    /// Motion artwork of the playing album: song → album → its video, two quick API calls.
+    private func loadMotionCover(for track: NowPlaying) async {
+        guard model.settings.animatedCovers, track.bundleID == CiderPlayback.bundleID,
+            let id = track.trackURI, !id.isEmpty, id.allSatisfy(\.isNumber)
+        else { return }
+        let storefront = await storefront()
+        guard
+            let song = await amapi(MusicCatalog.songAlbumPath(songID: id, storefront: storefront)),
+            let album = MusicCatalog.parse(albumID: song),
+            let data = await amapi(
+                MusicCatalog.motionCoverPath(albumID: album, storefront: storefront)),
+            let url = MusicCatalog.parse(motionCover: data),
+            model.nowPlaying?.isSameTrack(as: track) == true
+        else { return }
+        model.animatedCover = url
+    }
+
     /// Apple's own lyrics, through Cider: timed word by word for many songs.
     private func loadAppleLyrics(for track: NowPlaying) async -> Lyrics? {
         let token = model.settings.ciderToken
         guard track.bundleID == CiderPlayback.bundleID, let id = track.trackURI,
             !id.isEmpty, id.allSatisfy(\.isNumber)
         else { return nil }
-        if ciderStorefront == nil,
-            let request = CiderPlayback.amapiRequest(
-                path: MusicCatalog.storefrontPath, token: token),
-            let (data, _) = try? await URLSession.shared.data(for: request)
-        {
-            ciderStorefront = MusicCatalog.parse(storefront: data)
-        }
-        let path = AppleLyrics.path(songID: id, storefront: ciderStorefront ?? "us")
+        let path = AppleLyrics.path(songID: id, storefront: await storefront())
         let key = "apple-lyrics:\(path)"
         if let cached = await mediaCache.data(for: key) { return AppleLyrics.lyrics(amapi: cached) }
         guard let request = CiderPlayback.amapiRequest(path: path, token: token),

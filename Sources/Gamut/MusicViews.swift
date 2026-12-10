@@ -6,6 +6,9 @@ struct ArtworkView: View {
     let image: NSImage?
     let size: CGFloat
     let radius: CGFloat
+    /// Apple's motion artwork; the still cover shows until its first frame.
+    var motion: URL?
+    var playing = true
 
     var body: some View {
         Group {
@@ -21,6 +24,9 @@ struct ArtworkView: View {
                         .foregroundStyle(.white.opacity(0.6))
                 }
             }
+        }
+        .overlay {
+            if let motion { MotionCover(url: motion, playing: playing, pixels: size * 2) }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -73,16 +79,19 @@ struct CompactMusicView: View {
         TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !needsYou)) { timeline in
             let blink = model.renderingStill ? 0.75 : SignalView.blink(at: timeline.date)
             HStack(spacing: 0) {
-                ArtworkView(image: model.artwork, size: 22, radius: 6)
-                    .overlay(alignment: .bottomTrailing) {
-                        // With agents on the right ear the signal joins them there instead.
-                        if let signal = model.signal, model.compactExtraWidth == 0 {
-                            SignalView.Icon(signal: signal, blink: blink, size: 9)
-                                .padding(2)
-                                .background(Circle().fill(.black))
-                                .offset(x: 6, y: 6)
-                        }
+                ArtworkView(
+                    image: model.artwork, size: 22, radius: 6, motion: model.motionCover,
+                    playing: model.nowPlaying?.isPlaying ?? false
+                )
+                .overlay(alignment: .bottomTrailing) {
+                    // With agents on the right ear the signal joins them there instead.
+                    if let signal = model.signal, model.compactExtraWidth == 0 {
+                        SignalView.Icon(signal: signal, blink: blink, size: 9)
+                            .padding(2)
+                            .background(Circle().fill(.black))
+                            .offset(x: 6, y: 6)
                     }
+                }
                 if model.compactExtraWidth > 0 {
                     // Agents joined: the music stays on the left, the agents take the right.
                     WaveformView(
@@ -139,8 +148,11 @@ struct ExpandedMusicView: View {
                 }
             if let track = model.nowPlaying {
                 HStack(alignment: .center, spacing: 14) {
-                    ArtworkView(image: model.artwork, size: 84, radius: 14)
-                        .shadow(color: model.accent.opacity(0.35), radius: 12)
+                    ArtworkView(
+                        image: model.artwork, size: 84, radius: 14, motion: model.motionCover,
+                        playing: track.isPlaying
+                    )
+                    .shadow(color: model.accent.opacity(0.35), radius: 12)
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {

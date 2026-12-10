@@ -43,6 +43,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var answerPermissions = true
     /// Fetch synced lyrics from lrclib.net for the expanded player.
     public var showLyrics = true
+    /// Play Apple Music's motion artwork in place of the still cover, when there is one.
+    public var animatedCovers = true
     /// List T3 Code threads next to the other agents.
     public var showT3 = true
     /// Keep the agent counts on the notch ears when nothing else is going on.
@@ -119,6 +121,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         answerPermissions =
             try container.decodeIfPresent(Bool.self, forKey: .answerPermissions)
             ?? defaults.answerPermissions
+        animatedCovers =
+            try container.decodeIfPresent(Bool.self, forKey: .animatedCovers)
+            ?? defaults.animatedCovers
         showLyrics =
             try container.decodeIfPresent(Bool.self, forKey: .showLyrics) ?? defaults.showLyrics
         showT3 = try container.decodeIfPresent(Bool.self, forKey: .showT3) ?? defaults.showT3

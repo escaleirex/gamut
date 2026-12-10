@@ -56,8 +56,11 @@ struct PlayingPageView: View {
         if let track = model.nowPlaying, model.settings.showMusic {
             HStack(spacing: 24) {
                 VStack(spacing: 10) {
-                    ArtworkView(image: model.artwork, size: 104, radius: 16)
-                        .shadow(color: model.accent.opacity(0.4), radius: 14)
+                    ArtworkView(
+                        image: model.artwork, size: 104, radius: 16, motion: model.motionCover,
+                        playing: track.isPlaying
+                    )
+                    .shadow(color: model.accent.opacity(0.4), radius: 14)
                     VStack(spacing: 2) {
                         Text(track.title).font(.system(size: 14, weight: .semibold))
                         Text(track.artist).font(.system(size: 12))

@@ -320,3 +320,18 @@ import Testing
         #expect(KaraokeMotion.emphasis(duration: 2, glyph: 3, of: 4, elapsed: 2.1) == .none)
     }
 }
+
+@Suite struct MotionCoverTests {
+    @Test func albumAndVideoAreFoundInTheReplies() {
+        let song = #"{"data":{"data":[{"relationships":{"albums":{"data":[{"id":"42"}]}}}]}}"#
+        #expect(MusicCatalog.parse(albumID: Data(song.utf8)) == "42")
+        let album = """
+            {"data":{"data":[{"attributes":{"editorialVideo":{"motionSquareVideo1x1":
+            {"video":"https://x/y.m3u8"}}}}]}}
+            """
+        #expect(
+            MusicCatalog.parse(motionCover: Data(album.utf8))?.absoluteString == "https://x/y.m3u8")
+        let still = #"{"data":{"data":[{"attributes":{"name":"RAM"}}]}}"#
+        #expect(MusicCatalog.parse(motionCover: Data(still.utf8)) == nil)
+    }
+}

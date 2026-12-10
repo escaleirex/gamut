@@ -95,6 +95,35 @@ public enum MusicCatalog {
         return errors.first?["detail"] as? String ?? errors.first?["title"] as? String
     }
 
+    // MARK: Animated covers
+
+    /// The song with its album, to learn the album's id.
+    public static func songAlbumPath(songID: String, storefront: String) -> String {
+        "/v1/catalog/\(storefront)/songs/\(songID)?include=albums"
+    }
+
+    public static func parse(albumID data: Data) -> String? {
+        let song = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let rows = (song?["data"] as? [String: Any])?["data"] as? [[String: Any]]
+        let albums = (rows?.first?["relationships"] as? [String: Any])?["albums"] as? [String: Any]
+        return ((albums?["data"] as? [[String: Any]])?.first)?["id"] as? String
+    }
+
+    /// The album with its motion artwork, when Apple has made one.
+    public static func motionCoverPath(albumID: String, storefront: String) -> String {
+        "/v1/catalog/\(storefront)/albums/\(albumID)?extend=editorialVideo"
+    }
+
+    /// The looping square video (an HLS playlist) of an album's motion artwork.
+    public static func parse(motionCover data: Data) -> URL? {
+        let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        let rows = (root?["data"] as? [String: Any])?["data"] as? [[String: Any]]
+        let video =
+            ((rows?.first?["attributes"] as? [String: Any])?["editorialVideo"]
+            as? [String: Any])?["motionSquareVideo1x1"] as? [String: Any]
+        return (video?["video"] as? String).flatMap(URL.init(string:))
+    }
+
     /// Cider's `/queue`: a bare array of catalog resources, in play order.
     public static func parse(queue data: Data) -> [MusicItem] {
         let resources = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]]

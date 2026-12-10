@@ -239,6 +239,10 @@ struct SettingsView: View {
                 }
                 .disabled(!model.settings.showMusic)
             }
+            Toggle(isOn: $model.settings.animatedCovers) {
+                Text("Animated album covers")
+                Text("Apple Music's motion artwork, when Cider plays an album that has one.")
+            }
             Toggle(isOn: $model.settings.showLyrics) {
                 Text("Show synced lyrics in the expanded player")
                 Text("Looks up the playing track's title and artist on lrclib.net.")

@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-10
+
+### Added
+
+- Animated album covers: with Cider, albums that Apple Music has motion artwork for play it on
+  the Playing page, the expanded player and the small cover in the compact island. Turn it off
+  in Settings → Animated album covers.
+
+### Changed
+
+- The tab bar slides its highlight to the tab you pick, and the page fades in as it changes.
+- The Sessions tab has a robot icon.
+- The "working / waiting" summary and the + button only show on the Sessions tab.
+
 ## [1.6.2] - 2026-12-10
 
 ### Changed

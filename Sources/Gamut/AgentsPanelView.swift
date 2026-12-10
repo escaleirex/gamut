@@ -18,16 +18,18 @@ struct AgentsPanelView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer().frame(width: model.geometry.notch.width)
                 HStack(spacing: 12) {
-                    StatusSummary(working: working, waiting: model.waitingCount)
-                    Button(action: model.openNewSession) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.7))
-                            .frame(width: 22, height: 22)
-                            .contentShape(Rectangle())
+                    if model.tab == .sessions {
+                        StatusSummary(working: working, waiting: model.waitingCount)
+                        Button(action: model.openNewSession) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(.white.opacity(0.7))
+                                .frame(width: 22, height: 22)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.notch)
+                        .help("New Claude Code session")
                     }
-                    .buttonStyle(.notch)
-                    .help("New Claude Code session")
                     PanelMenu(model: model)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -35,34 +37,40 @@ struct AgentsPanelView: View {
             .padding(.horizontal, 16)
             .frame(height: max(model.geometry.notch.height, 32))
 
-            Group {
-                switch model.tab {
-                case .sessions:
-                    if let session = model.selectedSession {
-                        if session.kind == .chat {
-                            ClaudeChatReplyView(model: model, session: session)
+            // The old page fades out as the new one fades in.
+            ZStack {
+                Group {
+                    switch model.tab {
+                    case .sessions:
+                        if let session = model.selectedSession {
+                            if session.kind == .chat {
+                                ClaudeChatReplyView(model: model, session: session)
+                            } else {
+                                ConversationView(model: model, session: session)
+                            }
+                        } else if model.newSessionOpen {
+                            NewSessionView(model: model)
                         } else {
-                            ConversationView(model: model, session: session)
+                            SessionsListView(model: model)
                         }
-                    } else if model.newSessionOpen {
-                        NewSessionView(model: model)
-                    } else {
-                        SessionsListView(model: model)
+                    case .home:
+                        HomeView(model: model)
+                    case .playing:
+                        PlayingPageView(model: model)
+                    case .files:
+                        FilesView(model: model)
+                    case .clipboard:
+                        ClipboardView(model: model)
+                    case .notes:
+                        NotesView(model: model)
+                    case .usage:
+                        UsageView(accounts: model.usageAccounts, instances: model.providerInstances)
                     }
-                case .home:
-                    HomeView(model: model)
-                case .playing:
-                    PlayingPageView(model: model)
-                case .files:
-                    FilesView(model: model)
-                case .clipboard:
-                    ClipboardView(model: model)
-                case .notes:
-                    NotesView(model: model)
-                case .usage:
-                    UsageView(accounts: model.usageAccounts, instances: model.providerInstances)
                 }
+                .id(model.tab)
+                .transition(.opacity)
             }
+            .animation(.easeInOut(duration: 0.2), value: model.tab)
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 16)
@@ -75,11 +83,15 @@ private struct TabSwitcher: View {
     let sessions: Int
     let staged: Int
     let select: (AgentsTab) -> Void
+    @Namespace private var highlight
+
+    /// SF Symbols has no robot; this name draws one (see `RobotIcon`).
+    private static let robot = "robot"
 
     private static let pages: [(tab: AgentsTab, title: String, symbol: String)] = [
         (.home, "Home", "house.fill"),
         (.playing, "Playing", "music.note"),
-        (.sessions, "Sessions", "list.bullet"),
+        (.sessions, "Sessions", Self.robot),
         (.files, "Files", "shippingbox.fill"),
         (.clipboard, "Clipboard", "list.clipboard.fill"),
         (.notes, "Notes", "note.text"),
@@ -103,6 +115,12 @@ private struct TabSwitcher: View {
         }
         .padding(3)
         .background(Capsule().fill(.white.opacity(0.08)))
+        // Titles open and close as the highlight slides to the new tab.
+        .animation(.snappy(duration: 0.28), value: tab)
+    }
+
+    private func icon(_ symbol: String) -> Image {
+        symbol == Self.robot ? Image(nsImage: RobotIcon.image) : Image(systemName: symbol)
     }
 
     private func count(_ value: AgentsTab) -> Int {
@@ -125,11 +143,19 @@ private struct TabSwitcher: View {
         } label: {
             Group {
                 if selected && titled {
-                    Label(badge > 0 ? "\(title) \(badge)" : title, systemImage: symbol)
+                    Label {
+                        Text(badge > 0 ? "\(title) \(badge)" : title)
+                    } icon: {
+                        icon(symbol)
+                    }
                 } else if badge > 0 {
-                    Label("\(badge)", systemImage: symbol)
+                    Label {
+                        Text("\(badge)")
+                    } icon: {
+                        icon(symbol)
+                    }
                 } else {
-                    Image(systemName: symbol)
+                    icon(symbol)
                 }
             }
             .font(.system(size: 11, weight: .semibold))
@@ -137,7 +163,11 @@ private struct TabSwitcher: View {
             .foregroundStyle(selected ? .black : .white.opacity(0.7))
             .padding(.horizontal, selected && titled ? 10 : 8)
             .padding(.vertical, 4)
-            .background(Capsule().fill(selected ? Brand.lavender : .clear))
+            .background {
+                if selected {
+                    Capsule().fill(Brand.lavender).matchedGeometryEffect(id: "tab", in: highlight)
+                }
+            }
             .contentShape(Capsule())
         }
         .buttonStyle(.notch)

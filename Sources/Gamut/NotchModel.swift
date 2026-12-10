@@ -83,6 +83,9 @@ final class NotchModel {
     var artwork: NSImage?
     /// Synced lyrics of the playing track, when lrclib.net has them.
     var lyrics: Lyrics?
+    /// The playing album's motion artwork (Cider only), when Apple has made one.
+    var animatedCover: URL?
+    var motionCover: URL? { settings.animatedCovers ? animatedCover : nil }
     var accent: Color = .white
     var waveformLevels: [Double]?
 
