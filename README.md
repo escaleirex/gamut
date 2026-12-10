@@ -54,8 +54,8 @@ terminal.
 - Read a thread, answer it, and change its model, reasoning or access without leaving what you
   were doing. Attach files and images to a reply.
 - Start a new thread in any project.
-- Works next to local **Claude Code**, **Codex**, **Cursor** and **GitHub Copilot** sessions, and
-  **Claude app** chats.
+- Works next to local **Claude Code**, **Codex**, **Cursor**, **GitHub Copilot** and
+  **Antigravity** sessions, and **Claude app** chats.
 
 <img src="docs/screenshots/agents-sessions.png" width="840" alt="Threads grouped by project">
 
@@ -65,8 +65,8 @@ terminal.
 > thread's model or reasoning and Gamut says so; the **Reconnect** button next to the message
 > starts the sign-in again.
 
-The **Usage** tab keeps today's agent work at a glance: time, tokens, what it would cost at API
-prices and the current five-hour window.
+The **Usage** tab shows how much of each subscription's limits is left, the 5-hour and the weekly
+window, and when they reset, as the provider last reported it with a reply.
 
 <img src="docs/screenshots/agents-usage.png" width="840" alt="Usage">
 
@@ -107,7 +107,7 @@ deny it from the island.
 
 <img src="docs/gifs/signals.gif" width="544" alt="Resting counts, a waiting agent, a finished task">
 
-**Hide Agent Details** before you share your screen: alerts are suppressed and approvals go back
+**Hide agent details** before you share your screen: alerts are suppressed and approvals go back
 to the agent.
 
 ## Install
@@ -187,6 +187,8 @@ The gear in the panel opens Settings, installs or removes the hooks and quits Ga
 | Trackpad haptics | On |
 | Remember what I copy (clipboard history) | On |
 | Dictate with Gamut / tidy the text | Off / On |
+| Rewrite what I meant (Off, always, or its own key) | Off |
+| Free the dictation models after | 2 min |
 | Show chats from the Claude app | On |
 
 ## Privacy
@@ -216,7 +218,7 @@ flowchart LR
 `Sources/GamutCore` holds the UI-free, unit-tested logic; `Sources/Gamut` is the AppKit and
 SwiftUI app.
 
-Hidden, Gamut stays under 1% CPU and about 40 MB: nothing is polled while the island is hidden.
+Hidden, Gamut stays under 1% CPU and about 100 MB: nothing is polled while the island is hidden. The dictation models (about 1.3 GB while loaded) are stopped after two quiet minutes.
 
 ## Commands
 
@@ -224,8 +226,8 @@ The app binary doubles as a small CLI:
 
 | Command | Description |
 | --- | --- |
-| `Gamut install-hooks [claude\|codex\|cursor\|copilot]` | Add Gamut's hooks for an agent |
-| `Gamut uninstall-hooks [claude\|codex\|cursor\|copilot]` | Remove only Gamut's hooks |
+| `Gamut install-hooks [claude\|codex\|cursor\|copilot\|antigravity]` | Add Gamut's hooks for an agent |
+| `Gamut uninstall-hooks [claude\|codex\|cursor\|copilot\|antigravity]` | Remove only Gamut's hooks |
 | `Gamut hook` | Called by the hooks; forwards the event to the app |
 | `Gamut preview <dir>` | Render every state with demo data to PNG files |
 | `Gamut preview-gifs <dir>` | Render this README's 30 fps GIFs and stills in a fake workspace |
@@ -250,8 +252,8 @@ swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/us
 
 </details>
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`, which tests, bundles and attaches the DMG
-and ZIP to the release. See [CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md).
+Releases are built on a Mac, not in CI: `scripts/bundle.sh <version>`, then attach
+`dist/Gamut-<version>.dmg` and `.zip` to a GitHub release with `gh release`. See [CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md).
 
 ## License
 
