@@ -41,6 +41,9 @@ const TABS: { id: Tab; title: string; Icon: ComponentType<{ size?: number }> }[]
 
 /** Open the island from anywhere on the page: `openIsland("clipboard")`. */
 export const openIsland = (tab: Tab) => window.dispatchEvent(new CustomEvent("gamut:open", { detail: tab }));
+/** The scroll tour drives the island: a tab holds it open there, null hands it back. */
+export const tourIsland = (tab: Tab | null) =>
+  window.dispatchEvent(new CustomEvent("gamut:tour", { detail: tab }));
 
 const NOTCH = 188;
 const BAR = 32;
@@ -55,6 +58,7 @@ export function Island({ version }: { version: string }) {
   const motion = useRef(true);
   const pinned = useRef(false);
   const touched = useRef(false);
+  const touring = useRef(false);
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const [booted, setBooted] = useState(false);
@@ -260,21 +264,23 @@ export function Island({ version }: { version: string }) {
       () => update("notes", (t) => ({ ...t, status: "waiting", since: Date.now(), ask: "bun run build" })),
       15000,
     );
-    // Show the player once on load, on wide screens, unless the visitor got there first.
-    const t4 = setTimeout(() => {
-      if (motion.current && !narrow.matches && window.scrollY < 80 && !touched.current) show("playing");
-    }, 2300);
     return () => {
       mm.revert();
       window.removeEventListener("resize", size);
-      [t1, t2, t3, t4].forEach(clearTimeout);
+      [t1, t2, t3].forEach(clearTimeout);
     };
-  }, [update, show]);
+  }, [update]);
 
   useEffect(() => {
     const onOpen = (e: Event) => show((e as CustomEvent<Tab>).detail, true);
+    const onTour = (e: Event) => {
+      const t = (e as CustomEvent<Tab | null>).detail;
+      touring.current = t !== null;
+      if (t) show(t);
+      else if (!pinned.current) hide();
+    };
     const outside = (e: PointerEvent) => {
-      if (open && !shell.current?.contains(e.target as Node)) hide();
+      if (open && !touring.current && !shell.current?.contains(e.target as Node)) hide();
     };
     let lastMeta = 0;
     let clean = true;
@@ -293,7 +299,7 @@ export function Island({ version }: { version: string }) {
       clean = true;
     };
     const scroll = () => {
-      if (open && !pinned.current && window.scrollY > 160) setOpen(false);
+      if (open && !pinned.current && !touring.current && window.scrollY > 160) setOpen(false);
     };
     const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files");
     const dragenter = (e: DragEvent) => {
@@ -317,6 +323,7 @@ export function Island({ version }: { version: string }) {
       );
     };
     window.addEventListener("gamut:open", onOpen);
+    window.addEventListener("gamut:tour", onTour);
     document.addEventListener("pointerdown", outside);
     window.addEventListener("keydown", keydown);
     window.addEventListener("keyup", keyup);
@@ -328,6 +335,7 @@ export function Island({ version }: { version: string }) {
     return () => {
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("gamut:open", onOpen);
+      window.removeEventListener("gamut:tour", onTour);
       document.removeEventListener("pointerdown", outside);
       window.removeEventListener("keydown", keydown);
       window.removeEventListener("keyup", keyup);
@@ -377,7 +385,7 @@ export function Island({ version }: { version: string }) {
   const leave = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse") return;
     clearTimeout(hoverTimer.current);
-    if (!pinned.current) hoverTimer.current = setTimeout(() => setOpen(false), 320);
+    if (!pinned.current && !touring.current) hoverTimer.current = setTimeout(() => setOpen(false), 320);
   };
 
   const track = tracks[p.index];
