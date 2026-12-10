@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-10
+
+### Fixed
+
+- The music browser showed "Nothing played lately" for Cider: Apple's API caps recents at 20
+  and it was asking for 25. Errors from the API are now shown instead of an empty page.
+
 ## [1.4.1] - 2026-12-10
 
 ### Fixed

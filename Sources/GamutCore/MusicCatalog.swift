@@ -69,7 +69,7 @@ public enum MusicCatalog {
             "/v1/catalog/\(storefront)/search?term=\(escaped)&types=songs,albums,playlists&limit=8"
     }
 
-    public static let recentlyPlayedPath = "/v1/me/recent/played?limit=25"
+    public static let recentlyPlayedPath = "/v1/me/recent/played?limit=20"
     public static let storefrontPath = "/v1/me/storefront"
 
     /// Cider answers `{"data": {"data": [...]}}` for lists and `{"data": {"results": {...}}}` for
@@ -85,6 +85,14 @@ public enum MusicCatalog {
             }
         }
         return resources.compactMap(item(from:))
+    }
+
+    /// What Apple's API objected to, when it answered with an error instead of items.
+    public static func errorDetail(amapi data: Data) -> String? {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+            let errors = (root["data"] as? [String: Any])?["errors"] as? [[String: Any]]
+        else { return nil }
+        return errors.first?["detail"] as? String ?? errors.first?["title"] as? String
     }
 
     public static func parse(storefront data: Data) -> String? {

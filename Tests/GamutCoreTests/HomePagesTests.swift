@@ -216,6 +216,14 @@ import Testing
         #expect(items[1].artworkURL?.absoluteString == "https://x/240x240bb.jpg")
     }
 
+    @Test func apiErrorsAreReadable() {
+        let json =
+            #"{"data":{"errors":[{"title":"Invalid Parameter Value","detail":"limit too big"}]}}"#
+        #expect(MusicCatalog.parse(amapi: Data(json.utf8)).isEmpty)
+        #expect(MusicCatalog.errorDetail(amapi: Data(json.utf8)) == "limit too big")
+        #expect(MusicCatalog.recentlyPlayedPath.hasSuffix("limit=20"))
+    }
+
     @Test func spotifyLinksBecomeURIs() {
         #expect(
             MusicCatalog.spotifyURI(

@@ -71,7 +71,9 @@ final class MusicBrowser {
             if model.musicNote == nil { model.musicNote = "Cider didn't answer." }
             return []
         }
-        return MusicCatalog.parse(amapi: data)
+        let items = MusicCatalog.parse(amapi: data)
+        if items.isEmpty { model.musicNote = MusicCatalog.errorDetail(amapi: data) }
+        return items
     }
 
     // MARK: Music app
