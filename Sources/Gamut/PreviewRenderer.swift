@@ -396,15 +396,27 @@ enum PreviewRenderer {
             model.gpuHistory.add(gpu)
         }
         model.battery = BatteryState(level: 0.82, charging: true, minutes: 38)
-        model.notes = """
-            Thursday
-            - ship the 1.3 notes page
-            - ask Afonso about the DMG icon
-            - move the launch checklist to the shared doc
-
-            Ideas
-            - mirror in the island?
-            """
+        let now = Date()
+        model.appleNotes = [
+            AppleNote(
+                id: "1", name: "Launch week", folder: "Notes",
+                modified: now.addingTimeInterval(-600)),
+            AppleNote(
+                id: "2", name: "Groceries", folder: "Notes", modified: now.addingTimeInterval(-7200)
+            ),
+            AppleNote(
+                id: "3", name: "Trip to Porto", folder: "Travel",
+                modified: now.addingTimeInterval(-90000)),
+            AppleNote(
+                id: "4", name: "Book ideas", folder: "Notes",
+                modified: now.addingTimeInterval(-400000)),
+        ]
+        model.selectedNoteID = "1"
+        model.noteBody = AppleNotes.attributed(
+            html: "<div><h1>Launch week</h1></div><div>Ship the <b>notes page</b> and move the "
+                + "<i>launch checklist</i> to the shared doc.</div><div><br></div>"
+                + "<div><h3>Thursday</h3></div><ul><li>Ask Afonso about the DMG icon</li>"
+                + "<li>Record the demo</li></ul>")
         model.staged = [
             "/System/Applications/Notes.app", "/System/Applications/Calendar.app",
             "/System/Applications/Mail.app",

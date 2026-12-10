@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var home: HomeMonitor?
     private var clipboard: ClipboardMonitor?
     private var musicBrowser: MusicBrowser?
+    private var notesStore: NotesStore?
     private var updates: UpdateController?
     private var launcher: SessionLauncher?
     private var replies: ReplySender?
@@ -87,7 +88,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Self.migrateSettingsFromSpectrum()
         let model = NotchModel(geometry: geometry, settings: .load(from: .standard))
-        model.notes = (try? String(contentsOf: GamutPaths.notes, encoding: .utf8)) ?? ""
         configureHooks(for: model)
         enableLaunchAtLoginOnce(for: model)
         model.onOpenSettings = { [weak self] in self?.showSettings() }
@@ -116,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onWaveformActivity = { [weak waveform] active in waveform?.setActive(active) }
         model.onCommand = { [weak nowPlaying] in nowPlaying?.send($0) }
         musicBrowser = MusicBrowser(model: model)
+        notesStore = NotesStore(model: model)
         model.onPlaybackSettingsChange = { [weak nowPlaying] in nowPlaying?.settingsChanged() }
         nowPlaying.start()
 

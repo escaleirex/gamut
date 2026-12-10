@@ -335,3 +335,43 @@ import Testing
         #expect(MusicCatalog.parse(motionCover: Data(still.utf8)) == nil)
     }
 }
+
+@Suite struct AppleNotesTests {
+    @Test func rowsBecomeNotesNewestFirst() {
+        let notes = AppleNotes.parse(rows: "a\tOld\tNotes\t100\nb\tNew\tWork\t200,5\nbroken\n")
+        #expect(notes.map(\.id) == ["b", "a"])
+        #expect(notes[0].folder == "Work")
+        #expect(notes[0].modified.timeIntervalSince1970 == 200.5)
+    }
+
+    @MainActor @Test func richTextRoundTrips() {
+        let html =
+            "<div><h1>Plan</h1></div><div>Ship <b>this</b> &amp; <i>that</i></div>"
+            + "<ul><li>one</li><li>two</li></ul><div><br></div><div><u>under</u></div>"
+        let text = AppleNotes.attributed(html: html)
+        #expect(AppleNotes.name(of: text) == "Plan")
+        let back = AppleNotes.html(from: text)
+        #expect(back.contains("font-size: 24px\">Plan</span>"))
+        #expect(back.contains("<b>this</b>"))
+        #expect(back.contains("&amp;"))
+        #expect(back.contains("<i>that</i>"))
+        #expect(back.contains("<ul><li>one</li><li>two</li></ul>"))
+        #expect(back.contains("<u>under</u>"))
+    }
+
+    @MainActor @Test func renameReplacesTheFirstLineOnly() {
+        let text = AppleNotes.attributed(html: "<div><h1>Old</h1></div><div>Body</div>")
+        let renamed = AppleNotes.renamed(text, to: "New")
+        #expect(renamed.string.hasPrefix("New\n"))
+        #expect(renamed.string.hasSuffix("Body"))
+        #expect(
+            AppleNotes.html(from: renamed).hasPrefix(
+                "<div><b><span style=\"font-size: 24px\">New</span></b></div>"))
+    }
+
+    @Test func picturesAndTablesStayReadOnly() {
+        #expect(AppleNotes.canEdit(html: "<div>hi</div>"))
+        #expect(!AppleNotes.canEdit(html: "<div><img src=\"x\"></div>"))
+        #expect(!AppleNotes.canEdit(html: "<table><tr><td>1</td></tr></table>"))
+    }
+}

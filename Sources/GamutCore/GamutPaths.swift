@@ -6,10 +6,6 @@ public enum GamutPaths {
             .appending(path: "Library/Application Support/Gamut", directoryHint: .isDirectory)
     }
 
-    public static var notes: URL {
-        supportDirectory.appending(path: "notes.txt")
-    }
-
     /// Unix socket the app listens on for agent hook events.
     public static var agentSocket: URL {
         supportDirectory.appending(path: "agent.sock")

@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-10
+
+### Changed
+
+- The Notes page is the macOS Notes app: a sidebar lists every note (except the bin), with a
+  button to create one and Rename / Delete on each (deleted notes go to Notes' Recently
+  Deleted). The open note is rich text with Notes' styles (title, heading, body), bold, italic,
+  underline, strikethrough and bulleted lists, plus ⌘B / ⌘I / ⌘U, and it is saved back to
+  Notes shortly after you stop typing. Notes with pictures, drawings or tables open read-only,
+  so nothing in them is lost. Replaces the old scratchpad.
+
 ## [1.8.0] - 2026-12-10
 
 ### Changed

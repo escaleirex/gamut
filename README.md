@@ -42,7 +42,7 @@ One hover opens the panel. Switch pages from the tab bar on top.
 | **Pick music**: press the search button on the Playing page to search the service you pick in Settings (Cider, Apple Music or Spotify) and start a song, album, single or playlist, or choose from what you played lately. Cider has the full search and recents; the Music app searches your library; Spotify plays a pasted link or opens its own search. | <img src="docs/screenshots/page-music-browser.png" alt="Music browser"> |
 | **Files**: drop files on the shelf, drag them out again anywhere, or send them with AirDrop. | <img src="docs/screenshots/page-files.png" alt="Files page"> |
 | **Clipboard**: the last 30 things you copied. Search, pin, and paste one with <kbd>⌘1</kbd> to <kbd>⌘9</kbd>. Password managers and "concealed" copies are never stored. | <img src="docs/screenshots/page-clipboard.png" alt="Clipboard page"> |
-| **Notes**: a scratchpad one hover away. It saves as you type and is still there next launch. | <img src="docs/screenshots/page-notes.png" alt="Notes page"> |
+| **Notes**: your macOS Notes, one hover away. The list on the left (create, rename, delete), the open note on the right in rich text: title, heading, bold, italic, underline, strikethrough and bullets, saved back to Notes as you type. Notes with pictures or tables open read-only. | <img src="docs/screenshots/page-notes.png" alt="Notes page"> |
 
 ### T3 Code, straight from the notch
 

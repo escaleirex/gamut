@@ -233,8 +233,17 @@ final class NotchModel {
     /// Where the playing track sits in `musicQueue`.
     var musicQueueCurrent: Int?
     var musicNote: String?
-    /// The Notes page's text; loaded at launch and saved by the page as it changes.
-    var notes = ""
+    /// The Notes page: the notes of the macOS Notes app and the one open in the editor.
+    var appleNotes: [AppleNote] = []
+    var selectedNoteID: String?
+    /// The open note as rich text; `noteRevision` changes whenever it is replaced from outside
+    /// the editor (opened, renamed), so the editor knows to reload it.
+    var noteBody: NSAttributedString?
+    var noteRevision = 0
+    var noteEditable = true
+    var renamingNoteID: String?
+    /// Why the list is empty or the note can't be shown, e.g. no Automation permission.
+    var notesStatus: String?
     /// Files dropped on the Files page; the files stay where they are.
     var staged: [URL] = []
     var clipboard = ClipboardHistory()
@@ -348,6 +357,12 @@ final class NotchModel {
     @ObservationIgnored var onMusicQuery: () -> Void = {}
     @ObservationIgnored var onMusicPlay: (MusicItem) -> Void = { _ in }
     @ObservationIgnored var onQueueRefresh: () -> Void = {}
+    @ObservationIgnored var onNotesRefresh: () -> Void = {}
+    @ObservationIgnored var onNoteOpen: (String) -> Void = { _ in }
+    @ObservationIgnored var onNoteEdit: (NSAttributedString) -> Void = { _ in }
+    @ObservationIgnored var onNoteCreate: () -> Void = {}
+    @ObservationIgnored var onNoteRename: (String, String) -> Void = { _, _ in }
+    @ObservationIgnored var onNoteDelete: (String) -> Void = { _ in }
     @ObservationIgnored var onQueueJump: (Int) -> Void = { _ in }
     @ObservationIgnored var onPlaybackSettingsChange: () -> Void = {}
     @ObservationIgnored var onInstallHooks: (AgentProvider) -> Void = { _ in }
