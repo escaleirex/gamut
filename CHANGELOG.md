@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.14.2
+
+- Dictation: the island shows the notch with the microphone and waveform only again; the music and agent ears no longer stay on screen while you dictate.
+- Gear opens Settings in one click instead of a menu.
+- Lyrics: the line being sung sits in the middle of the column, and the interlude dots breathe from rest.
+- Keep Liquid Glass active while the island isn't the key window.
+- Antigravity provider.
+
 ## 1.14.1
 
 - Dictation cleanup: when the model answers with the original and a labelled cleaned copy ("Cleaned up text: …"), only the cleaned text is typed.
