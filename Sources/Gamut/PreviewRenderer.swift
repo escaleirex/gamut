@@ -300,6 +300,7 @@ enum PreviewRenderer {
             "gemini": ProviderInstance(id: "gemini", driver: "gemini"),
         ]
         if scene.quiet { model.settings.alertWhenNeeded = false }
+        model.t3SettledCount = 12
         model.settings.calendarShowsToday = scene.calendarToday
         model.homeEditing = scene.homeEdit
         if scene.homeEdit {

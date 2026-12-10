@@ -19,7 +19,9 @@ struct AgentsPanelView: View {
                 Spacer().frame(width: model.geometry.notch.width)
                 HStack(spacing: 12) {
                     if model.tab == .sessions {
-                        StatusSummary(working: working, waiting: model.waitingCount)
+                        StatusSummary(
+                            working: working, waiting: model.waitingCount,
+                            settled: model.settings.showT3 ? model.t3SettledCount : 0)
                         Button(action: model.openNewSession) {
                             Image(systemName: "plus")
                                 .font(.system(size: 12, weight: .bold))
@@ -233,6 +235,8 @@ private struct TabSwitcher: View {
 private struct StatusSummary: View {
     let working: Int
     let waiting: Int
+    /// Threads T3 Code has settled.
+    let settled: Int
 
     var body: some View {
         HStack(spacing: 10) {
@@ -240,6 +244,10 @@ private struct StatusSummary: View {
                 badge("\(waiting) waiting", color: T3Status.waiting)
             }
             badge("\(working) working", color: T3Status.working)
+            if settled > 0 {
+                badge("\(settled) settled", color: .white.opacity(0.3))
+                    .help("Threads T3 Code has settled")
+            }
         }
     }
 
@@ -362,17 +370,6 @@ struct SessionsListView: View {
             }
             section("Chats", symbol: "bubble.left.and.bubble.right", sessions: groups.chats)
             section("AFK", symbol: "moon.zzz", sessions: groups.listAFK)
-            if model.settings.showT3 && model.t3SettledCount > 0 {
-                HStack {
-                    Text("Settled")
-                    Spacer()
-                    Text("\(model.t3SettledCount)").monospacedDigit()
-                }
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white.opacity(0.35))
-                .frame(height: AgentsLayout.settled)
-                .help("Threads T3 Code has settled")
-            }
         }
     }
 

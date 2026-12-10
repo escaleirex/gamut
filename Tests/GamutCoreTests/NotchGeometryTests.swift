@@ -30,11 +30,11 @@ import Testing
 
 @Suite struct AgentsLayoutTests {
     @Test func theListIslandFollowsItsRowsUpToALimit() {
-        let one = AgentsLayout.bodyHeight(sectionRows: [1], settled: false)
-        let three = AgentsLayout.bodyHeight(sectionRows: [1, 1, 2], settled: true)
+        let one = AgentsLayout.bodyHeight(sectionRows: [1])
+        let three = AgentsLayout.bodyHeight(sectionRows: [1, 1, 2])
         #expect(one < three)
         #expect(
-            AgentsLayout.bodyHeight(sectionRows: [30], settled: false) == AgentsLayout.maxHeight)
-        #expect(AgentsLayout.bodyHeight(sectionRows: [], settled: false) < one)
+            AgentsLayout.bodyHeight(sectionRows: [30]) == AgentsLayout.maxHeight)
+        #expect(AgentsLayout.bodyHeight(sectionRows: []) < one)
     }
 }

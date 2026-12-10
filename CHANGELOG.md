@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.10.2
+
+- The T3 Code "settled" count moved from the bottom of the agents list to the header, next to working and waiting.
+
 ## 1.10.1
 
 - With music playing, hovering the middle of the island (the notch itself) opens Home; the left ear still opens the music and the right ear the agents.

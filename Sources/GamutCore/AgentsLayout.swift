@@ -10,16 +10,14 @@ public enum AgentsLayout {
     static let row: CGFloat = 46
     static let rowGap: CGFloat = 6
     public static let sectionGap: CGFloat = 14
-    public static let settled: CGFloat = 14
     /// The panel's own padding above and below the list.
     static let padding: CGFloat = 24
 
-    /// `sectionRows` is the number of rows in each section; `settled` is the "Settled" line.
-    public static func bodyHeight(sectionRows: [Int], settled: Bool) -> CGFloat {
+    /// `sectionRows` is the number of rows in each section.
+    public static func bodyHeight(sectionRows: [Int]) -> CGFloat {
         var height = filterBar + gap + padding
         height += sectionRows.reduce(0) { $0 + sectionHeader + CGFloat($1) * (row + rowGap) }
         height += CGFloat(max(sectionRows.count - 1, 0)) * sectionGap
-        if settled { height += sectionGap + self.settled }
         return min(height, maxHeight)
     }
 

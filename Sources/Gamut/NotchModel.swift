@@ -451,8 +451,7 @@ final class NotchModel {
             guard !sessions.isEmpty else { return NotchLayout.agentsSize.height }
             let groups = SessionGroups(sessions.filter(sessionFilter.matches))
             return AgentsLayout.bodyHeight(
-                sectionRows: groups.sectionRows(collapsed: collapsedProjects),
-                settled: settings.showT3 && t3SettledCount > 0)
+                sectionRows: groups.sectionRows(collapsed: collapsedProjects))
         case .usage:
             return AgentsLayout.usageHeight(windowCounts: usageAccounts.map(\.windows.count))
         case .clipboard:
