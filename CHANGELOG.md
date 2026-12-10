@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-10
+
+### Added
+
+- Letter-by-letter lyrics animation, as in Apple Music: letters light up as they are sung, each
+  word floats up on a spring when it starts, and long words swell and glow one letter after
+  another.
+
 ## [1.6.0] - 2026-12-10
 
 ### Added

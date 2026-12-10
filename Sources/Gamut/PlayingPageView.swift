@@ -122,16 +122,15 @@ struct PlayingPageView: View {
         }
     }
 
-    /// The line's text; the line being sung lights up word by word when the source times words.
-    private func text(_ line: Lyrics.Line, at position: TimeInterval, isCurrent: Bool) -> Text {
-        guard isCurrent, !line.words.isEmpty else { return Text(display(line)) }
-        var result = AttributedString()
-        for word in line.words {
-            var part = AttributedString(word.text + (word.spaceAfter ? " " : ""))
-            part.foregroundColor = Color.white.opacity(0.3 + 0.7 * word.progress(at: position))
-            result += part
+    /// The line's text; the line being sung lights up letter by letter when the source times words.
+    @ViewBuilder private func text(
+        _ line: Lyrics.Line, at position: TimeInterval, isCurrent: Bool
+    ) -> some View {
+        if isCurrent, !line.words.isEmpty {
+            KaraokeLineView(line: line, position: position, size: 27)
+        } else {
+            Text(display(line))
         }
-        return Text(result)
     }
 
     private func display(_ line: Lyrics.Line) -> String {

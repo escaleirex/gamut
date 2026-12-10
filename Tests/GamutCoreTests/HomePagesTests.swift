@@ -296,3 +296,27 @@ import Testing
         #expect(AppleLyrics.lyrics(amapi: Data(#"{"data":{"errors":[]}}"#.utf8)) == nil)
     }
 }
+
+@Suite struct KaraokeMotionTests {
+    @Test func liftRisesOnceAndSettles() {
+        #expect(KaraokeMotion.lift(since: -1) == 0)
+        let samples = stride(from: 0.1, through: 1.4, by: 0.1).map(KaraokeMotion.lift(since:))
+        #expect(samples == samples.sorted())
+        #expect(samples.allSatisfy { $0 <= 1 })
+        #expect(KaraokeMotion.lift(since: 2) == 1)
+    }
+
+    @Test func onlyShortLongWordsSwell() {
+        #expect(KaraokeMotion.isEmphasised(text: "love", duration: 1.5))
+        #expect(!KaraokeMotion.isEmphasised(text: "love", duration: 0.5))
+        #expect(!KaraokeMotion.isEmphasised(text: "unbelievable", duration: 2))
+        #expect(!KaraokeMotion.isEmphasised(text: "I", duration: 2))
+    }
+
+    @Test func lettersSwellOneAfterAnother() {
+        let first = KaraokeMotion.emphasis(duration: 2, glyph: 0, of: 4, elapsed: 0.5)
+        let last = KaraokeMotion.emphasis(duration: 2, glyph: 3, of: 4, elapsed: 0.5)
+        #expect(first.scale > 1 && last == .none)
+        #expect(KaraokeMotion.emphasis(duration: 2, glyph: 3, of: 4, elapsed: 2.1) == .none)
+    }
+}
