@@ -63,10 +63,6 @@ export default async function Page() {
                 </h1>
               </div>
               <div className="hero-side">
-                <p className="lede">
-                  Music with word-synced lyrics, your coding agents, your calendar, clipboard, files and
-                  notes. Point at the notch and it opens.
-                </p>
                 <div className="actions">
                   <a className="btn btn-primary" href={release.dmg}>
                     Download for Mac
@@ -79,10 +75,6 @@ export default async function Page() {
                   {release.version ? `Version ${release.version}` : "Latest release"} · Apple silicon and
                   Intel{release.size ? ` · ${release.size}` : ""}
                 </p>
-                <p className="hint hint-pointer">
-                  The island above is live. Point at it, press <kbd>⌘</kbd> twice, or scroll.
-                </p>
-                <p className="hint hint-touch">The island at the top is live. Tap it, or scroll.</p>
               </div>
             </div>
           }

@@ -163,8 +163,12 @@
 }
 .i-mini-art svg,
 .pl-art svg,
+.pl-art img,
 .s-card svg,
+.s-card img,
+.clip-img img,
 .clip-img svg {
+  object-fit: cover;
   display: block;
   width: 100%;
   height: 100%;
@@ -1058,6 +1062,7 @@
   color: var(--muted);
 }
 .proj-mark {
+  object-fit: cover;
   width: 18px;
   height: 18px;
   display: grid;

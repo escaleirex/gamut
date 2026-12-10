@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Art } from "./Art";
 import {
   AirDropMark,
   IconCheck,
@@ -141,7 +140,7 @@ export type Clip = {
 
 export function demoClips(now: number): Clip[] {
   return [
-    { id: "c1", kind: "Image", text: "Midnight Drive cover, 1200 × 1200", at: now - 20_000 },
+    { id: "c1", kind: "Image", text: "Earthrise, NASA, 1920 × 1920", at: now - 20_000 },
     {
       id: "c2",
       kind: "Text",
@@ -237,7 +236,8 @@ export function Clipboard({ clips, setClips }: { clips: Clip[]; setClips: (c: Cl
               >
                 {c.kind === "Image" && (
                   <span className="clip-img">
-                    <Art art={0} />
+                    {/* biome-ignore lint/performance/noImgElement: static demo image */}
+                    <img src="/media/art/earthrise.jpg" alt="" draggable={false} />
                   </span>
                 )}
                 {c.kind === "Text" && <span className="clip-text">{c.text}</span>}
@@ -254,7 +254,7 @@ export function Clipboard({ clips, setClips }: { clips: Clip[]; setClips: (c: Cl
                   <span>
                     {copied === c.id
                       ? "Copied"
-                      : `${c.kind === "Image" ? "1200 × 1200" : c.kind} · ${ago(Date.now() - c.at)}`}
+                      : `${c.kind === "Image" ? "1920 × 1920" : c.kind} · ${ago(Date.now() - c.at)}`}
                   </span>
                   {i < 9 && <kbd>⌘{i + 1}</kbd>}
                 </span>

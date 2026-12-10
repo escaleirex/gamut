@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useReducer, useState } from "react";
 import { IconArrowUp, IconBack, IconChevronDown, IconTerminal } from "./icons";
+import { type Driver, ProviderMark } from "./providers";
 
 export type Status = "working" | "waiting" | "done";
 type Msg = { from: "you" | "agent" | "tools"; text: string };
@@ -15,6 +16,7 @@ export type Thread = {
   model: string;
   effort: string;
   provider: string;
+  driver: Driver;
   since: number;
   msgs: Msg[];
   ask?: string;
@@ -25,7 +27,18 @@ export const statusColor: Record<Status, string> = {
   waiting: "#FFD60A",
   done: "#30D158",
 };
-const projects = { Hopper: "#7DD3FC", Gamut: "#C4B5FD", Giz: "#FCD34D" } as const;
+
+function ProjectLogo({ project, big }: { project: Thread["project"]; big?: boolean }) {
+  return (
+    // biome-ignore lint/performance/noImgElement: tiny static logos
+    <img
+      className={`proj-mark${big ? " big" : ""}`}
+      src={`/media/projects/${project.toLowerCase()}.png`}
+      alt=""
+    />
+  );
+}
+const projects = ["Hopper", "Gamut", "Giz"] as const;
 
 export function demoThreads(now: number): Thread[] {
   const base = (id: string, rest: Partial<Thread>): Thread => ({
@@ -38,6 +51,7 @@ export function demoThreads(now: number): Thread[] {
     model: "Fable 5.2",
     effort: "High",
     provider: "#E8875B",
+    driver: "claudeAgent",
     since: now,
     msgs: [],
     ...rest,
@@ -60,6 +74,7 @@ export function demoThreads(now: number): Thread[] {
       detail: "Running Bash",
       model: "Gemini 4 Neon",
       provider: "#8E8CF8",
+      driver: "antigravity",
       since: now - 61_000,
       msgs: [
         { from: "you", text: "Make the tab highlight slide instead of jumping." },
@@ -91,6 +106,7 @@ export function demoThreads(now: number): Thread[] {
       machine: "Work Mac",
       model: "GPT 6.2 Astra",
       provider: "#4FBF9F",
+      driver: "codex",
       since: now - 120_000,
       msgs: [
         { from: "you", text: "Draft the release notes for 1.10 and check the build." },
@@ -144,15 +160,13 @@ export function Sessions({ threads, update, add, composing, setComposing }: Prop
           </button>
         ))}
       </fieldset>
-      {(Object.keys(projects) as Thread["project"][]).map((p) => {
+      {projects.map((p) => {
         const rows = shown.filter((t) => t.project === p);
         if (!rows.length) return null;
         return (
           <section key={p} className="proj">
             <header className="proj-head">
-              <span className="proj-mark" style={{ color: projects[p] }}>
-                {p[0]}
-              </span>
+              <ProjectLogo project={p} />
               {p}
               <span className="muted">{rows.length}</span>
               <IconChevronDown size={12} className="proj-chev" />
@@ -165,9 +179,7 @@ export function Sessions({ threads, update, add, composing, setComposing }: Prop
                 data-status={t.status}
                 onClick={() => setOpenId(t.id)}
               >
-                <span className="proj-mark big" style={{ color: projects[p] }}>
-                  {p[0]}
-                </span>
+                <ProjectLogo project={p} big />
                 <span className="row-main">
                   <span className="row-title">{t.title}</span>
                   <span
@@ -185,7 +197,7 @@ export function Sessions({ threads, update, add, composing, setComposing }: Prop
                 <span className="row-meta">
                   <span className="mono muted">{t.machine}</span>
                   <span>
-                    <i style={{ background: t.provider }} />
+                    <ProviderMark driver={t.driver} size={12} style={{ color: t.provider }} />
                     {t.model} · {t.effort}
                   </span>
                 </span>
@@ -264,9 +276,7 @@ function Conversation({
         <button type="button" className="round" onClick={back} aria-label="Back to threads">
           <IconBack size={13} />
         </button>
-        <span className="proj-mark big" style={{ color: projects[thread.project] }}>
-          {thread.project[0]}
-        </span>
+        <ProjectLogo project={thread.project} big />
         <span className="row-main">
           <span className="row-title">{thread.title}</span>
           <span className="row-status">
@@ -340,6 +350,7 @@ function NewThread({ add, close }: { add: (t: Thread) => void; close: () => void
       model: "Fable 5.2",
       effort: "High",
       provider: "#E8875B",
+      driver: "claudeAgent",
       since: Date.now(),
       msgs: [{ from: "you", text: title }],
     });
@@ -354,7 +365,7 @@ function NewThread({ add, close }: { add: (t: Thread) => void; close: () => void
         <span className="row-title">New thread</span>
       </header>
       <fieldset className="chips" aria-label="Project">
-        {(Object.keys(projects) as Thread["project"][]).map((p) => (
+        {projects.map((p) => (
           <button
             type="button"
             key={p}

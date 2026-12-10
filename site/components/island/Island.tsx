@@ -574,13 +574,7 @@ export function Island({ version }: { version: string }) {
                       <IconGrid size={14} />
                     </button>
                   ))}
-                <button
-                  type="button"
-                  className="ib"
-                  aria-label="Settings"
-                  aria-pressed={tab === "settings"}
-                  onClick={() => select(tab === "settings" ? "home" : "settings")}
-                >
+                <button type="button" className="ib" aria-label="Settings">
                   <IconGear size={15} />
                 </button>
               </div>
