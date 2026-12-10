@@ -111,6 +111,7 @@ final class KeyCapture {
 /// The dictation settings: the key, the speech model and the cleanup model, each with what it
 /// is and whether it is on this Mac yet.
 struct DictationSettingsSection: View {
+    @State private var microphones: [Microphone] = []
     @Bindable var model: NotchModel
 
     private var speech: SpeechModel { SpeechModel.named(model.settings.speechModel) }
@@ -140,6 +141,16 @@ struct DictationSettingsSection: View {
                 "A modifier on its own (⌘ ⌥ ⌃ ⇧ Fn) or a combination such as ⌃⌥Space. Esc cancels."
             )
             .font(.caption).foregroundStyle(.secondary)
+            Picker("Microphone", selection: $model.settings.microphoneID) {
+                Text("System default").tag("")
+                ForEach(microphones) { Text($0.name).tag($0.id) }
+                if !model.settings.microphoneID.isEmpty,
+                    !microphones.contains(where: { $0.id == model.settings.microphoneID })
+                {
+                    Text("Not connected · uses the default").tag(model.settings.microphoneID)
+                }
+            }
+            .onAppear { microphones = Microphone.all }
             LabeledContent("Hold before it starts") {
                 HStack {
                     // No `step`: macOS would draw a tick for every one of them.

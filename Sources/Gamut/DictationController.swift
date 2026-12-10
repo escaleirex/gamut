@@ -1,6 +1,56 @@
 import AVFoundation
 import AppKit
+import CoreAudio
 import GamutCore
+
+/// An audio input the Mac knows about, for picking the dictation microphone.
+struct Microphone: Identifiable, Hashable {
+    let id: String  // Core Audio UID, stable across launches
+    let name: String
+    let device: AudioDeviceID
+
+    static var all: [Microphone] {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        var size: UInt32 = 0
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else {
+            return []
+        }
+        var devices = [AudioDeviceID](
+            repeating: 0, count: Int(size) / MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &devices) == noErr
+        else { return [] }
+        return devices.compactMap { device in
+            var streams = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyStreams,
+                mScope: kAudioDevicePropertyScopeInput,
+                mElement: kAudioObjectPropertyElementMain)
+            var bytes: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(device, &streams, 0, nil, &bytes) == noErr,
+                bytes > 0,
+                let id = string(device, kAudioDevicePropertyDeviceUID),
+                let name = string(device, kAudioObjectPropertyName)
+            else { return nil }
+            return Microphone(id: id, name: name, device: device)
+        }
+    }
+
+    private static func string(_ device: AudioDeviceID, _ selector: AudioObjectPropertySelector)
+        -> String?
+    {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        var value: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &value) == noErr
+        else { return nil }
+        return value?.takeRetainedValue() as String?
+    }
+}
 
 /// Takes audio from the microphone for the length of one dictation.
 final class Recorder: @unchecked Sendable {
@@ -9,8 +59,17 @@ final class Recorder: @unchecked Sendable {
     private var samples: [Float] = []
     private var recent: Float = 0
 
-    func start() throws {
+    /// Records from the microphone with this UID, or the system's input when it is empty
+    /// or the device is gone (unplugged headset).
+    func start(microphone: String = "") throws {
         let input = engine.inputNode
+        if !microphone.isEmpty, let unit = input.audioUnit,
+            var device = Microphone.all.first(where: { $0.id == microphone })?.device
+        {
+            AudioUnitSetProperty(
+                unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &device,
+                UInt32(MemoryLayout<AudioDeviceID>.size))
+        }
         let format = input.outputFormat(forBus: 0)
         guard
             let target = AVAudioFormat(
@@ -258,7 +317,7 @@ final class DictationController {
         pauseMedia()
         let recorder = Recorder()
         do {
-            try recorder.start()
+            try recorder.start(microphone: model.settings.microphoneID)
         } catch {
             resumeMedia()
             return flash("The microphone could not start.")

@@ -63,6 +63,8 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     /// How long the dictation key must be held before recording starts, so a quick press
     /// (a shortcut, a special character) never pauses the music or opens the island.
     public var dictationDelay = 0.25
+    /// The input device dictation records from, by Core Audio UID. Empty follows the system.
+    public var microphoneID = ""
     public var dictationKey = DictationKey.rightCommand
     public var speechModel = SpeechModel.defaultID
     public var cleanupModel = CleanupModel.defaultID
@@ -157,6 +159,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         dictationDelay =
             try container.decodeIfPresent(Double.self, forKey: .dictationDelay)
             ?? defaults.dictationDelay
+        microphoneID =
+            try container.decodeIfPresent(String.self, forKey: .microphoneID)
+            ?? defaults.microphoneID
         cleanupDictation =
             try container.decodeIfPresent(Bool.self, forKey: .cleanupDictation)
             ?? defaults.cleanupDictation
