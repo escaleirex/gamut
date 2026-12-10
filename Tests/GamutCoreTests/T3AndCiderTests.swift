@@ -457,6 +457,22 @@ import Testing
         #expect(Dictation.cleaned(String(repeating: "a", count: 200), raw: "olá") == nil)
     }
 
+    @Test func labelledAnswersKeepOnlyTheCleanedText() {
+        let raw = "um so we should uh ship it on friday"
+        #expect(
+            Dictation.cleaned(
+                "Texto normal:\nso we should ship it on friday\n\nCleaned up text:\nWe should ship it on Friday.",
+                raw: raw) == "We should ship it on Friday.")
+        #expect(
+            Dictation.cleaned(
+                "**Texto limpo:** Vamos lançar na sexta.", raw: "vamos lançar na sexta")
+                == "Vamos lançar na sexta.")
+        // Said by the speaker, so it stays.
+        #expect(
+            Dictation.cleaned("Final result: we won.", raw: "final result we won")
+                == "Final result: we won.")
+    }
+
     @Test func theCatalogsHaveUniqueIDsAndADefault() {
         #expect(Set(SpeechModel.all.map(\.id)).count == SpeechModel.all.count)
         #expect(Set(CleanupModel.all.map(\.id)).count == CleanupModel.all.count)

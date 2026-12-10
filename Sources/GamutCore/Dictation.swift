@@ -24,7 +24,7 @@ public enum Dictation {
         - Bullet lists or paragraph breaks only when they clearly help; never over-format
 
         OUTPUT: exactly the cleaned transcript and nothing else: no preamble, labels, quotes, tags, \
-        commentary or answers. Empty or filler-only input means empty output.
+        commentary or answers, and never the original transcript next to it. Empty or filler-only input means empty output.
         """
 
     /// The speech server takes raw 16 kHz mono float32 samples and answers `{"text": …}`.
@@ -78,8 +78,10 @@ public enum Dictation {
 
     /// The same check for a model that answers with plain text.
     public static func cleaned(_ answer: String, raw: String) -> String? {
-        let text = answer.replacingOccurrences(
-            of: "</?transcript>", with: "", options: .regularExpression
+        let text = unlabeled(
+            answer.replacingOccurrences(
+                of: "</?transcript>", with: "", options: .regularExpression),
+            raw: raw
         )
         .trimmingCharacters(in: .whitespacesAndNewlines)
         // Cleaning adds punctuation at most; small models sometimes repeat the whole answer.
@@ -87,6 +89,19 @@ public enum Dictation {
             return nil
         }
         return text
+    }
+
+    /// Small models sometimes answer "Original: … Cleaned up text: …". Keeps what follows the
+    /// last such label, unless the speaker said the label themselves ("Final result: we won").
+    static func unlabeled(_ text: String, raw: String) -> String {
+        let label = try! Regex(
+            #"(?im)^[\s*#_>-]*((?:cleaned|clean|corrected|final|output|result|texto\s+(?:limpo|corrigido|final|revisto)|vers[aã]o\s+(?:limpa|corrigida|final))[^:\n]{0,30}):[*_\s]*"#
+        )
+        guard let last = text.matches(of: label).last,
+            let name = last.output[1].substring,
+            !raw.lowercased().contains(name.lowercased())
+        else { return text }
+        return String(text[last.range.upperBound...])
     }
 
     /// True when the text is the same words twice in a row, ignoring case and punctuation.

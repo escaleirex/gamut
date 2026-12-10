@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.14.1
+
+- Dictation cleanup: when the model answers with the original and a labelled cleaned copy ("Cleaned up text: …"), only the cleaned text is typed.
+
 ## 1.14.0
 
 - Dictation: pick the microphone in Settings → Dictation, or keep the system default. If the chosen one is unplugged, Gamut falls back to the default.
