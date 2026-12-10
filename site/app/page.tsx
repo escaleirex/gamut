@@ -108,109 +108,65 @@ export default async function Page() {
         </section>
 
         <section id="music" className="sec" aria-labelledby="music-title">
-          <div className="wrap split">
-            <div className="copy">
+          <div className="wrap">
+            <header className="sec-head">
               <h2 id="music-title">Music on the notch, lyrics word by word</h2>
-              <p className="lede">
-                While Cider, Apple Music or Spotify plays, a small live activity shows the cover and a
-                waveform tinted by it. Point at the left ear for the player.
-              </p>
-              <dl className="feats">
-                <div>
-                  <dt>Lyrics as they are sung</dt>
-                  <dd>
-                    With Cider, songs that Apple times by word light up letter by letter, as in Apple Music.
-                    Other songs use synced lines from lrclib.net.
-                  </dd>
-                </div>
-                <div>
-                  <dt>Up next and scrubbing</dt>
-                  <dd>
-                    See the queue and jump to any track. Drag the progress bar to move through the song.
-                  </dd>
-                </div>
-                <div>
-                  <dt>Search and recents</dt>
-                  <dd>Search the service you pick in Settings and start a song, album or playlist.</dd>
-                </div>
-                <div>
-                  <dt>Animated covers</dt>
-                  <dd>
-                    Albums with motion artwork play it on the island, in the player and on the tiny cover.
-                  </dd>
-                </div>
-              </dl>
-              <TryIt tab="playing">Open the player</TryIt>
+              <div>
+                <p className="lede">Cider, Apple Music or Spotify. Point at the left ear for the player.</p>
+                <p className="tags">Word-synced lyrics · Up next · Search · Animated covers</p>
+                <TryIt tab="playing">Open the player</TryIt>
+              </div>
+            </header>
+            <div className="gallery">
+              <Still shot={media.playing} sizes="(max-width: 1200px) 100vw, 1180px" />
+              <div className="pair">
+                <Still shot={media.queue} sizes="(max-width: 720px) 100vw, 580px" />
+                <Still shot={media.browser} sizes="(max-width: 720px) 100vw, 580px" />
+              </div>
             </div>
-            <Still shot={media.queue} sizes="(max-width: 900px) 100vw, 640px" />
           </div>
         </section>
 
         <section id="agents" className="sec" aria-labelledby="agents-title">
-          <div className="wrap split split-rev">
-            <div className="copy">
+          <div className="wrap">
+            <header className="sec-head">
               <h2 id="agents-title">Every agent thread, one glance up</h2>
-              <p className="lede">
-                Gamut talks to T3 Code over its MCP server: every thread from every connected Mac, grouped by
-                project, with what it is doing, the model and the reasoning effort.
-              </p>
-              <dl className="feats">
-                <div>
-                  <dt>Read, reply, start</dt>
-                  <dd>
-                    Open a thread and answer it, attach files, change its model, or start a new one in any
-                    project.
-                  </dd>
+              <div>
+                <p className="lede">
+                  T3 Code threads from every Mac, grouped by project. Read, reply, approve.
+                </p>
+                <p className="tags">Claude Code · Codex · Cursor · Copilot · Usage limits</p>
+                <TryIt tab="sessions">Open Sessions</TryIt>
+              </div>
+            </header>
+            <div className="gallery">
+              <Still shot={media.threads} sizes="(max-width: 1200px) 100vw, 1180px" />
+              <div className="pair pair-agents">
+                <Still shot={media.conversation} sizes="(max-width: 720px) 100vw, 580px" />
+                <div className="stack">
+                  <Still shot={media.permission} sizes="(max-width: 720px) 100vw, 580px" />
+                  <Still shot={media.usage} sizes="(max-width: 720px) 100vw, 580px" />
                 </div>
-                <div>
-                  <dt>Approve from the island</dt>
-                  <dd>When an agent asks to run a command, read it on the island and allow or deny it.</dd>
-                </div>
-                <div>
-                  <dt>Quiet signals</dt>
-                  <dd>
-                    Counts rest on the right ear. A finished task shows a check for three seconds; a waiting
-                    one blinks.
-                  </dd>
-                </div>
-                <div>
-                  <dt>Claude Code, Codex, Cursor, Copilot</dt>
-                  <dd>
-                    Local sessions arrive through hooks Gamut installs, next to Claude app chats. Usage shows
-                    your five-hour and weekly limits.
-                  </dd>
-                </div>
-              </dl>
-              <TryIt tab="sessions">Open Sessions</TryIt>
-            </div>
-            <div className="stack">
-              <Still shot={media.threads} sizes="(max-width: 900px) 100vw, 640px" />
-              <div className="pair">
-                <Still shot={media.permission} sizes="(max-width: 900px) 50vw, 320px" />
-                <Still shot={media.usage} sizes="(max-width: 900px) 50vw, 320px" />
               </div>
             </div>
           </div>
         </section>
 
         <section id="dictation" className="sec" aria-labelledby="dictation-title">
-          <div className="wrap split">
-            <div className="copy">
+          <div className="wrap">
+            <header className="sec-head">
               <h2 id="dictation-title">
                 Hold <kbd className="big-kbd">Right ⌘</kbd> and talk
               </h2>
-              <p className="lede">
-                The island opens and shows your words as you say them. A small local model adds punctuation
-                and capitals, and the text is typed into whatever app has focus.
-              </p>
-              <ul className="facts">
-                <li>Speech and cleanup run on your Mac, only while you dictate. Nothing leaves it.</li>
-                <li>Music and video pause while you talk and pick up when you let go.</li>
-                <li>A hold delay keeps quick ⌘ shortcuts from starting a recording.</li>
-                <li>Apple silicon. The engine is about 38 MB, downloaded once.</li>
-              </ul>
+              <div>
+                <p className="lede">Your words appear as you say them, tidied and typed into any app.</p>
+                <p className="tags">On-device · Pauses music · Hold delay · Apple silicon</p>
+              </div>
+            </header>
+            <div className="dict-row">
+              <Dictation />
+              <Still shot={media.dictationSettings} sizes="(max-width: 960px) 100vw, 480px" />
             </div>
-            <Dictation />
           </div>
         </section>
 
@@ -225,26 +181,16 @@ export default async function Page() {
                   [
                     "home",
                     "Home, arranged your way",
-                    "Weather, a month calendar with Join for calls, a timer, and CPU and GPU charts that keep running. Drag cards to swap them, make them half height, remove them, add them back.",
+                    "Weather, calendar, timer and live CPU and GPU. Drag to rearrange.",
                     media.home,
                   ],
-                  [
-                    "files",
-                    "Files and AirDrop",
-                    "Drop files on the shelf and drag them out anywhere, or drop them on the AirDrop card to send them.",
-                    media.files,
-                  ],
+                  ["notes", "Apple Notes", "Rich text, saved back to Notes as you type.", media.notes],
+                  ["files", "Files and AirDrop", "A shelf for files. Drop on AirDrop to send.", media.files],
                   [
                     "clipboard",
                     "Clipboard history",
-                    "The last 30 things you copied. Search, pin, paste with ⌘1 to ⌘9. Password managers and concealed copies are never kept.",
+                    "The last 30 copies. Paste with ⌘1 to ⌘9.",
                     media.clipboard,
-                  ],
-                  [
-                    "notes",
-                    "Apple Notes",
-                    "Your notes in a list, the open one in rich text: title, heading, bold, italic, lists. Saved back to Notes as you type.",
-                    media.notes,
                   ],
                 ] as const
               ).map(([tab, title, text, shot]) => (

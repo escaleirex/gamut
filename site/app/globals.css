@@ -306,58 +306,6 @@ h3 {
   padding-block: clamp(88px, 13vh, 150px);
   scroll-margin-top: 24px;
 }
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(32px, 5vw, 72px);
-  align-items: center;
-}
-.split-rev > .copy {
-  order: 2;
-}
-.copy .lede {
-  margin-top: 0;
-}
-.feats {
-  margin: 30px 0 0;
-  display: grid;
-  gap: 18px;
-}
-.feats > div {
-  padding-left: 16px;
-  border-left: 1px solid var(--hair);
-}
-.feats dt {
-  font-weight: 600;
-}
-.feats dd {
-  margin: 2px 0 0;
-  font-size: 15.5px;
-  color: var(--text-2);
-}
-.facts {
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 12px;
-  font-size: 15.5px;
-  color: var(--text-2);
-}
-.facts li {
-  padding-left: 18px;
-  position: relative;
-}
-.facts li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.62em;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--amber);
-}
 .big-kbd {
   font-size: 0.62em;
   vertical-align: 0.14em;
@@ -418,6 +366,44 @@ h3 {
   grid-template-columns: 1fr 1fr;
   gap: 14px;
   align-items: start;
+}
+.sec-head {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 24px clamp(32px, 5vw, 72px);
+  align-items: end;
+  margin-bottom: clamp(36px, 5vw, 56px);
+}
+.sec-head h2 {
+  margin: 0;
+}
+.sec-head .lede {
+  margin: 0;
+}
+.sec-head .try {
+  margin-top: 20px;
+}
+.tags {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--text-3);
+}
+.gallery {
+  display: grid;
+  gap: 14px;
+}
+.dict-row {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 14px;
+  align-items: stretch;
+}
+.dict-row .still {
+  align-self: center;
+}
+/* widths chosen so the conversation matches the permission + usage stack in height */
+.pair-agents {
+  grid-template-columns: 1.57fr 1fr;
 }
 .center-h {
   text-align: center;
@@ -829,12 +815,10 @@ h3 {
 
 /* ---- narrow ---- */
 @media (max-width: 960px) {
-  .split,
-  .hero-grid {
+  .hero-grid,
+  .sec-head,
+  .dict-row {
     grid-template-columns: 1fr;
-  }
-  .split-rev > .copy {
-    order: 0;
   }
   .fact-grid {
     grid-template-columns: 1fr 1fr;
