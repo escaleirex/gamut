@@ -31,6 +31,38 @@ struct KaraokeLineView: View {
     }
 
     var body: some View {
+        if #available(macOS 15, *) {
+            // One text drawn glyph by glyph: real kerning and wrapping, one view per line.
+            sungText.textRenderer(KaraokeRenderer(position: position, size: size))
+        } else {
+            glyphViews
+        }
+    }
+
+    /// The line as one text, each syllable tagged with its timing for the renderer.
+    @available(macOS 15, *)
+    private var sungText: Text {
+        var text = Text(verbatim: "")
+        for (index, word) in words.enumerated() {
+            let swell = KaraokeMotion.isEmphasised(text: word.text, duration: word.end - word.start)
+            let count = word.text.count
+            var first = 0
+            for token in word.tokens {
+                let part = Text(verbatim: token.text).customAttribute(
+                    Sung(
+                        time: token.time, end: token.end, wordStart: word.start,
+                        wordDuration: word.end - word.start, swell: swell, firstGlyph: first,
+                        glyphCount: count))
+                text = Text("\(text)\(part)")
+                first += token.text.count
+            }
+            if index < words.count - 1 { text = Text("\(text) ") }
+        }
+        return text
+    }
+
+    /// Before macOS 15: a view per letter.
+    private var glyphViews: some View {
         FlowLayout(spacing: size * 0.28, rowSpacing: 2) {
             ForEach(Array(words.enumerated()), id: \.offset) { _, word in
                 wordView(word)
@@ -68,6 +100,72 @@ struct KaraokeLineView: View {
             let progress = token.progress(at: position) * Double(characters.count)
             return characters.enumerated().map { index, character in
                 (character, min(max(progress - Double(index), 0), 1))
+            }
+        }
+    }
+}
+
+/// A syllable's timing, carried on its run of the text to the renderer.
+@available(macOS 15, *)
+private struct Sung: TextAttribute {
+    let time: TimeInterval
+    let end: TimeInterval
+    let wordStart: TimeInterval
+    let wordDuration: TimeInterval
+    let swell: Bool
+    /// Where the syllable's letters start in its word, and how many letters the word has.
+    let firstGlyph: Int
+    let glyphCount: Int
+}
+
+/// Lights each letter as its syllable is sung, floats the word up as it starts, and swells and
+/// glows the letters of a long word one after another.
+@available(macOS 15, *)
+private struct KaraokeRenderer: TextRenderer {
+    let position: TimeInterval
+    let size: CGFloat
+
+    /// Room for the lift and the glow outside the text's own bounds.
+    var displayPadding: EdgeInsets { EdgeInsets(top: 12, leading: 10, bottom: 10, trailing: 10) }
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for line in layout {
+            for run in line {
+                guard let sung = run[Sung.self] else {
+                    context.draw(run)
+                    continue
+                }
+                let slices = Array(run)
+                let sweep =
+                    sung.end > sung.time
+                    ? min(max((position - sung.time) / (sung.end - sung.time), 0), 1)
+                    : position >= sung.time ? 1 : 0
+                let progress = sweep * Double(slices.count)
+                let elapsed = position - sung.wordStart
+                let lift = KaraokeMotion.lift(since: elapsed)
+                for (index, slice) in slices.enumerated() {
+                    var glyph = context
+                    let fill = min(max(progress - Double(index), 0), 1)
+                    let emphasis =
+                        sung.swell
+                        ? KaraokeMotion.emphasis(
+                            duration: sung.wordDuration, glyph: sung.firstGlyph + index,
+                            of: sung.glyphCount, elapsed: elapsed)
+                        : .none
+                    glyph.opacity = 0.3 + 0.7 * fill
+                    glyph.translateBy(
+                        x: 0, y: -size * KaraokeMotion.liftEm * (lift + emphasis.extraLift))
+                    if emphasis.scale != 1 {
+                        let bounds = slice.typographicBounds.rect
+                        glyph.translateBy(x: bounds.midX, y: bounds.maxY)
+                        glyph.scaleBy(x: emphasis.scale, y: emphasis.scale)
+                        glyph.translateBy(x: -bounds.midX, y: -bounds.maxY)
+                    }
+                    if emphasis.glow > 0 {
+                        glyph.addFilter(.shadow(color: .white.opacity(emphasis.glow), radius: 8))
+                    }
+                    glyph.draw(slice)
+                }
             }
         }
     }

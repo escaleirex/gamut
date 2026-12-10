@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.11.1
+
+- Smoother lyrics. The line being sung is one text drawn glyph by glyph (macOS 15+) instead of a view per letter, with real kerning and no layout work per frame.
+- Lines are laid out once at the large size and scaled on the GPU, so a line grows and shrinks without re-wrapping, and the column scrolls continuously by measured line heights instead of jumping a row and animating.
+- The playback position runs on the display clock and eases toward the player's reports, so late or early updates from Cider or Music no longer make the letters stutter.
+- Lines fade at the top and bottom edges of the lyrics.
+
 ## 1.11.0
 
 - Instrumental breaks in the lyrics show Apple Music's three dots: they light one by one as the break goes on, breathe while it lasts and shrink away just before the next line. They appear in the intro and wherever nothing is sung for 4 seconds or more.

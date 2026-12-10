@@ -436,3 +436,18 @@ import Testing
         #expect(lyrics.withInterludes().lines.map(\.text) == ["Hi", "", "Bye"])
     }
 }
+
+@Suite struct SmoothClockTests {
+    @Test func easesTowardLateReportsAndJumpsOnSeeks() {
+        let clock = SmoothClock()
+        let start = Date(timeIntervalSince1970: 0)
+        #expect(clock.position(10, at: start, playing: true) == 10)
+        // The player reports 0.1 s behind: the clock keeps moving forward, only slower.
+        let next = clock.position(10.0, at: start + 1 / 60, playing: true)
+        #expect(next > 10 && next < 10 + 1 / 60)
+        // A seek lands at once.
+        #expect(clock.position(42, at: start + 2 / 60, playing: true) == 42)
+        // Paused: exactly what the player says.
+        #expect(clock.position(42.5, at: start + 3 / 60, playing: false) == 42.5)
+    }
+}

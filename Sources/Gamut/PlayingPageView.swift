@@ -4,6 +4,7 @@ import SwiftUI
 /// The player with the lyrics beside it: the line being sung is large, its neighbours fade.
 struct PlayingPageView: View {
     let model: NotchModel
+    @State private var clock = SmoothClock()
 
     var body: some View {
         Group {
@@ -91,47 +92,59 @@ struct PlayingPageView: View {
         if let lyrics = model.lyrics, model.settings.showLyrics {
             // Driven by the display's refresh rate, so words and line changes move at 120 Hz.
             TimelineView(.animation) { timeline in
-                let position = track.position(at: timeline.date)
+                let position = clock.position(
+                    track.position(at: timeline.date), at: timeline.date,
+                    playing: track.isPlaying && !model.renderingStill)
                 let current = lyrics.index(at: position) ?? -1
                 // A line grows and the one before it shrinks over the first 0.4 s of the new
                 // line: the song's clock drives the change, so it needs no animation of its own.
                 let ramp =
                     current >= 0
                     ? Self.smooth((position - lyrics.lines[current].time) / 0.4) : 0
-                // The point the rows are measured from; it glides from line to line.
+                // The point the dimming is measured from; it glides from line to line.
                 let focus = Double(current - 1) + ramp
-                // The window follows the line being sung, but stops at either end of the song:
-                // the first lines sit at the top at first, the last ones at the bottom.
-                let rows = 6
-                let first = min(max(current - 2, 0), max(lyrics.lines.count - rows, 0))
-                let window = first..<min(first + rows, lyrics.lines.count)
-                VStack(alignment: .leading, spacing: 10) {
+                // A few lines either side of the one being sung; the column scrolls through
+                // them continuously and stops at either end of the song.
+                let lo = max(current - 3, 0)
+                let window = lo..<min(lo + 14, lyrics.lines.count)
+                LyricsColumn(focus: Double(current - 2) + ramp - Double(lo), spacing: 10) {
                     ForEach(Array(window), id: \.self) { index in
                         let weight =
                             index == current ? ramp : index == current - 1 ? 1 - ramp : 0
-                        let size = 15 + 12 * weight
                         let dim = max(0.5 - 0.12 * abs(Double(index) - focus), 0.14)
-                        Group {
-                            if lyrics.lines[index].text.isEmpty {
-                                InterludeDots(
-                                    progress: index == current
-                                        ? lyrics.interludeProgress(index, at: position) : 0,
-                                    position: position, active: index == current, size: size)
-                            } else {
-                                text(
-                                    lyrics.lines[index], at: position, size: size,
-                                    active: weight > 0.01)
+                        // Laid out once at the large size and scaled on the GPU, so a line
+                        // grows smoothly and never re-wraps on the way.
+                        let scale = (15 + 12 * weight) / Self.lyricSize
+                        ScaledLine(scale: scale) {
+                            Group {
+                                if lyrics.lines[index].text.isEmpty {
+                                    InterludeDots(
+                                        progress: index == current
+                                            ? lyrics.interludeProgress(index, at: position) : 0,
+                                        position: position, active: index == current,
+                                        size: Self.lyricSize)
+                                } else {
+                                    text(lyrics.lines[index], at: position, active: weight > 0.01)
+                                }
                             }
+                            .font(.system(size: Self.lyricSize, weight: .bold))
+                            .foregroundStyle(.white.opacity(dim + (1 - dim) * weight))
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .scaleEffect(scale, anchor: .topLeading)
                         }
-                        .font(.system(size: size, weight: .bold))
-                        .foregroundStyle(.white.opacity(dim + (1 - dim) * weight))
-                        .lineLimit(weight > 0.5 ? 2 : 1)
-                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                // When the window moves a row, the rows slide instead of jumping.
-                .animation(.smooth(duration: 0.4), value: first)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Lines fade in and out at the edges instead of being cut.
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.025),
+                            .init(color: .black, location: 0.92), .init(color: .clear, location: 1),
+                        ], startPoint: .top, endPoint: .bottom))
             }
         } else {
             Text(model.settings.showLyrics ? "No synced lyrics for this track" : "Lyrics are off")
@@ -141,15 +154,18 @@ struct PlayingPageView: View {
         }
     }
 
+    /// The size the line being sung is drawn at; the others are the same text scaled down.
+    private static let lyricSize: CGFloat = 27
+
     /// The line's text; a line being sung (or just sung) shows its words lit letter by letter
     /// when the source times words.
-    @ViewBuilder private func text(
-        _ line: Lyrics.Line, at position: TimeInterval, size: CGFloat, active: Bool
-    ) -> some View {
+    @ViewBuilder private func text(_ line: Lyrics.Line, at position: TimeInterval, active: Bool)
+        -> some View
+    {
         if active, !line.words.isEmpty {
-            KaraokeLineView(line: line, position: position, size: size)
+            KaraokeLineView(line: line, position: position, size: Self.lyricSize)
         } else {
-            Text(display(line))
+            Text(line.text)
         }
     }
 
@@ -158,9 +174,6 @@ struct PlayingPageView: View {
         return k * k * (3 - 2 * k)
     }
 
-    private func display(_ line: Lyrics.Line) -> String {
-        line.text.isEmpty ? "♪" : line.text
-    }
 }
 
 /// Apple Music's three dots for a stretch with no singing: they light one by one as the break
@@ -195,5 +208,63 @@ struct InterludeDots: View {
     private static func smooth(_ value: Double) -> Double {
         let k = min(max(value, 0), 1)
         return k * k * (3 - 2 * k)
+    }
+}
+
+/// Lines top to bottom, scrolled so the fractional line `focus` is at the top, but never
+/// further than the last line's bottom: it glides as `focus` moves, at any line heights.
+struct LyricsColumn: Layout {
+    var focus: Double
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        guard !subviews.isEmpty else { return }
+        let heights = subviews.map {
+            $0.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
+        }
+        var tops: [CGFloat] = []
+        var y: CGFloat = 0
+        for height in heights {
+            tops.append(y)
+            y += height + spacing
+        }
+        let clamped = min(max(focus, 0), Double(subviews.count - 1))
+        let index = Int(clamped)
+        let next = index + 1 < tops.count ? tops[index + 1] : y
+        var scroll = tops[index] + CGFloat(clamped - Double(index)) * (next - tops[index])
+        scroll = max(min(scroll, y - spacing - bounds.height), 0)
+        for (subview, (top, height)) in zip(subviews, zip(tops, heights)) {
+            subview.place(
+                at: CGPoint(x: bounds.minX, y: bounds.minY + top - scroll),
+                proposal: ProposedViewSize(width: bounds.width, height: height))
+        }
+    }
+}
+
+/// Draws its content laid out `1 / scale` times wider and scaled down by `scale`: a line keeps
+/// its wrapping while it grows or shrinks, and the scaling happens on the GPU.
+struct ScaledLine: Layout {
+    var scale: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 400
+        let inner =
+            subviews.first?.sizeThatFits(
+                ProposedViewSize(width: width / scale, height: nil)) ?? .zero
+        return CGSize(width: width, height: inner.height * scale)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        subviews.first?.place(
+            at: bounds.origin, anchor: .topLeading,
+            proposal: ProposedViewSize(width: bounds.width / scale, height: nil))
     }
 }

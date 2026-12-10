@@ -133,3 +133,31 @@ public enum MediaCommand: Hashable, Sendable {
     /// Jump to a position, in seconds.
     case seek(TimeInterval)
 }
+
+/// The song's position for drawing: it runs on the display clock and eases toward the player's
+/// reports instead of jumping whenever a new one comes in a little early or late.
+public final class SmoothClock {
+    public init() {}
+
+    private var shown: TimeInterval?
+    private var drawnAt: Date?
+
+    public func position(_ reported: TimeInterval, at date: Date, playing: Bool) -> TimeInterval {
+        defer { drawnAt = date }
+        guard playing, let shown, let drawnAt else {
+            self.shown = reported
+            return reported
+        }
+        let step = date.timeIntervalSince(drawnAt)
+        var next = shown + step
+        let error = reported - next
+        // A seek, a new track or a long pause in drawing: go straight there.
+        if abs(error) > 0.35 || step < 0 || step > 0.5 {
+            next = reported
+        } else {
+            next += error * min(step * 6, 1)
+        }
+        self.shown = next
+        return next
+    }
+}
