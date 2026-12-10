@@ -520,7 +520,7 @@ private struct SystemCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(title).foregroundStyle(.white.opacity(0.55)).fixedSize()
-                Spacer(minLength: 4)
+                Spacer(minLength: 16)
                 Text(value).monospacedDigit().lineLimit(1).fixedSize()
             }
             .font(.system(size: 10))
