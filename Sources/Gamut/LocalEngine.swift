@@ -42,6 +42,9 @@ final class LocalEngine {
     private var speechStart: Task<Void, Error>?
     private var cleanupStart: Task<Void, Error>?
     private var idleStop: Task<Void, Never>?
+    /// Quiet seconds before the servers stop; the dictation controller keeps it in step with
+    /// the settings.
+    var idleSeconds = 120
 
     init() {
         reapOrphans()
@@ -388,7 +391,8 @@ final class LocalEngine {
 
     /// Starts the servers a dictation is about to need, so they are loaded by the time the key
     /// is let go, and puts the cleanup instructions in the model's prompt cache.
-    func warm(speech model: SpeechModel, cleanup: CleanupModel?) {
+    func warm(speech model: SpeechModel, cleanup: CleanupModel?, idleSeconds: Int) {
+        self.idleSeconds = idleSeconds
         Task { try? await ensureSpeech(model) }
         guard let cleanup, isDownloaded(cleanup) else { return }
         if cleanup.isApple {
@@ -403,6 +407,7 @@ final class LocalEngine {
     /// Transcribes 16 kHz mono samples; long recordings go in minute-long pieces.
     func transcribe(_ samples: [Float], using model: SpeechModel) async throws -> String {
         try await ensureSpeech(model)
+        defer { touch() }
         if let locale = model.appleLocale {
             return try await AppleSpeech.transcribe(samples, locale: locale)
         }
@@ -434,8 +439,9 @@ final class LocalEngine {
     }
 
     /// The text tidied by the small local model, or nil if it is not available or not trusted.
-    func clean(_ raw: String, using model: CleanupModel) async -> String? {
-        if model.isApple { return await AppleCleanup.clean(raw) }
+    func clean(_ raw: String, using model: CleanupModel, rewrite: Bool = false) async -> String? {
+        if model.isApple { return await AppleCleanup.clean(raw, rewrite: rewrite) }
+        defer { touch() }
         do {
             try await ensureCleanup(model)
             var request = URLRequest(
@@ -444,7 +450,7 @@ final class LocalEngine {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             let (data, _) = try await URLSession.shared.upload(
-                for: request, from: Dictation.cleanupRequest(transcript: raw))
+                for: request, from: Dictation.cleanupRequest(transcript: raw, rewrite: rewrite))
             return Dictation.cleaned(fromResponse: data, raw: raw)
         } catch {
             return nil
@@ -453,11 +459,12 @@ final class LocalEngine {
 
     // MARK: Lifetime
 
-    /// The servers hold hundreds of MB, so they go away after a few quiet minutes.
+    /// The servers hold over a GB, so they go away after a few quiet minutes. The clock starts
+    /// when a request ends, not when it begins.
     private func touch() {
         idleStop?.cancel()
         idleStop = Task {
-            try? await Task.sleep(for: .seconds(300))
+            try? await Task.sleep(for: .seconds(idleSeconds))
             guard !Task.isCancelled else { return }
             stop()
         }

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.15.0
+
+- Dictation: Rewrite mode (like Google's Rambler) works out what you meant and writes it clearly; use it every time instead of the plain cleanup, or hold its own key (Right ⌥ by default).
+- Dictation keys: fn now works in combinations (fn⌥, fn⌥N) as well as alone.
+- Cleanup keeps the language you spoke, keeps foreign words, product names and technical terms as said, and writes units and symbols the usual short way.
+- The speech and cleanup models stop after 2 minutes without dictating (1, 2, 5 or 15 min in Settings → Dictation → Memory), freeing about 1.3 GB.
+
 ## 1.14.2
 
 - Dictation: the island shows the notch with the microphone and waveform only again; the music and agent ears no longer stay on screen while you dictate.

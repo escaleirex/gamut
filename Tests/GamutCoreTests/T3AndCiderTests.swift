@@ -491,6 +491,15 @@ import Testing
             text.contains("name=\"language\"\r\n\r\nauto") && text.hasSuffix("--\(boundary)--\r\n"))
     }
 
+    @Test func fnCountsInCombinationsExceptOnKeysThatSetItThemselves() {
+        let both = DictationKey.function | DictationKey.option
+        #expect(DictationKey.modifiers(of: both, keyCode: 45) == both)  // fn⌥N
+        #expect(DictationKey.modifiers(of: DictationKey.function, keyCode: 123) == 0)  // ←
+        #expect(DictationKey.symbols(for: both) == "fn⌥")
+        #expect(Dictation.prompt(rewrite: true).contains("what they meant"))
+        #expect(Dictation.prompt(rewrite: false).contains("Portuguese stays Portuguese"))
+    }
+
     @Test func namesModifiersAndSizesTheIsland() {
         #expect(DictationKey.modifier(forKeyCode: 54)?.name == "Right ⌘")
         #expect(DictationKey.modifier(forKeyCode: 0) == nil)

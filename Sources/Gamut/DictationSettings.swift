@@ -41,19 +41,7 @@ final class KeyCapture {
         let bits = UInt(event.modifierFlags.rawValue)
         if event.type == .flagsChanged {
             guard let info = DictationKey.modifier(forKeyCode: event.keyCode) else { return true }
-            if info.flag == DictationKey.function {
-                // Fn works alone only.
-                if bits & info.flag != 0 {
-                    peak = info.flag
-                    lastCode = event.keyCode
-                } else if peak == info.flag {
-                    finish(
-                        DictationKey(
-                            keyCode: 63, modifierOnly: true, modifiers: 0, name: info.name), model)
-                }
-                return true
-            }
-            let held = bits & DictationKey.mask
+            let held = bits & DictationKey.chordMask
             if held != 0 {
                 peak |= held
                 if bits & info.flag != 0 { lastCode = event.keyCode }
@@ -77,7 +65,7 @@ final class KeyCapture {
             return true
         }
         let function = Self.functionNumber(event)
-        let modifiers = bits & DictationKey.mask
+        let modifiers = DictationKey.modifiers(of: bits, keyCode: event.keyCode)
         // A plain letter would be typed all the time, so a combination needs a modifier.
         guard modifiers != 0 || function != nil else { return true }
         finish(
@@ -204,6 +192,36 @@ struct DictationSettingsSection: View {
                     canDownload: !cleanup.isApple
                 ) { control?.download(cleanup: cleanup) }
             }
+        }
+        Section("Rewrite") {
+            Picker("Say what I meant", selection: $model.settings.rewriteMode) {
+                Text("Off: only tidy").tag(GamutSettings.RewriteMode.off)
+                Text("Always, instead of tidying").tag(GamutSettings.RewriteMode.always)
+                Text("With its own key").tag(GamutSettings.RewriteMode.hotkey)
+            }
+            if model.settings.rewriteMode == .hotkey {
+                LabeledContent("Hold to rewrite") {
+                    HStack {
+                        KeyRecorder(model: model, key: $model.settings.rewriteKey)
+                        if model.settings.rewriteKey != .rightOption {
+                            Button("Reset") { model.settings.rewriteKey = .rightOption }
+                        }
+                    }
+                }
+            }
+            Text(
+                "Like Google's Rambler: the local model works out what you meant, drops the rambling and writes it clearly, in the same language."
+            )
+            .font(.caption).foregroundStyle(.secondary)
+        }
+        Section("Memory") {
+            Picker("Free the models after", selection: $model.settings.engineIdleSeconds) {
+                ForEach([60, 120, 300, 900], id: \.self) { seconds in
+                    Text("\(seconds / 60) min without dictating").tag(seconds)
+                }
+            }
+            Text("The next dictation then takes a few seconds longer to start.")
+                .font(.caption).foregroundStyle(.secondary)
         }
         if let progress = model.dictationProgress {
             Section { Text(progress).font(.caption).foregroundStyle(.secondary) }

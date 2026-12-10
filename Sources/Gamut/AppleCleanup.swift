@@ -18,10 +18,10 @@ enum AppleCleanup {
     }
 
     /// Nil when the model is unavailable, refuses the text or its answer is not trusted.
-    static func clean(_ raw: String) async -> String? {
+    static func clean(_ raw: String, rewrite: Bool = false) async -> String? {
         #if canImport(FoundationModels)
             guard #available(macOS 26.0, *), isAvailable else { return nil }
-            let session = LanguageModelSession(instructions: Dictation.cleanupPrompt)
+            let session = LanguageModelSession(instructions: Dictation.prompt(rewrite: rewrite))
             let answer = try? await session.respond(
                 to: "<transcript>\(raw)</transcript>", options: GenerationOptions(temperature: 0)
             ).content

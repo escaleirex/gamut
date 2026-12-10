@@ -65,7 +65,9 @@ final class ShortcutMonitor {
             if local && onLocalKey(event) { return true }
             if let key = customKey, !key.modifierOnly, event.keyCode == key.keyCode,
                 !event.isARepeat,
-                UInt(event.modifierFlags.rawValue) & DictationKey.mask == key.modifiers
+                DictationKey.modifiers(
+                    of: UInt(event.modifierFlags.rawValue), keyCode: event.keyCode)
+                    == key.modifiers
             {
                 onDoubleTap()
                 return false
@@ -113,7 +115,7 @@ final class ShortcutMonitor {
     /// ⌃⌥ followed by a letter stays a normal shortcut for other apps.
     private func handleChord(_ event: NSEvent, _ key: DictationKey) {
         guard key.modifierOnly else { return }
-        let bits = UInt(event.modifierFlags.rawValue) & DictationKey.mask
+        let bits = UInt(event.modifierFlags.rawValue) & DictationKey.chordMask
         if key.isChord {
             if bits == key.modifiers {
                 chordArmed = true

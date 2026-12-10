@@ -121,6 +121,8 @@ final class DictationController {
     let engine = LocalEngine()
     private var recorder: Recorder?
     private var held = false
+    /// The key being held asks for the rewrite (what was meant) instead of the plain cleanup.
+    private var rewriting = false
     /// How the media was paused, so it can be resumed the same way: Gamut's own player
     /// controls, or the play key for anything else.
     private var pausedMedia: PausedMedia?
@@ -175,14 +177,20 @@ final class DictationController {
 
     private func handle(_ event: NSEvent) {
         guard model.settings.localDictation, !model.capturingDictationKey else { return }
-        let key = model.settings.dictationKey
+        let mode = model.settings.rewriteMode
+        handle(event, model.settings.dictationKey, rewrite: mode == .always)
+        if mode == .hotkey { handle(event, model.settings.rewriteKey, rewrite: true) }
+    }
+
+    private func handle(_ event: NSEvent, _ key: DictationKey, rewrite: Bool) {
+        let press = { self.press($0, rewrite: rewrite) }
         if key.isChord {
             if event.type == .keyDown {
                 if held && !recording { starter?.cancel() }
                 return
             }
             guard event.type == .flagsChanged else { return }
-            let bits = UInt(event.modifierFlags.rawValue) & DictationKey.mask
+            let bits = UInt(event.modifierFlags.rawValue) & DictationKey.chordMask
             press(bits == key.modifiers)
         } else if key.modifierOnly {
             if event.type == .keyDown {
@@ -196,7 +204,8 @@ final class DictationController {
             press(event.modifierFlags.rawValue & flag != 0)
         } else if event.keyCode == key.keyCode {
             if event.type == .keyDown, !event.isARepeat,
-                event.modifierFlags.rawValue & DictationKey.mask == key.modifiers
+                DictationKey.modifiers(of: event.modifierFlags.rawValue, keyCode: event.keyCode)
+                    == key.modifiers
             {
                 press(true)
             } else if event.type == .keyUp {
@@ -205,16 +214,17 @@ final class DictationController {
         }
     }
 
-    private func press(_ down: Bool) {
+    private func press(_ down: Bool, rewrite: Bool) {
         if down && !held {
             held = true
+            rewriting = rewrite
             let delay = model.settings.dictationDelay
             starter = Task {
                 if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
                 guard !Task.isCancelled, held else { return }
                 await begin()
             }
-        } else if !down && held {
+        } else if !down && held && rewriting == rewrite {
             held = false
             starter?.cancel()
             if recording { finish() }
@@ -332,7 +342,9 @@ final class DictationController {
             MainActor.assumeIsolated { self?.tick() }
         }
         engine.warm(
-            speech: speechModel, cleanup: model.settings.cleanupDictation ? cleanupModel : nil)
+            speech: speechModel,
+            cleanup: model.settings.cleanupDictation || rewriting ? cleanupModel : nil,
+            idleSeconds: model.settings.engineIdleSeconds)
         live = Task { await liveLoop(recorder) }
     }
 
@@ -387,6 +399,7 @@ final class DictationController {
 
     private func finish() {
         recording = false
+        let rewrite = rewriting
         resumeMedia()
         ticker?.invalidate()
         live?.cancel()
@@ -398,11 +411,13 @@ final class DictationController {
         Task {
             do {
                 var text = try await engine.transcribe(samples, using: speechModel)
-                if model.settings.cleanupDictation, engine.isDownloaded(cleanupModel), !text.isEmpty
+                if model.settings.cleanupDictation || rewrite, engine.isDownloaded(cleanupModel),
+                    !text.isEmpty
                 {
                     model.dictationText = text
-                    model.dictationStatus = "Cleaning up…"
-                    text = await engine.clean(text, using: cleanupModel) ?? text
+                    model.dictationStatus = rewrite ? "Rewriting…" : "Cleaning up…"
+                    text =
+                        await engine.clean(text, using: cleanupModel, rewrite: rewrite) ?? text
                 }
                 // The text goes straight into the field: the island never shows the result.
                 if !text.isEmpty, !Self.type(text) {

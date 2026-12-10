@@ -2,6 +2,10 @@ import Foundation
 
 /// User preferences, stored as JSON in UserDefaults.
 public struct GamutSettings: Codable, Equatable, Sendable {
+    public enum RewriteMode: String, Codable, CaseIterable, Sendable {
+        case off, always, hotkey
+    }
+
     public enum Shortcut: String, Codable, CaseIterable, Sendable {
         case doubleCommand
         case doubleOption
@@ -59,6 +63,9 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     public var localDictation = false
     /// Tidy the dictated text with a small local model before it is typed.
     public var cleanupDictation = true
+    /// Seconds without dictation before the speech and cleanup servers are stopped to free
+    /// their memory (about 1.3 GB). The next dictation starts them again.
+    public var engineIdleSeconds = 120
     public var pauseMediaWhileDictating = true
     /// How long the dictation key must be held before recording starts, so a quick press
     /// (a shortcut, a special character) never pauses the music or opens the island.
@@ -66,6 +73,10 @@ public struct GamutSettings: Codable, Equatable, Sendable {
     /// The input device dictation records from, by Core Audio UID. Empty follows the system.
     public var microphoneID = ""
     public var dictationKey = DictationKey.rightCommand
+    /// Whether the dictated text is also rewritten to say what was meant (like Google's Rambler):
+    /// never, every time (instead of the plain cleanup), or only with its own key.
+    public var rewriteMode = RewriteMode.off
+    public var rewriteKey = DictationKey.rightOption
     public var speechModel = SpeechModel.defaultID
     public var cleanupModel = CleanupModel.defaultID
     /// Cider's external-app token (Cider → Settings → Connectivity). Empty turns Cider off.
@@ -165,9 +176,18 @@ public struct GamutSettings: Codable, Equatable, Sendable {
         cleanupDictation =
             try container.decodeIfPresent(Bool.self, forKey: .cleanupDictation)
             ?? defaults.cleanupDictation
+        engineIdleSeconds =
+            try container.decodeIfPresent(Int.self, forKey: .engineIdleSeconds)
+            ?? defaults.engineIdleSeconds
         dictationKey =
             (try? container.decodeIfPresent(DictationKey.self, forKey: .dictationKey))
             ?? defaults.dictationKey
+        rewriteMode =
+            (try? container.decodeIfPresent(RewriteMode.self, forKey: .rewriteMode))
+            ?? defaults.rewriteMode
+        rewriteKey =
+            (try? container.decodeIfPresent(DictationKey.self, forKey: .rewriteKey))
+            ?? defaults.rewriteKey
         speechModel =
             try container.decodeIfPresent(String.self, forKey: .speechModel)
             ?? defaults.speechModel
