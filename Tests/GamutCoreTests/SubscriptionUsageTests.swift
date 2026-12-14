@@ -130,6 +130,53 @@ private func line(
 
         #expect(scanner.scan(now: Date().addingTimeInterval(30 * 24 * 3600)).isEmpty)
     }
+
+    @Test func mergesAccountsWithMatchingDriverAndDisplayNameAcrossMachines() {
+        let now = Date(timeIntervalSince1970: 1_797_250_000)
+        let local: [String: ProviderInstance] = [
+            "claudeAgent": ProviderInstance(
+                id: "claudeAgent", driver: "claudeAgent", displayName: "BLINT",
+                accentColor: "#bdfe00"),
+            "antigravity": ProviderInstance(
+                id: "antigravity", driver: "antigravity", displayName: "Antigravity"),
+            "disabled": ProviderInstance(
+                id: "disabled", driver: "codex", displayName: "Codex", enabled: false),
+        ]
+        let reported = [
+            AccountUsage(
+                id: "antigravity",
+                windows: [UsageWindow(key: "gemini-5h", utilization: 0.1, resetsAt: now)],
+                asOf: now),
+            AccountUsage(
+                id: "claudeAgent",
+                windows: [UsageWindow(key: "five_hour", utilization: 0.5, resetsAt: now)],
+                asOf: now),
+        ]
+        let remote: [String: ProviderInstance] = [
+            "pc:antigravity": ProviderInstance(
+                id: "pc:antigravity", driver: "antigravity", displayName: " antigravity ",
+                environment: "PT-DESCALEIRA"),
+            "pc:claudeAgent": ProviderInstance(
+                id: "pc:claudeAgent", driver: "claudeAgent", displayName: "Anturio",
+                environment: "PT-DESCALEIRA"),
+            "srv:claudeAgent": ProviderInstance(
+                id: "srv:claudeAgent", driver: "claudeAgent", displayName: "Anturio",
+                environment: "nevermind"),
+        ]
+
+        let cards = SubscriptionUsage.mergedAccounts(
+            reported: reported, local: local, remote: remote)
+
+        #expect(cards.map(\.instance.name) == ["Antigravity", "BLINT", "Anturio"])
+        // Antigravity merged into the local card, keeping its local windows and adding the remote badge.
+        #expect(cards[0].isLocal && cards[0].windows.count == 1)
+        #expect(cards[0].remoteEnvironments == ["PT-DESCALEIRA"])
+        // BLINT stayed local-only because the remote Claude account has a different name.
+        #expect(cards[1].isLocal && cards[1].remoteEnvironments.isEmpty)
+        // Two remote machines with the same "Anturio" Claude account merged into one remote card.
+        #expect(!cards[2].isLocal && cards[2].windows.isEmpty)
+        #expect(cards[2].remoteEnvironments == ["PT-DESCALEIRA", "nevermind"])
+    }
 }
 
 @Suite struct ProviderInstanceTests {

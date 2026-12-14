@@ -86,27 +86,27 @@ struct CompactMusicView: View {
                 )
                 .overlay(alignment: .bottomTrailing) {
                     // With agents on the right ear the signal joins them there instead.
-                    if let signal = model.signal, model.compactExtraWidth == 0 {
+                    if let signal = model.signal, !model.showCompactAgents {
                         SignalView.Icon(signal: signal, blink: blink, size: 9)
                             .padding(2)
                             .background(Circle().fill(.black))
                             .offset(x: 6, y: 6)
                     }
                 }
-                if model.compactExtraWidth > 0 {
+                if model.showCompactAgents {
                     // Agents joined: the music stays on the left, the agents take the right.
                     WaveformView(
                         isPlaying: model.nowPlaying?.isPlaying ?? false, color: model.accent,
                         levels: model.waveformLevels, still: model.renderingStill
                     )
                     .padding(.leading, 8)
-                    Spacer(minLength: 0)
+                    Spacer(minLength: geometry.hasHardwareNotch ? 0 : 12)
                     if let signal = model.signal {
                         SignalView.Icon(signal: signal, blink: blink, size: 10)
                             .padding(.trailing, 8)
                     }
                     AgentCounts(model: model)
-                    LimitGauge(model: model).padding(.leading, 8)
+                    if model.statusRing != nil { LimitGauge(model: model).padding(.leading, 8) }
                 } else {
                     Spacer(minLength: 0)
                     WaveformView(

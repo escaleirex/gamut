@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Displays: on external monitors without a hardware notch, the resting, music and dictation pills now size tightly to their content instead of leaving an empty notch-sized gap in the middle.
+- Usage: merges accounts that share the same provider and display name across this computer and linked computers into a single card, showing a `+ <computer>` badge instead of duplicating them.
+
 ## 1.18.2
 
 - Usage: shows all enabled T3 Code accounts, not just Claude — reads live Codex limits (`codex app-server`), Antigravity quotas (`agy usage`), and lists active accounts from linked computers (with a machine badge; remote limits remain unavailable until T3 Code exposes them over MCP). Any enabled local account can also be picked for the island's ring.

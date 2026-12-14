@@ -31,6 +31,32 @@ public enum StatusLayout {
         return max(minEar, max(counts, limitWidth(percent: percent)) + 20)
     }
 
+    /// Total width of the resting pill on a display without a hardware notch: sized tightly to the
+    /// counts and limit gauge instead of leaving a fake notch gap in the middle.
+    public static func statusPillWidth(
+        working: Int, waiting: Int, done: Int, percent: Int?, privacy: Bool = false
+    ) -> CGFloat {
+        if privacy { return 44 }
+        let counts = countsWidth(working: working, waiting: waiting, done: done)
+        let limit = limitWidth(percent: percent)
+        let gap: CGFloat = limit > 0 ? 14 : 0
+        return max(56, counts + gap + limit + 44)
+    }
+
+    /// Total width of the compact music pill on a display without a hardware notch.
+    public static func compactPillWidth(
+        agentsActive: Bool, working: Int, waiting: Int, done: Int, percent: Int?,
+        hasSignal: Bool = false, privacy: Bool = false
+    ) -> CGFloat {
+        guard agentsActive, !privacy else { return 96 }
+        let counts = countsWidth(working: working, waiting: waiting, done: done)
+        let limit = limitWidth(percent: percent)
+        let music: CGFloat = 22 + 8 + 18  // artwork + gap + waveform
+        let signal: CGFloat = hasSignal ? 18 : 0
+        let limitPart: CGFloat = limit > 0 ? 8 + limit : 0
+        return music + 16 + signal + counts + limitPart + 40
+    }
+
     /// Whether agents deserve room on the island: one is working or waiting, or one was active
     /// recently. Once everything has been quiet for a while (or T3 Code isn't running, so there
     /// are no sessions) the island goes back to showing only the music.

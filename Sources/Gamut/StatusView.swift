@@ -9,20 +9,32 @@ struct StatusView: View {
     @Environment(\.notchGeometry) private var geometry
 
     var body: some View {
-        HStack(spacing: 0) {
-            // Counts are agent details too, so privacy mode shows only that the island is alive.
-            if model.settings.privacyMode {
+        Group {
+            if geometry.hasHardwareNotch {
+                HStack(spacing: 0) {
+                    // Counts are agent details too, so privacy mode shows only that the island is alive.
+                    if model.settings.privacyMode {
+                        Circle().fill(.white.opacity(0.3)).frame(width: 5, height: 5)
+                            .frame(width: model.statusEarWidth)
+                        Spacer()
+                    } else {
+                        AgentCounts(model: model)
+                            .padding(.leading, 10)
+                            .frame(width: model.statusEarWidth, alignment: .leading)
+                        Spacer(minLength: 0)
+                        LimitGauge(model: model)
+                            .padding(.trailing, 10)
+                            .frame(width: model.statusEarWidth, alignment: .trailing)
+                    }
+                }
+            } else if model.settings.privacyMode {
                 Circle().fill(.white.opacity(0.3)).frame(width: 5, height: 5)
-                    .frame(width: model.statusEarWidth)
-                Spacer()
             } else {
-                AgentCounts(model: model)
-                    .padding(.leading, 10)
-                    .frame(width: model.statusEarWidth, alignment: .leading)
-                Spacer(minLength: 0)
-                LimitGauge(model: model)
-                    .padding(.trailing, 10)
-                    .frame(width: model.statusEarWidth, alignment: .trailing)
+                HStack(spacing: 14) {
+                    AgentCounts(model: model)
+                    if model.statusRing != nil { LimitGauge(model: model) }
+                }
+                .padding(.horizontal, 12)
             }
         }
         .frame(height: geometry.notch.height)
@@ -77,6 +89,7 @@ struct LimitGauge: View {
             HStack(spacing: 4) {
                 Text(left.formatted(.percent.precision(.fractionLength(0))))
                     .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                    .fixedSize()
                     .foregroundStyle(.white.opacity(0.9))
                 UsageRing(left: left, tint: ring.instance.tint)
             }

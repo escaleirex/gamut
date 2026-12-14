@@ -373,7 +373,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let model else { return }
         let rect = NotchLayout.visibleRect(
             for: mode, geometry: model.geometry, lyrics: model.lyrics != nil,
-            statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
+            statusEar: model.statusEarWidth, statusPill: model.statusPillWidth,
+            compactExtra: model.compactExtraWidth, compactPill: model.compactPillWidth,
             dictationRows: model.dictationRows, agentsBody: model.agentsBody)
         let rate = PointerPollRate.resolve(pointer: pointer, island: rect, previous: hoverRate)
         guard hoverRate != rate else { return }
@@ -428,7 +429,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let model, let panel else { return }
         let rect = NotchLayout.visibleRect(
             for: model.mode, geometry: model.geometry, lyrics: model.lyrics != nil,
-            statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
+            statusEar: model.statusEarWidth, statusPill: model.statusPillWidth,
+            compactExtra: model.compactExtraWidth, compactPill: model.compactPillWidth,
             dictationRows: model.dictationRows, agentsBody: model.agentsBody)
         let hovering = rect.insetBy(dx: -2, dy: -2).contains(pointer)
         let agentsOnHover = model.settings.openAgentsOnHover && !model.settings.privacyMode
@@ -437,9 +439,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // island opens the agents from anywhere. Without open-on-hover the left ear still shows
         // the mini player.
         let split = model.mode == .compact && agentsOnHover
-        let notch = model.geometry.notch
-        let splitTab: AgentsTab =
-            pointer.x < notch.minX ? .playing : pointer.x > notch.maxX ? .sessions : .home
+        let splitTab: AgentsTab
+        if model.geometry.hasHardwareNotch {
+            let notch = model.geometry.notch
+            splitTab =
+                pointer.x < notch.minX ? .playing : pointer.x > notch.maxX ? .sessions : .home
+        } else if model.showCompactAgents {
+            splitTab = pointer.x < rect.midX ? .playing : .sessions
+        } else {
+            splitTab = .playing
+        }
         let playerHover = hovering && !split
         if model.isHovering != playerHover { model.isHovering = playerHover }
         // A half-typed reply keeps the panel open even if the pointer drifts away.

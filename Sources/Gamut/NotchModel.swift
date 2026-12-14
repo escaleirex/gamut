@@ -321,22 +321,11 @@ final class NotchModel {
     var bossReport: BossReport?
     /// Subscription limits as T3 Code last logged them, filled in while the usage tab is open.
     var subscriptionUsage: [AccountUsage] = []
-    /// Every active account T3 Code knows (local and on linked computers), with its last report
-    /// or none yet.
-    var usageAccounts: [AccountUsage] {
-        let seen = Set(subscriptionUsage.map(\.id))
-        let localSilent = providerInstances.values
-            .filter { $0.enabled && !seen.contains($0.id) }
-            .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
-            .map { AccountUsage(id: $0.id, windows: [], asOf: .distantPast) }
-        let remote = remoteProviderInstances.values
-            .filter { $0.enabled && !seen.contains($0.id) }
-            .sorted {
-                ($0.environment ?? "", $0.name.lowercased(), $0.id)
-                    < ($1.environment ?? "", $1.name.lowercased(), $1.id)
-            }
-            .map { AccountUsage(id: $0.id, windows: [], asOf: .distantPast) }
-        return subscriptionUsage + localSilent + remote
+    /// Every active account T3 Code knows (local and on linked computers), merged across machines
+    /// when provider driver and display name match.
+    var usageAccounts: [UsageAccount] {
+        SubscriptionUsage.mergedAccounts(
+            reported: subscriptionUsage, local: providerInstances, remote: remoteProviderInstances)
     }
     /// The 5-hour window the resting island rings, with the account it belongs to.
     var workingCount: Int { sessions.filter { $0.activity.isWorking }.count }
@@ -351,16 +340,25 @@ final class NotchModel {
                 working: workingCount > 0, waiting: waitingCount > 0,
                 lastActivity: sessions.map(\.updatedAt).max(), now: Date())
     }
+    /// Whether agents join the compact music pill.
+    var showCompactAgents: Bool { agentsActive && !settings.privacyMode }
     /// Extra width each ear of the music island gets when agents join: the music (artwork and
     /// waveform) takes the left ear, the counts and limit ring the right one.
     var compactExtraWidth: CGFloat {
-        guard agentsActive, !settings.privacyMode else { return 0 }
+        guard showCompactAgents else { return 0 }
         let music: CGFloat = 80
         let agents =
             StatusLayout.countsWidth(working: workingCount, waiting: waitingCount, done: doneCount)
             + StatusLayout.limitWidth(percent: limitPercent) + 30 + (signal == nil ? 0 : 20)
         let ear = (geometry.panel.size.width - geometry.notch.width) / 2
         return max(0, max(music, agents) - ear)
+    }
+    /// Total width of the compact music pill on a display without a hardware notch.
+    var compactPillWidth: CGFloat {
+        StatusLayout.compactPillWidth(
+            agentsActive: agentsActive, working: workingCount, waiting: waitingCount,
+            done: doneCount, percent: limitPercent, hasSignal: signal != nil,
+            privacy: settings.privacyMode)
     }
     private var limitPercent: Int? {
         statusRing.map { Int(($0.window.remaining(at: Date()) * 100).rounded()) }
@@ -371,6 +369,12 @@ final class NotchModel {
             working: workingCount, waiting: waitingCount, done: doneCount,
             percent: limitPercent,
             privacy: settings.privacyMode)
+    }
+    /// Total width of the resting pill on a display without a hardware notch.
+    var statusPillWidth: CGFloat {
+        StatusLayout.statusPillWidth(
+            working: workingCount, waiting: waitingCount, done: doneCount,
+            percent: limitPercent, privacy: settings.privacyMode)
     }
     var statusRing: (instance: ProviderInstance, window: UsageWindow)? {
         let pick =
@@ -730,17 +734,25 @@ enum NotchLayout {
 
     static func size(
         for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
-        statusEar: CGFloat = StatusLayout.minEar, compactExtra: CGFloat = 0,
+        statusEar: CGFloat = StatusLayout.minEar, statusPill: CGFloat? = nil,
+        compactExtra: CGFloat = 0, compactPill: CGFloat? = nil,
         dictationRows: Int = 0, agentsBody: CGFloat = agentsSize.height
     ) -> CGSize {
         let notch = geometry.notch.size
         switch mode {
         case .hidden: return notch
         case .compact:
-            return CGSize(
-                width: geometry.panel.size.width + compactExtra * 2,
-                height: geometry.panel.size.height)
-        case .status: return CGSize(width: notch.width + statusEar * 2, height: notch.height)
+            let width =
+                geometry.hasHardwareNotch
+                ? geometry.panel.size.width + compactExtra * 2
+                : (compactPill ?? 96)
+            return CGSize(width: width, height: geometry.panel.size.height)
+        case .status:
+            let width =
+                geometry.hasHardwareNotch
+                ? notch.width + statusEar * 2
+                : (statusPill ?? statusEar * 2)
+            return CGSize(width: width, height: notch.height)
         case .expanded:
             return CGSize(
                 width: expandedSize.width,
@@ -752,7 +764,11 @@ enum NotchLayout {
                 width: permissionSize.width, height: notch.height + permissionSize.height)
         case .dictating:
             if dictationRows == 0 {
-                return CGSize(width: notch.width + dictatingEar * 2, height: notch.height)
+                let width =
+                    geometry.hasHardwareNotch
+                    ? notch.width + dictatingEar * 2
+                    : dictatingEar * 2
+                return CGSize(width: width, height: notch.height)
             }
             if dictationRows < 0 {
                 return CGSize(width: dictatingStatusWidth, height: notch.height + 40)
@@ -788,12 +804,14 @@ enum NotchLayout {
     /// Visible island in screen coordinates.
     static func visibleRect(
         for mode: NotchMode, geometry: NotchGeometry, lyrics: Bool = false,
-        statusEar: CGFloat = StatusLayout.minEar, compactExtra: CGFloat = 0,
+        statusEar: CGFloat = StatusLayout.minEar, statusPill: CGFloat? = nil,
+        compactExtra: CGFloat = 0, compactPill: CGFloat? = nil,
         dictationRows: Int = 0, agentsBody: CGFloat = agentsSize.height
     ) -> CGRect {
         let size = size(
             for: mode, geometry: geometry, lyrics: lyrics, statusEar: statusEar,
-            compactExtra: compactExtra, dictationRows: dictationRows, agentsBody: agentsBody)
+            statusPill: statusPill, compactExtra: compactExtra, compactPill: compactPill,
+            dictationRows: dictationRows, agentsBody: agentsBody)
         return CGRect(
             x: geometry.notch.midX - size.width / 2, y: geometry.notch.maxY - size.height,
             width: size.width, height: size.height)

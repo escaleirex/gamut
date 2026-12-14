@@ -64,6 +64,31 @@ public struct AccountUsage: Equatable, Sendable, Identifiable {
 
 }
 
+/// One card in the Usage tab: an account merged across this computer and any linked computers that
+/// share the same provider driver and display name.
+public struct UsageAccount: Equatable, Sendable, Identifiable {
+    public let id: String
+    public let instance: ProviderInstance
+    public let windows: [UsageWindow]
+    public let asOf: Date
+    public let isLocal: Bool
+    /// Linked computers where a matching account is also active (when `isLocal`), or where this
+    /// remote-only account lives (when `!isLocal`).
+    public let remoteEnvironments: [String]
+
+    public init(
+        id: String, instance: ProviderInstance, windows: [UsageWindow], asOf: Date,
+        isLocal: Bool = true, remoteEnvironments: [String] = []
+    ) {
+        self.id = id
+        self.instance = instance
+        self.windows = windows
+        self.asOf = asOf
+        self.isLocal = isLocal
+        self.remoteEnvironments = remoteEnvironments
+    }
+}
+
 public enum SubscriptionUsage {
     private static let marker = "\"rate_limit_event\""
     private static let order = ["five_hour": 0, "seven_day": 1]
@@ -192,6 +217,73 @@ public enum SubscriptionUsage {
     private static func parseISO8601(_ stamp: String) -> Date? {
         (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(stamp))
             ?? (try? Date.ISO8601FormatStyle(includingFractionalSeconds: false).parse(stamp))
+    }
+
+    /// Combines local usage reports, silent local accounts, and active remote accounts. Remote
+    /// accounts with the same provider driver and display name are folded into the matching local
+    /// (or first remote) card instead of duplicating it.
+    public static func mergedAccounts(
+        reported: [AccountUsage],
+        local: [String: ProviderInstance],
+        remote: [String: ProviderInstance]
+    ) -> [UsageAccount] {
+        struct Key: Hashable {
+            let driver: String
+            let name: String
+            init(_ instance: ProviderInstance) {
+                driver = instance.driver.lowercased()
+                name = instance.name.trimmingCharacters(in: .whitespaces).lowercased()
+            }
+        }
+
+        var cards: [UsageAccount] = []
+        var indexByKey: [Key: Int] = [:]
+
+        func appendLocal(id: String, windows: [UsageWindow], asOf: Date) {
+            let instance = T3Providers.instance(id, in: local)
+            let key = Key(instance)
+            if indexByKey[key] == nil { indexByKey[key] = cards.count }
+            cards.append(
+                UsageAccount(
+                    id: id, instance: instance, windows: windows, asOf: asOf, isLocal: true))
+        }
+
+        let seenLocal = Set(reported.map(\.id))
+        for usage in reported {
+            appendLocal(id: usage.id, windows: usage.windows, asOf: usage.asOf)
+        }
+        let localSilent = local.values
+            .filter { $0.enabled && !seenLocal.contains($0.id) }
+            .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
+        for instance in localSilent {
+            appendLocal(id: instance.id, windows: [], asOf: .distantPast)
+        }
+
+        let remoteSorted = remote.values
+            .filter(\.enabled)
+            .sorted {
+                ($0.environment ?? "", $0.name.lowercased(), $0.id)
+                    < ($1.environment ?? "", $1.name.lowercased(), $1.id)
+            }
+        for instance in remoteSorted {
+            let key = Key(instance)
+            let env = instance.environment
+            if let index = indexByKey[key] {
+                guard let env, !cards[index].remoteEnvironments.contains(env) else { continue }
+                let existing = cards[index]
+                cards[index] = UsageAccount(
+                    id: existing.id, instance: existing.instance, windows: existing.windows,
+                    asOf: existing.asOf, isLocal: existing.isLocal,
+                    remoteEnvironments: existing.remoteEnvironments + [env])
+            } else {
+                indexByKey[key] = cards.count
+                cards.append(
+                    UsageAccount(
+                        id: instance.id, instance: instance, windows: [], asOf: .distantPast,
+                        isLocal: false, remoteEnvironments: env.map { [$0] } ?? []))
+            }
+        }
+        return cards
     }
 }
 

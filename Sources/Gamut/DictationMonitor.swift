@@ -66,7 +66,7 @@ struct DictationView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(T3Status.waiting)
                     .frame(width: NotchLayout.dictatingEar - 6)
-                Spacer(minLength: geometry.notch.width)
+                Spacer(minLength: geometry.hasHardwareNotch ? geometry.notch.width : 8)
                 bars.frame(width: NotchLayout.dictatingEar - 6)
             }
             .padding(.horizontal, 3)

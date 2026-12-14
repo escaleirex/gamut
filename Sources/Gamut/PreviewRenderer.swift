@@ -82,6 +82,13 @@ enum PreviewRenderer {
                     agent("x", "dotfiles", .idle),
                 ], usage: true, quiet: true),
             Scene(
+                name: "status-pill",
+                sessions: [
+                    agent("w", "weather-app", .thinking), agent("m", "ml-pipeline", .thinking),
+                    agent("d", "docs-site", .idle), agent("b", "billing-api", .waitingForUser),
+                    agent("x", "dotfiles", .idle),
+                ], withoutNotch: true, usage: true, quiet: true),
+            Scene(
                 name: "compact-attention", sessions: [agent("b", "billing-api", .waitingForUser)],
                 music: true),
             Scene(name: "permission", sessions: [askingAgent], hovering: true),
@@ -367,7 +374,10 @@ enum PreviewRenderer {
                 "workstation:claudeAgent": ProviderInstance(
                     id: "workstation:claudeAgent", driver: "claudeAgent",
                     displayName: "Workstation",
-                    environment: "Studio PC")
+                    environment: "Studio PC"),
+                "workstation:antigravity": ProviderInstance(
+                    id: "workstation:antigravity", driver: "antigravity",
+                    displayName: "Antigravity", environment: "Studio PC"),
             ]
         }
         if scene.queue {

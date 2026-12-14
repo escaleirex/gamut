@@ -122,6 +122,24 @@ import Testing
             working: 3, waiting: 1, done: 2, percent: 40, privacy: true)
         #expect(ear == StatusLayout.minEar)
     }
+
+    @Test func externalDisplayPillsSkipTheHardwareNotchGap() {
+        let pill = StatusLayout.statusPillWidth(working: 2, waiting: 1, done: 3, percent: 47)
+        let notchBand =
+            185 + StatusLayout.earWidth(working: 2, waiting: 1, done: 3, percent: 47) * 2
+        #expect(pill < notchBand / 2)
+        #expect(
+            StatusLayout.statusPillWidth(
+                working: 2, waiting: 1, done: 3, percent: 47, privacy: true)
+                < pill)
+
+        let musicOnly = StatusLayout.compactPillWidth(
+            agentsActive: false, working: 0, waiting: 0, done: 0, percent: nil)
+        let withAgents = StatusLayout.compactPillWidth(
+            agentsActive: true, working: 2, waiting: 1, done: 3, percent: 47)
+        #expect(musicOnly < 120)
+        #expect(withAgents > musicOnly && withAgents < 260)
+    }
 }
 
 @Suite struct AgentsActiveTests {

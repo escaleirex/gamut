@@ -3,8 +3,7 @@ import SwiftUI
 
 /// How much of each subscription's limits is used, the way the provider last reported it.
 struct UsageView: View {
-    let accounts: [AccountUsage]
-    let instances: [String: ProviderInstance]
+    let accounts: [UsageAccount]
     var connected: Bool = true
     var connect: (() -> Void)?
     @Environment(\.stillRender) private var still
@@ -40,9 +39,7 @@ struct UsageView: View {
 extension UsageView {
     fileprivate var cards: some View {
         VStack(spacing: 8) {
-            ForEach(accounts) {
-                AccountCard(account: $0, instance: T3Providers.instance($0.id, in: instances))
-            }
+            ForEach(accounts) { AccountCard(account: $0) }
             if !connected, let connect {
                 HStack(spacing: 8) {
                     Image(systemName: "desktopcomputer")
@@ -68,8 +65,9 @@ extension UsageView {
 }
 
 private struct AccountCard: View {
-    let account: AccountUsage
-    let instance: ProviderInstance
+    let account: UsageAccount
+
+    private var instance: ProviderInstance { account.instance }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -78,12 +76,17 @@ private struct AccountCard: View {
                 Text(instance.name)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
-                if let environment = instance.environment {
-                    Text(environment)
+                ForEach(account.remoteEnvironments, id: \.self) { environment in
+                    Text(account.isLocal ? "+ \(environment)" : environment)
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.white.opacity(0.6))
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Capsule().fill(.white.opacity(0.08)))
+                        .help(
+                            account.isLocal
+                                ? "Also active on \(environment)"
+                                : "Active on \(environment)"
+                        )
                 }
                 Spacer()
                 if !account.windows.isEmpty, account.asOf > .distantPast {
@@ -132,7 +135,7 @@ private struct AccountCard: View {
     }
 
     private var emptyMessage: String {
-        if instance.environment != nil {
+        if !account.isLocal {
             return
                 "Limits aren't available from linked computers yet (T3 Code doesn't expose them over MCP)."
         }

@@ -31,7 +31,8 @@ struct NotchRootView: View {
     private var size: CGSize {
         NotchLayout.size(
             for: mode, geometry: geometry, lyrics: model.lyrics != nil,
-            statusEar: model.statusEarWidth, compactExtra: model.compactExtraWidth,
+            statusEar: model.statusEarWidth, statusPill: model.statusPillWidth,
+            compactExtra: model.compactExtraWidth, compactPill: model.compactPillWidth,
             dictationRows: model.dictationRows, agentsBody: model.agentsBody)
     }
     /// How far the island's top corners flare out into the screen edge, like a notch's shoulders.
@@ -72,7 +73,8 @@ struct NotchRootView: View {
         )
         .animation(
             model.renderingStill ? nil : .spring(response: 0.3, dampingFraction: 0.82),
-            value: model.statusEarWidth + model.compactExtraWidth
+            value: model.statusEarWidth + model.compactExtraWidth + model.statusPillWidth
+                + model.compactPillWidth
         )
         // The island opens downward as the words arrive, and settles when they are done.
         .animation(

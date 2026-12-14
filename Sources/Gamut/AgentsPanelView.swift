@@ -97,7 +97,7 @@ struct AgentsPanelView: View {
                         NotesView(model: model)
                     case .usage:
                         UsageView(
-                            accounts: model.usageAccounts, instances: model.allProviderInstances,
+                            accounts: model.usageAccounts,
                             connected: model.t3Connected,
                             connect: { model.t3Control?.connect() })
                     }
