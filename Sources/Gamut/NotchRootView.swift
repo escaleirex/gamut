@@ -59,7 +59,7 @@ struct NotchRootView: View {
         .clipShape(shape)
         .shadow(
             color: .black.opacity(
-                [.hidden, .compact, .status, .attention, .done].contains(mode) ? 0 : 0.35),
+                [.hidden, .compact, .status].contains(mode) ? 0 : 0.35),
             radius: 18, y: 8
         )
         // Without a hardware notch the hidden island would be a visible black pill.
@@ -101,8 +101,6 @@ struct NotchRootView: View {
             } else {
                 AgentsPanelView(model: model)
             }
-        case .attention, .done:
-            SignalView(model: model)
         case .permission:
             PermissionView(model: model)
         case .dictating:

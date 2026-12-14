@@ -106,9 +106,10 @@ Gamut** on); the engine (about 38 MB) and the models are downloaded the first ti
 
 ### Signals
 
-The island only calls you when it matters. A waiting agent blinks a small warning; a finished task
-shows a checkmark for three seconds. Hover the warning to read what the agent asks and allow or
-deny it from the island.
+While music plays, the island calls you when it matters: a waiting agent blinks a small warning on
+the artwork; a finished task shows a checkmark for three seconds. Hover the warning to read what
+the agent asks and allow or deny it from the island. Without music the island stays quiet; open
+the panel with a double tap of ⌘.
 
 <img src="docs/gifs/signals.gif" width="544" alt="Resting counts, a waiting agent, a finished task">
 

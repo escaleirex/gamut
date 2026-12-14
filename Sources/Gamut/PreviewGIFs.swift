@@ -172,13 +172,12 @@ extension PreviewRenderer {
         finished.activity = .idle
         let signals: [Step] = [
             Step(scene: Scene(name: "", sessions: t3Sessions, quiet: true), seconds: 1.4),
-            Step(scene: Scene(name: "", sessions: [waiting]), seconds: 1.2, fade: true),
             Step(
-                scene: Scene(name: "", sessions: t3Sessions, music: true, quiet: true),
+                scene: Scene(name: "", sessions: [waiting], music: true, quiet: true),
                 seconds: 1.4, fade: true),
             Step(
-                scene: Scene(name: "", sessions: [finished], before: [working]), seconds: 1.2,
-                fade: true),
+                scene: Scene(name: "", sessions: [finished], music: true, before: [working]),
+                seconds: 1.2, fade: true),
         ]
         try writeGIF(
             signals, size: CGSize(width: 544, height: 70),

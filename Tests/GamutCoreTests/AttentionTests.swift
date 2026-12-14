@@ -77,15 +77,15 @@ private func session(
     #expect(
         NotchMode.resolve(
             current: .compact, isPlaying: false, hasTrack: true, isHovering: false,
-            agentsOpen: false, signal: needs) == .attention)
+            agentsOpen: false, signal: needs) == .hidden)
     #expect(
         NotchMode.resolve(
-            current: .attention, isPlaying: true, hasTrack: true, isHovering: true,
+            current: .compact, isPlaying: true, hasTrack: true, isHovering: true,
             agentsOpen: true, signal: needs) == .agents)
     #expect(
         NotchMode.resolve(
             current: .hidden, isPlaying: false, hasTrack: false, isHovering: false,
-            agentsOpen: false, signal: .done(session("a", .idle))) == .done)
+            agentsOpen: false, signal: .done(session("a", .idle))) == .hidden)
 }
 
 @Test func anAcknowledgedWaitCanPulseOneMoreTime() {

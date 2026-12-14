@@ -39,12 +39,12 @@ import Testing
 
 @Suite struct PanelClickTests {
     @Test func onlyTakesClicksOverTheVisibleIsland() {
-        for mode in [NotchMode.expanded, .agents, .attention, .permission] {
+        for mode in [NotchMode.expanded, .agents, .permission] {
             #expect(mode.capturesClicks(pointerOverIsland: true))
             // The transparent margin around the island must not swallow clicks.
             #expect(!mode.capturesClicks(pointerOverIsland: false))
         }
-        for mode in [NotchMode.hidden, .compact, .done] {
+        for mode in [NotchMode.hidden, .compact] {
             #expect(!mode.capturesClicks(pointerOverIsland: true))
         }
     }

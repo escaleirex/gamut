@@ -1,38 +1,9 @@
 import GamutCore
 import SwiftUI
 
-/// The island calling for the user, kept deliberately quiet: small icons on the notch ears,
-/// plus a blinking outline while an agent waits. With music playing the same icon rides on the
-/// artwork instead (see `CompactMusicView`).
-struct SignalView: View {
-    let model: NotchModel
-    @Environment(\.notchGeometry) private var geometry
-
-    var body: some View {
-        if let signal = model.signal {
-            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !signal.isNeedsYou)) {
-                timeline in
-                let blink = model.renderingStill ? 0.75 : Self.blink(at: timeline.date)
-                HStack(spacing: 0) {
-                    Icon(signal: signal, blink: blink, size: 11)
-                        .frame(width: NotchLayout.signalEarWidth)
-                    // The right ear stays empty so the hardware notch reads as one quiet pill.
-                    Spacer()
-                }
-                .frame(height: geometry.notch.height)
-                .overlay {
-                    if signal.isNeedsYou {
-                        Self.outline(blink: blink, roundedTop: !geometry.hasHardwareNotch)
-                    }
-                }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture(perform: model.answerAttention)
-        } else {
-            Color.clear
-        }
-    }
-
+/// The island calling for the user, kept deliberately quiet: a small icon on the artwork while
+/// music plays, plus a blinking outline while an agent waits. Without music the island stays hidden.
+enum SignalView {
     static func blink(at date: Date) -> Double {
         0.5 + 0.5 * sin(date.timeIntervalSinceReferenceDate * 4)
     }

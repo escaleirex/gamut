@@ -709,8 +709,6 @@ enum NotchLayout {
     static let dictatingTextWidth: CGFloat = 440
     static let dictatingStatusWidth: CGFloat = 280
     static let lineHeight: CGFloat = 16
-    /// Signals stay quiet: each ear only fits a small status icon next to the hardware notch.
-    static let signalEarWidth: CGFloat = 30
     /// The resting island carries three counts and a percentage, so its ears are wider.
 
     /// Extra height of the expanded player for the lyrics line.
@@ -735,8 +733,6 @@ enum NotchLayout {
                 height: notch.height + expandedSize.height + (lyrics ? lyricsHeight : 0))
         case .agents:
             return CGSize(width: agentsSize.width, height: notch.height + agentsBody)
-        case .attention, .done:
-            return CGSize(width: notch.width + signalEarWidth * 2, height: notch.height)
         case .permission:
             return CGSize(
                 width: permissionSize.width, height: notch.height + permissionSize.height)
@@ -755,7 +751,7 @@ enum NotchLayout {
 
     static func bottomRadius(for mode: NotchMode, dictationRows: Int = 0) -> CGFloat {
         switch mode {
-        case .hidden, .compact, .status, .attention, .done: 14
+        case .hidden, .compact, .status: 14
         // The dictating island starts as a notch band, so it starts with a notch's corners.
         case .dictating: dictationRows == 0 ? 14 : dictationRows < 0 ? 22 : 26
         case .expanded, .permission: 34

@@ -81,7 +81,7 @@ private let bashRequest = #"""
 
     #expect(
         NotchMode.resolve(
-            current: .attention, isPlaying: false, hasTrack: false, isHovering: true,
+            current: .compact, isPlaying: false, hasTrack: false, isHovering: true,
             agentsOpen: false, signal: asking) == .permission)
     #expect(
         NotchMode.resolve(
@@ -90,7 +90,7 @@ private let bashRequest = #"""
     #expect(
         NotchMode.resolve(
             current: .hidden, isPlaying: false, hasTrack: false, isHovering: true,
-            agentsOpen: false, signal: asking) == .attention)
+            agentsOpen: false, signal: asking) == .hidden)
     #expect(
         NotchMode.resolve(
             current: .permission, isPlaying: false, hasTrack: false, isHovering: true,

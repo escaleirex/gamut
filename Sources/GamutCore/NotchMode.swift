@@ -10,10 +10,6 @@ public enum NotchMode: Hashable, Sendable {
     case expanded
     /// Agents panel opened with a double tap of ⌘.
     case agents
-    /// An agent needs permission or an answer: the island blinks until the user looks.
-    case attention
-    /// A task just finished: a checkmark for a moment.
-    case done
     /// Pointer over a permission request: what the agent asks for, with allow and deny.
     case permission
     /// A dictation app is recording: the island opens downward to say it is listening.
@@ -23,7 +19,7 @@ public enum NotchMode: Hashable, Sendable {
     /// transparent, so it only does while the pointer is over the visible island; anywhere else
     /// clicks must reach the apps underneath.
     public func capturesClicks(pointerOverIsland: Bool) -> Bool {
-        pointerOverIsland && [.expanded, .agents, .attention, .permission].contains(self)
+        pointerOverIsland && [.expanded, .agents, .permission].contains(self)
     }
 
     /// What a display the pointer is not on shows. The open states (player, panel, permission)
@@ -40,7 +36,7 @@ public enum NotchMode: Hashable, Sendable {
         if agentsOpen { return .agents }
         if dictating { return .dictating }
         if isHovering, case .needsYou(let session) = signal, session.permission != nil,
-            [.attention, .compact, .expanded, .permission].contains(current)
+            [.compact, .expanded, .permission].contains(current)
         {
             return .permission
         }
@@ -49,12 +45,8 @@ public enum NotchMode: Hashable, Sendable {
         if isHovering, hasTrack, current == .compact || current == .expanded {
             return .expanded
         }
-        // Signals are small enough to ride on the playing activity instead of replacing it.
+        // Signals only ride on the playing activity; without music the island stays quiet.
         if isPlaying { return .compact }
-        switch signal {
-        case .needsYou: return .attention
-        case .done: return .done
-        case nil: return showStatus ? .status : .hidden
-        }
+        return showStatus ? .status : .hidden
     }
 }

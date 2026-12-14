@@ -81,14 +81,10 @@ enum PreviewRenderer {
                     agent("d", "docs-site", .idle), agent("b", "billing-api", .waitingForUser),
                     agent("x", "dotfiles", .idle),
                 ], usage: true, quiet: true),
-            Scene(name: "attention", sessions: [agent("b", "billing-api", .waitingForUser)]),
             Scene(
                 name: "compact-attention", sessions: [agent("b", "billing-api", .waitingForUser)],
                 music: true),
             Scene(name: "permission", sessions: [askingAgent], hovering: true),
-            Scene(
-                name: "done", sessions: [agent("w", "weather-app", .idle)],
-                before: [agent("w", "weather-app", .thinking)]),
             Scene(name: "agents-sessions", sessions: listSessions, agentsOpen: true),
             Scene(name: "agents-t3-projects", sessions: t3Sessions, agentsOpen: true),
             Scene(

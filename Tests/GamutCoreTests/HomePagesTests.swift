@@ -525,8 +525,7 @@ import Testing
         #expect(NotchMode.agents.shown(onActiveDisplay: true, resting: .compact) == .agents)
         #expect(NotchMode.agents.shown(onActiveDisplay: false, resting: .compact) == .compact)
         #expect(NotchMode.expanded.shown(onActiveDisplay: false, resting: .hidden) == .hidden)
-        #expect(
-            NotchMode.permission.shown(onActiveDisplay: false, resting: .attention) == .attention)
+        #expect(NotchMode.permission.shown(onActiveDisplay: false, resting: .status) == .status)
         #expect(NotchMode.compact.shown(onActiveDisplay: false, resting: .hidden) == .compact)
         #expect(NotchMode.dictating.shown(onActiveDisplay: false, resting: .hidden) == .dictating)
     }

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Island: without music, a waiting agent or a finished task no longer opens a warning pill on the notch (it blocked hover); the warning and checkmark stay on the artwork while music plays.
+
 ## 1.18.1
 
 - Settings: redesigned to match the island: Liquid Glass sidebar and cards, the island's type and corners, shorter descriptions.
