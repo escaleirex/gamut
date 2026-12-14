@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.18.3
 
 - Displays: on external monitors without a hardware notch, the resting, music and dictation pills now size tightly to their content instead of leaving an empty notch-sized gap in the middle.
 - Usage: merges accounts that share the same provider and display name across this computer and linked computers into a single card, showing a `+ <computer>` badge instead of duplicating them.
