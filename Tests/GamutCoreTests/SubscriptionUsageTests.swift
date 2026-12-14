@@ -40,6 +40,60 @@ private func line(
         #expect(window.remaining(at: Date(timeIntervalSince1970: 200)) == 1)
         #expect(
             UsageWindow(key: "x", utilization: 1.7, resetsAt: .distantFuture).used(at: Date()) == 1)
+        let full = UsageWindow(key: "3p-5h", utilization: 0, resetsAt: nil, label: "5-hour")
+        #expect(!full.isExpired(at: Date()))
+        #expect(full.remaining(at: Date()) == 1)
+        #expect(full.isFiveHour)
+        #expect(full.title == "5-hour")
+    }
+
+    @Test func parsesCodexRateLimits() throws {
+        let json = Data(
+            #"""
+            {"id":2,"result":{"rateLimits":{"limitId":"codex","primary":{"usedPercent":12,"windowDurationMins":300,"resetsAt":1797260525},"secondary":{"usedPercent":34,"windowDurationMins":10080,"resetsAt":1797847325}}}}
+            """#.utf8)
+        let now = Date(timeIntervalSince1970: 1_797_250_000)
+        let usage = try #require(SubscriptionUsage.parseCodex(data: json, id: "codex", now: now))
+
+        #expect(usage.id == "codex")
+        #expect(usage.asOf == now)
+        #expect(usage.windows.map(\.key) == ["five_hour", "seven_day"])
+        #expect(usage.windows.map(\.title) == ["5-hour", "Weekly"])
+        #expect(abs(usage.windows[0].utilization - 0.12) < 1e-9)
+        #expect(abs(usage.windows[1].utilization - 0.34) < 1e-9)
+        #expect(usage.windows[0].resetsAt == Date(timeIntervalSince1970: 1_797_260_525))
+        #expect(SubscriptionUsage.parseCodex(data: Data("{}".utf8)) == nil)
+    }
+
+    @Test func parsesAntigravityQuota() throws {
+        let json = Data(
+            #"""
+            {"status":"SUCCESS","command":{"name":"usage","data":{"groups":[
+              {"name":"Gemini Models","buckets":[
+                {"id":"gemini-weekly","window":"weekly","remaining_fraction":0.98,"reset_time":"2026-12-21T12:35:24Z"},
+                {"id":"gemini-5h","window":"5h","remaining_fraction":0.93,"reset_time":"2026-12-14T17:35:24Z"}
+              ]},
+              {"name":"Claude and GPT models","buckets":[
+                {"id":"3p-weekly","window":"weekly","remaining_fraction":1},
+                {"id":"3p-5h","window":"5h","remaining_fraction":1}
+              ]}
+            ]}}}
+            """#.utf8)
+        let now = Date(timeIntervalSince1970: 1_797_250_000)
+        let usage = try #require(
+            SubscriptionUsage.parseAntigravity(data: json, id: "antigravity", now: now))
+
+        #expect(usage.id == "antigravity")
+        #expect(usage.windows.map(\.key) == ["gemini-5h", "gemini-weekly", "3p-5h", "3p-weekly"])
+        #expect(usage.windows.map(\.title) == ["5-hour", "Weekly", "5-hour", "Weekly"])
+        #expect(usage.windows[0].group == "Gemini Models")
+        #expect(usage.windows[0].isFiveHour)
+        #expect(abs(usage.windows[0].utilization - 0.07) < 1e-9)
+        #expect(usage.windows[0].resetsAt != nil)
+        #expect(usage.windows[2].group == "Claude and GPT models")
+        #expect(usage.windows[2].resetsAt == nil)
+        #expect(usage.windows[2].remaining(at: now) == 1)
+        #expect(SubscriptionUsage.parseAntigravity(data: Data("{}".utf8)) == nil)
     }
 
     @Test func scannerKeepsTheNewestReportPerAccountAcrossLogs() throws {
@@ -85,7 +139,7 @@ private func line(
             {"providerInstances":{
               "claudeAgent":{"driver":"claudeAgent"},
               "claude_work":{"driver":"claudeAgent","displayName":" Work ","accentColor":"#3b82f6"},
-              "odd":{"driver":"codex","displayName":"","accentColor":"blue"},
+              "odd":{"driver":"codex","displayName":"","accentColor":"blue","enabled":false},
               "broken":"nope"}}
             """#.utf8)
         let known = T3Providers.instances(fromSettings: settings)
@@ -93,9 +147,11 @@ private func line(
         #expect(known.count == 3)
         #expect(known["claude_work"]?.name == "Work")
         #expect(known["claude_work"]?.accentRGB == 0x3B82F6)
+        #expect(known["claude_work"]?.enabled == true)
         #expect(known["claudeAgent"]?.name == "Claude")
         #expect(known["odd"]?.name == "Codex")
         #expect(known["odd"]?.accentRGB == nil)
+        #expect(known["odd"]?.enabled == false)
         // An instance the settings don't list is a built-in one: its id is its driver.
         #expect(T3Providers.instance("claudeAgent", in: [:]).name == "Claude")
         #expect(T3Providers.instances(fromSettings: Data("garbage".utf8)).isEmpty)

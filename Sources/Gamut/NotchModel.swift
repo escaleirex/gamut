@@ -103,6 +103,12 @@ final class NotchModel {
     var t3SettledCount = 0
     /// The accounts T3 Code knows, with the names and colors the user gave them.
     var providerInstances: [String: ProviderInstance] = [:]
+    /// Active provider accounts discovered on linked T3 Code environments, keyed by `<env>:<id>`.
+    var remoteProviderInstances: [String: ProviderInstance] = [:]
+    /// Local and remote provider accounts together (local wins on conflict).
+    var allProviderInstances: [String: ProviderInstance] {
+        remoteProviderInstances.merging(providerInstances) { _, local in local }
+    }
     /// Project groups folded shut in the sessions list.
     var collapsedProjects: Set<String> = []
     /// What the panel shows: chats first, without the ones the user removed.
@@ -315,14 +321,22 @@ final class NotchModel {
     var bossReport: BossReport?
     /// Subscription limits as T3 Code last logged them, filled in while the usage tab is open.
     var subscriptionUsage: [AccountUsage] = []
-    /// Every Claude account T3 Code knows, with its last report or none yet.
+    /// Every active account T3 Code knows (local and on linked computers), with its last report
+    /// or none yet.
     var usageAccounts: [AccountUsage] {
         let seen = Set(subscriptionUsage.map(\.id))
-        let silent = providerInstances.values
-            .filter { $0.driver == "claudeAgent" && !seen.contains($0.id) }
-            .sorted { $0.id < $1.id }
+        let localSilent = providerInstances.values
+            .filter { $0.enabled && !seen.contains($0.id) }
+            .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
             .map { AccountUsage(id: $0.id, windows: [], asOf: .distantPast) }
-        return subscriptionUsage + silent
+        let remote = remoteProviderInstances.values
+            .filter { $0.enabled && !seen.contains($0.id) }
+            .sorted {
+                ($0.environment ?? "", $0.name.lowercased(), $0.id)
+                    < ($1.environment ?? "", $1.name.lowercased(), $1.id)
+            }
+            .map { AccountUsage(id: $0.id, windows: [], asOf: .distantPast) }
+        return subscriptionUsage + localSilent + remote
     }
     /// The 5-hour window the resting island rings, with the account it belongs to.
     var workingCount: Int { sessions.filter { $0.activity.isWorking }.count }
@@ -362,9 +376,9 @@ final class NotchModel {
         let pick =
             subscriptionUsage.first { $0.id == settings.statusAccount }
             ?? subscriptionUsage.first { $0.id == "claudeAgent" } ?? subscriptionUsage.first
-        guard let pick, let window = pick.windows.first(where: { $0.key == "five_hour" })
+        guard let pick, let window = pick.windows.first(where: \.isFiveHour)
         else { return nil }
-        return (T3Providers.instance(pick.id, in: providerInstances), window)
+        return (T3Providers.instance(pick.id, in: allProviderInstances), window)
     }
     var installedHooks: Set<AgentProvider> = []
 

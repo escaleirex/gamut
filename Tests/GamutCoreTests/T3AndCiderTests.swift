@@ -613,6 +613,29 @@ import Testing
         let thread = try #require(T3Threads.decode(data).first)
         #expect(T3Threads.activity(for: thread) == .thinking)
     }
+
+    @Test func readsActiveAccountsOfALinkedEnvironment() {
+        let capabilities = Data(
+            #"""
+            {"providers":[
+              {"providerInstanceId":"codex","driverKind":"codex","displayName":"Codex","models":[],
+               "constraints":["Provider instance is disabled."]},
+              {"providerInstanceId":"claudeAgent","driverKind":"claudeAgent","displayName":"Anturio",
+               "models":[{"id":"claude-sonnet-5-5"}],"constraints":[]},
+              {"providerInstanceId":"claudeAgent_blint","driverKind":"claudeAgent","displayName":"BLINT",
+               "models":[],"constraints":["Provider is not authenticated."]},
+              {"providerInstanceId":"antigravity","driverKind":"antigravity","displayName":"Antigravity",
+               "models":[],"constraints":[]}
+            ]}
+            """#.utf8)
+        let environment = T3Environment(id: "e1", label: "PT-DESCALEIRA")
+        let accounts = T3Environments.accounts(
+            fromCapabilities: capabilities, environment: environment)
+
+        #expect(accounts.map(\.id) == ["e1:claudeAgent", "e1:antigravity"])
+        #expect(accounts.map(\.name) == ["Anturio", "Antigravity"])
+        #expect(accounts.allSatisfy { $0.environment == "PT-DESCALEIRA" && $0.enabled })
+    }
 }
 
 @Test func remoteThreadReadGivesItsMessagesOldestFirst() {

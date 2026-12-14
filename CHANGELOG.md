@@ -4,8 +4,9 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.18.2
 
+- Usage: shows all enabled T3 Code accounts, not just Claude — reads live Codex limits (`codex app-server`), Antigravity quotas (`agy usage`), and lists active accounts from linked computers (with a machine badge; remote limits remain unavailable until T3 Code exposes them over MCP). Any enabled local account can also be picked for the island's ring.
 - Island: without music, a waiting agent or a finished task no longer opens a warning pill on the notch (it blocked hover); the warning and checkmark stay on the artwork while music plays.
 
 ## 1.18.1

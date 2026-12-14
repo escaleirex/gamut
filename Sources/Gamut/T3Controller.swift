@@ -66,6 +66,8 @@ final class T3Controller {
     private var projectTitles: [String: [String: String]] = [:]
     /// The linked environment each remote thread lives in, by thread id.
     private var remoteThreads: [String: String] = [:]
+    private var lastRemoteAccountsRefresh = Date.distantPast
+    private var refreshingRemoteAccounts = false
 
     func environmentID(ofThread threadID: String) -> String? { remoteThreads[threadID] }
 
@@ -88,6 +90,7 @@ final class T3Controller {
             return nil
         }
         let environments = T3Environments.reachable(fromLinks: Data(answer.utf8))
+        await refreshRemoteAccounts(for: environments)
         linked = linked.filter { id, _ in environments.contains { $0.id == id } }
         for environment in environments {
             guard
@@ -130,6 +133,44 @@ final class T3Controller {
                 ])
         else { return nil }
         return T3Environments.messages(fromRead: Data(text.utf8))
+    }
+
+    /// Active provider accounts on every reachable linked environment, via `orchestrator_capabilities`.
+    func refreshRemoteAccounts(force: Bool = false) async {
+        guard await api.isConnected else {
+            if !model.remoteProviderInstances.isEmpty { model.remoteProviderInstances = [:] }
+            return
+        }
+        guard force || Date().timeIntervalSince(lastRemoteAccountsRefresh) >= 60 else { return }
+        guard let answer = try? await api.call("t3_environment_links", [:]) else { return }
+        let environments = T3Environments.reachable(fromLinks: Data(answer.utf8))
+        await refreshRemoteAccounts(for: environments, force: force)
+    }
+
+    private func refreshRemoteAccounts(
+        for environments: [T3Environment], force: Bool = false
+    ) async {
+        guard !refreshingRemoteAccounts,
+            force || Date().timeIntervalSince(lastRemoteAccountsRefresh) >= 60
+        else { return }
+        refreshingRemoteAccounts = true
+        defer {
+            refreshingRemoteAccounts = false
+            lastRemoteAccountsRefresh = Date()
+        }
+        var found: [String: ProviderInstance] = [:]
+        for environment in environments {
+            guard
+                let text = try? await api.call(
+                    "orchestrator_capabilities", ["environmentId": environment.id])
+            else { continue }
+            for account in T3Environments.accounts(
+                fromCapabilities: Data(text.utf8), environment: environment)
+            {
+                found[account.id] = account
+            }
+        }
+        if model.remoteProviderInstances != found { model.remoteProviderInstances = found }
     }
 
     func refresh() async {

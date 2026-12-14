@@ -355,7 +355,21 @@ enum PreviewRenderer {
                     data: Data([1]))
             ]
         }
-        if scene.usage { model.subscriptionUsage = sampleUsage }
+        if scene.usage {
+            model.t3Connected = true
+            model.providerInstances = [
+                "claudeAgent": ProviderInstance(id: "claudeAgent", driver: "claudeAgent"),
+                "codex": ProviderInstance(id: "codex", driver: "codex"),
+                "antigravity": ProviderInstance(id: "antigravity", driver: "antigravity"),
+            ]
+            model.subscriptionUsage = sampleUsage
+            model.remoteProviderInstances = [
+                "workstation:claudeAgent": ProviderInstance(
+                    id: "workstation:claudeAgent", driver: "claudeAgent",
+                    displayName: "Workstation",
+                    environment: "Studio PC")
+            ]
+        }
         if scene.queue {
             model.nowPlaying?.bundleID = CiderPlayback.bundleID
             model.nowPlaying?.trackURI = "2"
@@ -603,15 +617,28 @@ enum PreviewRenderer {
                         resetsAt: now.addingTimeInterval(2 * 86_400 + 5_400)),
                 ], asOf: now.addingTimeInterval(-120)),
             AccountUsage(
-                id: "claude_work",
+                id: "codex",
                 windows: [
                     UsageWindow(
-                        key: "five_hour", utilization: 0.92, resetsAt: now.addingTimeInterval(1_500)
+                        key: "five_hour", utilization: 0.14,
+                        resetsAt: now.addingTimeInterval(11_400)
                     ),
                     UsageWindow(
-                        key: "seven_day", utilization: 0.41,
-                        resetsAt: now.addingTimeInterval(4 * 86_400)),
-                ], asOf: now.addingTimeInterval(-300)),
+                        key: "seven_day", utilization: 0.22,
+                        resetsAt: now.addingTimeInterval(5 * 86_400)),
+                ], asOf: now.addingTimeInterval(-60)),
+            AccountUsage(
+                id: "antigravity",
+                windows: [
+                    UsageWindow(
+                        key: "gemini-5h", utilization: 0.08,
+                        resetsAt: now.addingTimeInterval(16_200), label: "5-hour",
+                        group: "Gemini Models"),
+                    UsageWindow(
+                        key: "gemini-weekly", utilization: 0.02,
+                        resetsAt: now.addingTimeInterval(6 * 86_400), label: "Weekly",
+                        group: "Gemini Models"),
+                ], asOf: now.addingTimeInterval(-60)),
         ]
     }
 

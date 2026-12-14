@@ -87,4 +87,27 @@ public enum T3Environments {
             }
         }
     }
+
+    /// Active accounts in `orchestrator_capabilities` for a linked environment, skipping disabled
+    /// or unauthenticated ones. Each id is scoped to its environment so accounts named alike on
+    /// two computers don't collide.
+    public static func accounts(
+        fromCapabilities data: Data, environment: T3Environment
+    ) -> [ProviderInstance] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let list = root["providers"] as? [[String: Any]]
+        else { return [] }
+        return list.compactMap { entry in
+            guard let id = entry["providerInstanceId"] as? String,
+                (entry["constraints"] as? [Any])?.isEmpty ?? true
+            else { return nil }
+            let driver = (entry["driverKind"] as? String) ?? id
+            let name = (entry["displayName"] as? String)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .flatMap { $0.isEmpty ? nil : $0 }
+            return ProviderInstance(
+                id: "\(environment.id):\(id)", driver: driver, displayName: name,
+                environment: environment.label)
+        }
+    }
 }

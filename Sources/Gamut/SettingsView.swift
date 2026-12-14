@@ -174,8 +174,11 @@ struct SettingsView: View {
                 Picker("Account in the island's ring", selection: $model.settings.statusAccount) {
                     Text("Automatic").tag("")
                     ForEach(
-                        model.providerInstances.values.filter { $0.driver == "claudeAgent" }
-                            .sorted { $0.id < $1.id }, id: \.id
+                        model.providerInstances.values.filter {
+                            $0.enabled
+                                && ["claudeAgent", "codex", "antigravity"].contains($0.driver)
+                        }
+                        .sorted { $0.id < $1.id }, id: \.id
                     ) { Text($0.name).tag($0.id) }
                 }
                 .labelsHidden()

@@ -1,23 +1,33 @@
 import Foundation
 
-/// How much of a subscription's rate limit is used, as the provider last reported it. T3 Code
-/// logs every `rate_limit_event` the Claude Agent SDK receives, so Gamut reads the numbers from
-/// there instead of asking Anthropic with the user's credentials.
+/// How much of a subscription's rate limit is used, as the provider last reported it. Claude limits
+/// come from T3 Code's provider logs, Codex from `codex app-server`, and Antigravity from `agy`.
 public struct UsageWindow: Equatable, Sendable {
     /// `five_hour`, `seven_day`, ...
     public let key: String
+    /// Optional explicit title (when the provider names the window directly).
+    public let label: String?
+    /// Optional model group (e.g. Antigravity's "Gemini Models" vs "Claude and GPT models").
+    public let group: String?
     /// 0...1 of the window's allowance.
     public let utilization: Double
-    public let resetsAt: Date
+    /// When the window resets, or nil when unused / full with no active reset timer.
+    public let resetsAt: Date?
 
-    public init(key: String, utilization: Double, resetsAt: Date) {
+    public init(
+        key: String, utilization: Double, resetsAt: Date?, label: String? = nil,
+        group: String? = nil
+    ) {
         self.key = key
+        self.label = label
+        self.group = group
         self.utilization = utilization
         self.resetsAt = resetsAt
     }
 
     public var title: String {
-        switch key {
+        if let label, !label.isEmpty { return label }
+        return switch key {
         case "five_hour": "5-hour"
         case "seven_day": "Weekly"
         default:
@@ -26,8 +36,11 @@ public struct UsageWindow: Equatable, Sendable {
         }
     }
 
+    /// True for the short rolling window shown in the resting island ring.
+    public var isFiveHour: Bool { key == "five_hour" || key.hasSuffix("-5h") }
+
     /// A window that reset since the report is empty again, whatever the report said.
-    public func isExpired(at now: Date) -> Bool { resetsAt <= now }
+    public func isExpired(at now: Date) -> Bool { resetsAt.map { $0 <= now } ?? false }
 
     public func used(at now: Date) -> Double {
         isExpired(at: now) ? 0 : min(max(utilization, 0), 1)
@@ -94,6 +107,91 @@ public enum SubscriptionUsage {
             let range = session.range(of: "provider-instance:")
         else { return object["provider"] as? String }
         return session[range.upperBound...].split(separator: ":").first.map(String.init)
+    }
+
+    /// JSON-RPC answer of `codex app-server` for `account/rateLimits/read`.
+    public static func parseCodex(
+        data: Data, id: String = "codex", now: Date = Date()
+    ) -> AccountUsage? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let result = root["result"] as? [String: Any]
+        else { return nil }
+        let limits =
+            (result["rateLimits"] as? [String: Any])
+            ?? (result["rateLimitsByLimitId"] as? [String: Any]).flatMap {
+                ($0["codex"] as? [String: Any]) ?? ($0.values.first as? [String: Any])
+            }
+        guard let limits else { return nil }
+        let windows = ["primary", "secondary"].compactMap { slot -> UsageWindow? in
+            guard let raw = limits[slot] as? [String: Any],
+                let usedPercent = (raw["usedPercent"] as? NSNumber)?.doubleValue
+            else { return nil }
+            let mins = (raw["windowDurationMins"] as? NSNumber)?.intValue
+            let (key, label) = codexWindowKey(minutes: mins, slot: slot)
+            let reset = ((raw["resetsAt"] as? NSNumber)?.doubleValue).map(
+                Date.init(timeIntervalSince1970:))
+            return UsageWindow(
+                key: key, utilization: usedPercent / 100, resetsAt: reset, label: label)
+        }
+        guard !windows.isEmpty else { return nil }
+        return AccountUsage(id: id, windows: windows, asOf: now)
+    }
+
+    private static func codexWindowKey(minutes: Int?, slot: String) -> (String, String?) {
+        switch minutes {
+        case 300: ("five_hour", nil)
+        case 10_080: ("seven_day", nil)
+        case let value? where value >= 1440 && value % 1440 == 0:
+            ("window_\(value)m", "\(value / 1440)-day")
+        case let value? where value >= 60 && value % 60 == 0:
+            ("window_\(value)m", "\(value / 60)-hour")
+        case let value?: ("window_\(value)m", "\(value)m")
+        case nil: (slot == "primary" ? "five_hour" : "seven_day", nil)
+        }
+    }
+
+    /// Output of `agy usage --json`.
+    public static func parseAntigravity(
+        data: Data, id: String = "antigravity", now: Date = Date()
+    ) -> AccountUsage? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let command = root["command"] as? [String: Any],
+            let payload = command["data"] as? [String: Any],
+            let groups = payload["groups"] as? [[String: Any]]
+        else { return nil }
+        let bucketOrder = ["5h": 0, "weekly": 1]
+        var windows: [UsageWindow] = []
+        for group in groups {
+            let groupName = (group["name"] as? String)?.trimmingCharacters(in: .whitespaces)
+            let buckets = (group["buckets"] as? [[String: Any]]) ?? []
+            let parsed = buckets.compactMap { bucket -> (Int, UsageWindow)? in
+                guard let key = bucket["id"] as? String,
+                    let remaining = (bucket["remaining_fraction"] as? NSNumber)?.doubleValue
+                else { return nil }
+                let windowKind = bucket["window"] as? String ?? ""
+                let label: String =
+                    switch windowKind {
+                    case "5h": "5-hour"
+                    case "weekly": "Weekly"
+                    default: (bucket["name"] as? String) ?? windowKind.capitalized
+                    }
+                let reset = (bucket["reset_time"] as? String).flatMap(parseISO8601)
+                let window = UsageWindow(
+                    key: key, utilization: 1 - remaining, resetsAt: reset, label: label,
+                    group: groupName?.isEmpty == true ? nil : groupName)
+                return (bucketOrder[windowKind] ?? 9, window)
+            }
+            .sorted { $0.0 < $1.0 }
+            .map(\.1)
+            windows.append(contentsOf: parsed)
+        }
+        guard !windows.isEmpty else { return nil }
+        return AccountUsage(id: id, windows: windows, asOf: now)
+    }
+
+    private static func parseISO8601(_ stamp: String) -> Date? {
+        (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(stamp))
+            ?? (try? Date.ISO8601FormatStyle(includingFractionalSeconds: false).parse(stamp))
     }
 }
 

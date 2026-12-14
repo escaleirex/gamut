@@ -872,7 +872,7 @@ private struct UsageCard: View {
     var body: some View {
         PageCard(title: "Usage", symbol: "chart.bar") {
             if let account = model.subscriptionUsage.first(where: { !$0.windows.isEmpty }) {
-                let name = model.providerInstances[account.id]?.name ?? account.id
+                let name = model.allProviderInstances[account.id]?.name ?? account.id
                 TimelineView(.periodic(from: .now, by: 60)) { timeline in
                     VStack(alignment: .leading, spacing: 10) {
                         if tile.rows > 1 || tile.columns > 1 {

@@ -9,13 +9,20 @@ public struct ProviderInstance: Equatable, Sendable {
     public let displayName: String?
     /// `#rrggbb` as T3 Code stores it, when the user picked one.
     public let accentColor: String?
+    public let enabled: Bool
+    /// The linked computer's name when this account lives on another machine; nil for local.
+    public let environment: String?
 
-    public init(id: String, driver: String, displayName: String? = nil, accentColor: String? = nil)
-    {
+    public init(
+        id: String, driver: String, displayName: String? = nil, accentColor: String? = nil,
+        enabled: Bool = true, environment: String? = nil
+    ) {
         self.id = id
         self.driver = driver
         self.displayName = displayName
         self.accentColor = accentColor
+        self.enabled = enabled
+        self.environment = environment
     }
 
     public var name: String { displayName ?? T3Providers.driverName(driver) }
@@ -59,7 +66,7 @@ public enum T3Providers {
             }
             found[id] = ProviderInstance(
                 id: id, driver: driver, displayName: text("displayName"),
-                accentColor: text("accentColor"))
+                accentColor: text("accentColor"), enabled: (entry["enabled"] as? Bool) ?? true)
         }
         return found
     }

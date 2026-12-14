@@ -177,8 +177,14 @@ case "diag":
     var scanner = SubscriptionUsageScanner(
         directory: FileManager.default.homeDirectoryForCurrentUser.appending(
             path: ".t3/userdata/logs/provider"))
-    for account in scanner.scan() {
-        let windows = account.windows.map { "\($0.title) \(Int($0.utilization * 100))%" }
+    var reported = scanner.scan()
+    if let codex = SubscriptionUsageMonitor.probeCodex() { reported.append(codex) }
+    if let agy = SubscriptionUsageMonitor.probeAntigravity() { reported.append(agy) }
+    for account in reported {
+        let windows = account.windows.map {
+            let prefix = $0.group.map { "\($0) " } ?? ""
+            return "\(prefix)\($0.title) \(Int($0.remaining(at: Date()) * 100))% left"
+        }
         print("Usage \(account.id): \(windows.joined(separator: ", ")) as of \(account.asOf)")
     }
     print(
